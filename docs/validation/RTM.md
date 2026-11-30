@@ -105,3 +105,4 @@ Last run: 2026-11-30, 4 test files, 34 tests passed, coverage 100% statements/br
 | DOC-REQ-030 Retraining flag per change type | 6.2 | lifecycle.test.ts | Pass |
 | DOC-REQ-040 Revision-due date rule | 4.2.4(b) | lifecycle.test.ts | Pass |
 | DOC-REQ-094 DOC events published | PLUGIN_CONTRACT §4 | lifecycle.test.ts | Pass |
+| DOC-REQ-090 Master document list (register only; PDF/Excel export not yet) | 4.2.4(c) | master-list.test.ts | Partial: pass |
