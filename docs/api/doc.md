@@ -8,8 +8,9 @@ Exported from `packages/plugins/doc/src/index.ts`. All functions except the two 
 
 ### `docManifest`
 The validated plugin manifest: id `doc`, permissions `doc.admin`, `doc.document.create`, `doc.revision.author`,
-`doc.revision.check`, `doc.revision.approve`; workflow `doc.revision`; events `doc.revision.effective / superseded /
-obsoleted`; consumes the gate `doc.revision.make_effective`.
+`doc.revision.check`, `doc.revision.approve`, `doc.revision.review`; workflow `doc.revision`; events
+`doc.revision.effective / superseded / obsoleted`, `doc.periodic_review.completed`; consumes the gate
+`doc.revision.make_effective`.
 
 ### `installDoc`
 `installDoc(client, { periodicNoChangeRequiresTraining }): Promise<void>` — needs `doc.admin`. Publishes the revision
@@ -93,6 +94,23 @@ supersedes the previous revision and publishes events. · DOC-REQ-026…028
 `computeRevisionDueDate(effectiveDate, months, offsetDays): "YYYY-MM-DD"` — e.g. `("2026-01-02", 24, 1)` →
 `"2028-01-01"`. · DOC-REQ-040
 
+## Periodic review
+
+### `configurePeriodicReview`
+`configurePeriodicReview(client, { noChangeMode: "new_revision" | "renew_due_date", reminderDays[], escalateAfterDays?, escalateToPermission? })`
+— needs `doc.admin`; DOC must be installed. Decides how a "no change" review is handled (Q-036): a new revision
+("No change, periodic revision", approved like any revision; RGI practice) or a renewed due date on the same revision.
+Reminder offsets and optional escalation apply to the review due items. Audited. · DOC-REQ-042, 043
+
+### `completePeriodicReview`
+`completePeriodicReview(client, verifier, { revisionId, outcome: "no_change" | "revision_needed", comment?, credentials }): Promise<PeriodicReviewResult>`
+— needs `doc.revision.review`. Signs "Reviewed — no change required" or "Reviewed — revision required" bound to the
+revision content, closes the review due item, then opens the next draft or renews the due date per the tenant setting.
+"revision_needed" requires a comment (it becomes the draft's reason). Refusals: `not_effective`, `comment_required`,
+`signature_rejected`; throws while periodic review is not configured. Records a permanent review, audits, publishes
+`doc.periodic_review.completed`. Review items are scheduled automatically when a revision becomes effective and
+cancelled when it is superseded or withdrawn. · DOC-REQ-041…043
+
 ## Lists and dashboard
 
 ### `listDocuments`
@@ -100,8 +118,9 @@ supersedes the previous revision and publishes events. · DOC-REQ-026…028
 revision. · DOC-REQ-090 (export not yet built)
 
 ### `listMyTasks`
-`listMyTasks(client, userId): Promise<RevisionTask[]>` — revisions waiting for the user's action, excluding what
-segregation of duties forbids, oldest first. · DOC-REQ-098
+`listMyTasks(client, userId): Promise<RevisionTask[]>` — revisions waiting for the user's action (submit, check,
+approve, and periodic reviews due within 30 days or overdue), excluding what segregation of duties forbids, oldest
+first. · DOC-REQ-098
 
 ### `documentStats`
 `documentStats(client, { dueWithinDays }): Promise<DocumentStats>` — counts by status, reviews due soon and overdue.
