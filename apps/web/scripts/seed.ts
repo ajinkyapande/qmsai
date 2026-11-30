@@ -1,0 +1,196 @@
+/**
+ * Local demo seed (PROTOTYPE). Recreates database qms_local with kernel, DOC and auth migrations, one demo tenant,
+ * four demo users and an RGI-style SOP setup, then writes apps/web/.env.local. Demo data only; never use in production.
+ */
+import { randomBytes } from "node:crypto";
+import { writeFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { createAuth, createAuthPool } from "@qms/auth";
+import { defineDocTemplate, defineDocumentType, docManifest, installDoc, type TemplateSection } from "@qms/doc";
+import { assignRole, createUser, defineNumberingScheme, defineRole, KERNEL_MIGRATIONS_DIR, runMigrations, withTenant } from "@qms/kernel";
+import pg from "pg";
+
+/**
+ * Modes:
+ *  - local (default): recreates database qms_local on SEED_ADMIN_URL's server (default localhost:5433).
+ *  - remote: SEED_TARGET_URL = admin connection to an EXISTING empty database (e.g. Supabase, direct/session URL),
+ *    SEED_POOLER_URL = transaction-pooler URL of the same project (user "postgres.<project-ref>"). Nothing is dropped.
+ * Every demo user gets a unique random password, written only to apps/web/.demo-credentials.local (git-ignored).
+ */
+const SERVER_ADMIN_URL = process.env.SEED_ADMIN_URL ?? "postgresql://localhost:5433/postgres";
+const TARGET_URL = process.env.SEED_TARGET_URL;
+const POOLER_URL = process.env.SEED_POOLER_URL;
+const REMOTE = TARGET_URL !== undefined;
+const DB = "qms_local";
+const APP_ROLE = REMOTE ? "qms_app_demo" : "qms_app_local";
+const AUTH_ROLE = "qms_auth_demo";
+const AUTH_MIGRATIONS = fileURLToPath(new URL("../../../packages/adapters/auth/migrations", import.meta.url));
+const APP_URL = process.env.SEED_APP_URL ?? "http://localhost:3000";
+
+const url = (user?: string, password?: string) => {
+  const u = new URL(SERVER_ADMIN_URL);
+  u.pathname = `/${DB}`;
+  if (user) u.username = user;
+  if (password) u.password = password;
+  return u.toString();
+};
+
+/**
+ * Supabase pooler URLs authenticate as "<role>.<project-ref>"; swap the role, keep the project reference.
+ * TLS: encrypted, but the Supabase CA is not in Node's trust store, so the certificate is not verified
+ * (libpq "require"). Known limitation of the demo: install the Supabase CA and use verify-full before real use.
+ */
+const REMOTE_TLS = "?uselibpqcompat=true&sslmode=require";
+const asRole = (base: string, role: string | null, password: string | null) => {
+  const u = new URL(base);
+  const ref = decodeURIComponent(u.username).split(".")[1];
+  if (role !== null) u.username = ref ? `${role}.${ref}` : role;
+  if (password !== null) u.password = password;
+  u.search = REMOTE_TLS;
+  return u.toString();
+};
+const poolerUrlFor = (role: string, password: string) => asRole(POOLER_URL as string, role, password);
+
+/** Readable but strong: four groups of four characters from a 32-symbol alphabet (80 bits). */
+function strongPassword(): string {
+  const alphabet = "abcdefghjkmnpqrstuvwxyz23456789AB";
+  const bytes = randomBytes(16);
+  const chars = [...bytes].map((b) => alphabet[b % alphabet.length]);
+  return [0, 4, 8, 12].map((i) => chars.slice(i, i + 4).join("")).join("-");
+}
+
+const SOP_SECTIONS: TemplateSection[] = [
+  { key: "purpose", number: "1", heading: "Purpose", contentType: "text", required: true, allowNa: false },
+  { key: "scope", number: "2", heading: "Scope", contentType: "text", required: true, allowNa: false },
+  { key: "definition", number: "3", heading: "Definition", contentType: "list", required: true, allowNa: true },
+  { key: "health_safety", number: "4", heading: "Health & Safety", contentType: "text", required: true, allowNa: true },
+  { key: "responsibility", number: "5", heading: "Responsibility", contentType: "text", required: true, allowNa: false },
+  { key: "material", number: "6", heading: "Material", contentType: "list", required: true, allowNa: true },
+  { key: "procedure", number: "7", heading: "Procedure", contentType: "procedure", required: true, allowNa: false },
+  { key: "calibrations", number: "8", heading: "Calibrations", contentType: "text", required: true, allowNa: true },
+  { key: "process_map", number: "9", heading: "Process map or flow chart", contentType: "text", required: true, allowNa: true },
+  { key: "reference", number: "10", heading: "Reference", contentType: "list", required: true, allowNa: true },
+  { key: "cross_reference", number: "11", heading: "Cross reference", contentType: "list", required: true, allowNa: true },
+  { key: "annexures", number: "12", heading: "Annexures", contentType: "list", required: true, allowNa: true },
+  { key: "abbreviations", number: "13", heading: "Abbreviations", contentType: "list", required: false, allowNa: true },
+];
+
+const USERS = [
+  { email: "author@qms-demo.example", name: "Asha Author", role: "author", does: "creates SOPs, writes drafts, submits (Prepared)" },
+  { email: "checker@qms-demo.example", name: "Chetan Checker", role: "checker", does: "checks (Checked) or returns with a reason" },
+  { email: "approver@qms-demo.example", name: "Aarti Approver", role: "approver", does: "approves (Approved for issue), rejects, withdraws" },
+  { email: "controller@qms-demo.example", name: "Dev Controller", role: "doc_admin", does: "document controller (setup)" },
+] as const;
+
+async function prepareDatabase(appRolePassword: string, authRolePassword: string): Promise<{ adminUrl: string; appUrl: string; authUrl: string | null }> {
+  if (!REMOTE) {
+    const server = new pg.Client({ connectionString: SERVER_ADMIN_URL });
+    await server.connect();
+    await server.query(`SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = $1 AND pid <> pg_backend_pid()`, [DB]);
+    await server.query(`DROP DATABASE IF EXISTS ${DB}`);
+    await server.query(`CREATE DATABASE ${DB}`);
+    await server.end();
+  }
+  const adminUrl = REMOTE ? asRole(TARGET_URL as string, null, null) : url();
+  const admin = new pg.Client({ connectionString: adminUrl });
+  await admin.connect();
+  for (const [role, password] of [[APP_ROLE, appRolePassword], ...(REMOTE ? [[AUTH_ROLE, authRolePassword]] : [])] as [string, string][]) {
+    await admin.query(`DO $$ BEGIN
+        IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '${role}') THEN
+          CREATE ROLE ${role} LOGIN NOSUPERUSER NOBYPASSRLS;
+        END IF; END $$`);
+    await admin.query(`ALTER ROLE ${role} PASSWORD '${password}'`);
+  }
+  await admin.end();
+  if (!REMOTE) return { adminUrl, appUrl: url(APP_ROLE, appRolePassword), authUrl: null };
+  if (POOLER_URL === undefined) throw new Error("SEED_POOLER_URL is required with SEED_TARGET_URL");
+  return { adminUrl, appUrl: poolerUrlFor(APP_ROLE, appRolePassword), authUrl: poolerUrlFor(AUTH_ROLE, authRolePassword) };
+}
+
+async function main(): Promise<void> {
+  const appRolePassword = randomBytes(24).toString("base64url");
+  const authRolePassword = randomBytes(24).toString("base64url");
+  const { adminUrl, appUrl: runtimeAppUrl, authUrl } = await prepareDatabase(appRolePassword, authRolePassword);
+
+  const admin = new pg.Pool({ connectionString: adminUrl });
+  for (const dir of [KERNEL_MIGRATIONS_DIR, docManifest.migrationsDir, AUTH_MIGRATIONS]) {
+    for (const name of await runMigrations(admin, dir)) console.log(`migrated ${name}`);
+  }
+  await admin.query(`GRANT qms_app_role TO ${APP_ROLE}`);
+  if (REMOTE) {
+    await admin.query(`GRANT qms_app_role TO ${AUTH_ROLE}`);
+    await admin.query(`ALTER ROLE ${AUTH_ROLE} SET search_path = qms_auth`);
+  }
+  const existing = await admin.query(`SELECT count(*)::int AS n FROM platform.tenant`);
+  if ((existing.rows as [{ n: number }])[0].n > 0) throw new Error("This database already has a tenant; the seed only fills an empty database.");
+  const tenant = await admin.query<{ id: string }>(`INSERT INTO platform.tenant (name) VALUES ('Reach Global India (demo)') RETURNING id`);
+  const tenantId = (tenant.rows as [{ id: string }])[0].id;
+  await admin.end();
+
+  // Seeding itself uses a direct connection (session features), the deployed app uses the pooler URLs.
+  const appUrl = REMOTE ? asRole(adminUrl, APP_ROLE, appRolePassword) : runtimeAppUrl;
+  const app = new pg.Pool({ connectionString: appUrl });
+  const ids = await withTenant(app, { tenantId }, async (c) => {
+    await defineRole(c, { key: "author", name: "Author", permissions: ["doc.document.create", "doc.revision.author"] });
+    await defineRole(c, { key: "checker", name: "Checker", permissions: ["doc.revision.check"] });
+    await defineRole(c, { key: "approver", name: "Approver", permissions: ["doc.revision.approve"] });
+    await defineRole(c, { key: "doc_admin", name: "Document controller", permissions: ["doc.admin"] });
+    const out: Record<string, string> = {};
+    for (const u of USERS) {
+      const userId = await createUser(c, { email: u.email, displayName: u.name });
+      await assignRole(c, { userId, roleKey: u.role, reason: "Demo seed" });
+      out[u.role] = userId;
+    }
+    return out;
+  });
+  const controllerId = ids.doc_admin;
+  if (controllerId === undefined) throw new Error("controller user was not created");
+
+  const passwords = Object.fromEntries(USERS.map((u) => [u.email, strongPassword()]));
+  // Remote: the auth login role carries search_path=qms_auth (pooler-safe); local: per-connection option.
+  const authPool = REMOTE ? createAuthPool(asRole(adminUrl, AUTH_ROLE, authRolePassword), "role") : createAuthPool(appUrl);
+  const auth = createAuth({ authPool, secret: randomBytes(32).toString("base64url"), baseURL: APP_URL, plugins: [], allowSignUp: true });
+  for (const u of USERS) await auth.api.signUpEmail({ body: { email: u.email, password: passwords[u.email] as string, name: u.name } });
+  await authPool.end();
+
+  await withTenant(app, { tenantId, userId: controllerId }, async (c) => {
+    // Demo choice for Q-036 (open question for each tenant): no-change periodic revisions require training.
+    await installDoc(c, { periodicNoChangeRequiresTraining: true });
+    await defineNumberingScheme(c, { key: "sop", pattern: "RGI-SOP-{DEPT}-{SEQ}", padding: 3 });
+    await defineNumberingScheme(c, { key: "qm", pattern: "RGI-QM-{SEQ}", padding: 3 });
+    await defineDocTemplate(c, { key: "rgi_sop", sections: SOP_SECTIONS });
+    await defineDocumentType(c, {
+      code: "SOP",
+      name: "Standard Operating Procedure",
+      numberingScheme: "sop",
+      usesDepartment: true,
+      authoringMode: "structured",
+      templateKey: "rgi_sop",
+      reviewIntervalMonths: 24,
+      reviewOffsetDays: 1,
+    });
+    await defineDocumentType(c, { code: "QM", name: "Quality Manual", numberingScheme: "qm", usesDepartment: false, authoringMode: "file", reviewIntervalMonths: 24 });
+  });
+  await app.end();
+
+  const env = [
+    `# Written by scripts/seed.ts (${REMOTE ? "remote demo: copy to Vercel env vars" : "local demo"}). Secrets: never commit.`,
+    `DATABASE_URL=${runtimeAppUrl}`,
+    ...(authUrl ? [`AUTH_DATABASE_URL=${authUrl}`] : []),
+    `QMS_TENANT_ID=${tenantId}`,
+    `BETTER_AUTH_SECRET=${randomBytes(32).toString("base64url")}`,
+    `BETTER_AUTH_URL=${APP_URL}`,
+    "",
+  ].join("\n");
+  writeFileSync(new URL(REMOTE ? "../.env.deploy.local" : "../.env.local", import.meta.url), env, { mode: 0o600 });
+  const credentials = [
+    `QMS demo (${REMOTE ? APP_URL : "local"}) — tenant "Reach Global India (demo)"`,
+    "",
+    ...USERS.map((u) => `${u.name.padEnd(16)} ${u.email.padEnd(28)} ${passwords[u.email]}   ${u.does}`),
+    "",
+  ].join("\n");
+  writeFileSync(new URL("../.demo-credentials.local", import.meta.url), credentials, { mode: 0o600 });
+  console.log(`\nDemo tenant ${tenantId} ready (${REMOTE ? "remote" : "local"}). Credentials written to apps/web/.demo-credentials.local`);
+}
+
+await main();

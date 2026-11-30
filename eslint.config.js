@@ -4,11 +4,11 @@ import tseslint from "typescript-eslint";
 import boundaries from "eslint-plugin-boundaries";
 
 export default tseslint.config(
-  { ignores: ["**/node_modules/**", "**/coverage/**", "**/dist/**", "docs/**"] },
+  { ignores: ["**/node_modules/**", "**/coverage/**", "**/dist/**", "docs/**", "**/.next/**", "**/next-env.d.ts"] },
   js.configs.recommended,
   ...tseslint.configs.strict,
   {
-    files: ["packages/**/*.ts"],
+    files: ["packages/**/*.ts", "apps/**/*.ts", "apps/**/*.tsx"],
     plugins: { boundaries },
     settings: {
       // Match element patterns from the repo root, whatever directory ESLint runs in.
@@ -18,6 +18,8 @@ export default tseslint.config(
       "boundaries/elements": [
         { type: "kernel", pattern: "packages/kernel" },
         { type: "plugin", pattern: "packages/plugins/*", capture: ["plugin"] },
+        { type: "adapter", pattern: "packages/adapters/*", capture: ["adapter"] },
+        { type: "app", pattern: "apps/*" },
       ],
     },
     rules: {
@@ -33,6 +35,9 @@ export default tseslint.config(
               from: { element: { type: "plugin" } },
               allow: { to: { element: { type: "plugin", captured: { plugin: "{{ from.element.captured.plugin }}" } } } },
             },
+            // Adapters implement kernel ports; the app composes kernel, plugins and adapters.
+            { from: { element: { type: "adapter" } }, allow: { to: { element: { types: ["kernel", "adapter"] } } } },
+            { from: { element: { type: "app" } }, allow: { to: { element: { types: ["kernel", "plugin", "adapter", "app"] } } } },
           ],
         },
       ],
@@ -45,6 +50,15 @@ export default tseslint.config(
       "no-restricted-imports": [
         "error",
         { patterns: [{ group: ["@qms/*"], message: "The kernel must not import plugins or other workspace packages." }] },
+      ],
+    },
+  },
+  {
+    files: ["packages/adapters/**/*.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        { patterns: [{ group: ["@qms/*", "!@qms/kernel"], message: "Adapters may only import @qms/kernel." }] },
       ],
     },
   },

@@ -28,4 +28,15 @@
   Prepared -> Checked -> Approved for issue on the kernel workflow with segregation of duties and signatures bound to the
   revision content; effective dates, training gate, superseding, withdrawal, generated revision history, revision-due
   dates, retraining flag; events doc.revision.effective / superseded / obsoleted.
+- Auth adapter (`packages/adapters/auth`, AUTH-REQ-001…003): Better Auth e-mail/password with tables in our own `auth`
+  schema, `CredentialVerifier` re-checking the password at signing, session e-mail mapped to the active tenant user.
+- Local prototype app (`apps/web`): Next.js 16 sign-in, master list, SOP section editing, Submit/Check/Approve/Return/
+  Withdraw with password e-signatures, signatures and history; demo seed and an end-to-end smoke test. Bound to localhost.
+- Kernel and DOC report their migration folders with path.resolve (bundlers tried to bundle `new URL(..., import.meta.url)`).
+- UI refresh of the prototype: original design system with light/dark themes (follows the OS, manual Auto/Light/Dark
+  toggle), sidebar shell that becomes a top bar on phones, tables that turn into cards, task-first dashboard (My tasks,
+  KPI tiles), approval stepper with signer names, section cards, action cards and timelines; redesigned sign-in.
+- DOC: `listMyTasks` and `documentStats` (DOC-REQ-098, DOC-REQ-044).
+- API reference for every export (`docs/api/kernel.md`, `doc.md`, `auth.md`, `http.md`) with tests that fail on an
+  undocumented export (KER-REQ-004); user guide `docs/user-guide/document-control.md`.
 - Planning documents: module consolidation, architecture, plugin contract, ADR-0001…0010, DOC requirements and plan.

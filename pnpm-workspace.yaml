@@ -1,6 +1,8 @@
 packages:
   - "packages/*"
   - "packages/plugins/*"
+  - "packages/adapters/*"
+  - "apps/*"
 
 # Dependency build scripts are blocked by default; approve only what is needed.
 allowBuilds:

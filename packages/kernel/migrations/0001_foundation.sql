@@ -19,6 +19,15 @@ BEGIN
   END IF;
 END $$;
 
+-- Managed Postgres (e.g. Supabase): the migrating user is not a superuser and must be able to SET ROLE to
+-- qms_audit_writer to make it the owner of kernel.audit_append below. No-op for superusers.
+DO $$
+BEGIN
+  IF NOT pg_has_role(current_user, 'qms_audit_writer', 'SET') THEN
+    EXECUTE format('GRANT qms_audit_writer TO %I', current_user);
+  END IF;
+END $$;
+
 REVOKE ALL ON SCHEMA kernel FROM PUBLIC;
 REVOKE ALL ON SCHEMA platform FROM PUBLIC;
 GRANT USAGE ON SCHEMA kernel TO qms_app_role, qms_audit_writer;
@@ -168,7 +177,10 @@ END $$;
 
 GRANT SELECT, INSERT, UPDATE ON kernel.audit_chain_head TO qms_audit_writer;
 GRANT INSERT ON kernel.audit_event TO qms_audit_writer;
+-- Non-superusers may only transfer ownership to a role with CREATE on the schema: grant it for the transfer only.
+GRANT CREATE ON SCHEMA kernel TO qms_audit_writer;
 ALTER FUNCTION kernel.audit_append(text, text, text, integer, jsonb, jsonb, text) OWNER TO qms_audit_writer;
+REVOKE CREATE ON SCHEMA kernel FROM qms_audit_writer;
 REVOKE ALL ON FUNCTION kernel.audit_append(text, text, text, integer, jsonb, jsonb, text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION kernel.audit_append(text, text, text, integer, jsonb, jsonb, text) TO qms_app_role;
 

@@ -1,0 +1,69 @@
+import { documentStats, listMyTasks } from "@qms/doc";
+import Link from "next/link";
+import { age, Flash, rev2, StatusBadge } from "../../components/ui";
+import { asUser, currentUser } from "../../lib/server";
+
+export const dynamic = "force-dynamic";
+
+const ACTION_LABEL = { submit: "Prepare & submit", check: "Check", approve: "Approve" } as const;
+
+export default async function Dashboard({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+  const { error } = await searchParams;
+  const user = await currentUser();
+  const { tasks, stats } = await asUser(user, async (c) => ({
+    tasks: await listMyTasks(c, user.userId),
+    stats: await documentStats(c, { dueWithinDays: 60 }),
+  }));
+  const firstName = user.displayName.split(" ")[1] ?? user.displayName;
+  return (
+    <>
+      <div className="page-head">
+        <div>
+          <h1>Good to see you, {firstName}</h1>
+          <p>{tasks.length === 0 ? "Nothing is waiting for you." : `${tasks.length} item${tasks.length === 1 ? "" : "s"} waiting for your action.`}</p>
+        </div>
+        <Link className="btn" href="/documents#new">+ New document</Link>
+      </div>
+      <Flash error={error} />
+
+      <section className="kpis" aria-label="Document status">
+        <div className="kpi good"><div className="value">{stats.effective}</div><div className="label">Effective</div></div>
+        <div className="kpi"><div className="value">{stats.draft}</div><div className="label">Drafts</div></div>
+        <div className="kpi warn"><div className="value">{stats.inReview + stats.pendingApproval}</div><div className="label">In review / approval</div></div>
+        <div className="kpi"><div className="value">{stats.approved}</div><div className="label">Approved, not yet effective</div></div>
+        <div className="kpi warn"><div className="value">{stats.reviewDueSoon}</div><div className="label">Reviews due in 60 days</div></div>
+        <div className={`kpi ${stats.reviewOverdue > 0 ? "bad" : ""}`}><div className="value">{stats.reviewOverdue}</div><div className="label">Reviews overdue</div></div>
+      </section>
+
+      <div className="card">
+        <div className="card-head">
+          <h2>My tasks</h2>
+          <span className="muted small">oldest first</span>
+        </div>
+        {tasks.length === 0 ? (
+          <div className="empty">
+            <div className="big">✓</div>
+            You are all caught up.
+          </div>
+        ) : (
+          <ul className="tasks">
+            {tasks.map((t) => (
+              <li key={t.revisionId}>
+                <Link href={`/documents/${t.revisionId}`} className="task" style={{ textDecoration: "none" }}>
+                  <span className="task-main">
+                    <span className="docnum">{t.docNumber} · Rev {rev2(t.revisionNo)}</span>
+                    <span className="task-title">{t.title}</span>
+                    <span className="muted small">
+                      <StatusBadge status={t.status} /> waiting {age(t.since)}
+                    </span>
+                  </span>
+                  <span className="task-action">{ACTION_LABEL[t.action]}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </>
+  );
+}

@@ -8,6 +8,7 @@ Last run: 2026-11-30, `packages/kernel`: 19 test files, 137 tests passed, covera
 | KER-REQ-001 Pinned versions, lockfile | 4.1.6 | test/build-rules.test.ts | Pass |
 | KER-REQ-002 100% coverage gate | CLAUDE.md | test/build-rules.test.ts; vitest.config.ts thresholds | Pass |
 | KER-REQ-003 Import boundaries | CLAUDE.md rule 1 | test/boundaries.test.ts | Pass |
+| KER-REQ-004 Every export documented in docs/api | user request; 4.1.6 | test/api-docs.test.ts (kernel, doc, auth) | Pass |
 | KER-REQ-010 Tenant tables: tenant_id, forced RLS, policy | 4.2.5 | test/rls.test.ts | Pass |
 | KER-REQ-011 Runtime role cannot bypass RLS / no DDL | CLAUDE.md | test/rls.test.ts | Pass |
 | KER-REQ-012 withTenant (SET LOCAL, commit/rollback) | CLAUDE.md | test/with-tenant.test.ts | Pass |
@@ -105,3 +106,24 @@ Last run: 2026-11-30, 4 test files, 34 tests passed, coverage 100% statements/br
 | DOC-REQ-030 Retraining flag per change type | 6.2 | lifecycle.test.ts | Pass |
 | DOC-REQ-040 Revision-due date rule | 4.2.4(b) | lifecycle.test.ts | Pass |
 | DOC-REQ-094 DOC events published | PLUGIN_CONTRACT §4 | lifecycle.test.ts | Pass |
+| DOC-REQ-090 Master document list (register only; PDF/Excel export not yet) | 4.2.4(c) | master-list.test.ts | Partial: pass |
+
+## AUTH adapter (packages/adapters/auth)
+
+Last run: 2026-11-30, 1 test file, 3 tests passed, coverage 100%.
+
+| Requirement | ISO / source | Test file(s) | Result |
+|---|---|---|---|
+| AUTH-REQ-001 E-mail/password sign-in, identity in own DB (auth schema) | ADR-0002 | auth.test.ts | Pass |
+| AUTH-REQ-002 CredentialVerifier re-checks the password | KER-REQ-140 | auth.test.ts | Pass |
+| AUTH-REQ-003 Identity mapped to active tenant user | 5.5.1 | auth.test.ts | Pass |
+
+## Prototype UI (apps/web)
+
+Not under the coverage gate (user decision 2026-11-30). End-to-end smoke test `apps/web/scripts/smoke.ts`: 23 checks after the UI refresh (was 21)
+passed on 2026-11-30 (create SOP, refusal while incomplete, sections incl. NA, wrong-password refusal, Prepared, author
+cannot check, Checked, Approved for issue -> effective, signatures and generated history shown).
+| DOC-REQ-098 My tasks (with segregation of duties) | 5.5.1 | packages/plugins/doc/test/dashboard.test.ts | Pass |
+| DOC-REQ-044 Dashboard counts incl. reviews due/overdue | 4.2.4(b) | packages/plugins/doc/test/dashboard.test.ts | Pass |
+| AUTH-REQ-004 Sign-up can be closed (closed in the deployed app) | 5.5.1 | packages/adapters/auth/test/auth.test.ts | Pass |
+| AUTH-REQ-005 Works behind poolers (search_path on the login role) | ARCHITECTURE §5.1 | packages/adapters/auth/test/auth.test.ts | Pass |

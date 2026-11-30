@@ -106,6 +106,7 @@ Implementation notes: Q-036 is a required install setting (no default); signatur
 | DOC-REQ-095 | Document ownership can be reassigned (e.g. when a user leaves). Open tasks are reassigned with the change audited; past signatures are never altered | 4.2.4 | C1 template edge cases | M |
 | DOC-REQ-096 | Legacy import: existing documents can be imported with their revision history as recorded (marked "migrated"), the signed legacy copy attached, and the current revision set Effective by a signed migration record. How legacy approval is evidenced follows Q-047 | 4.2.4, 4.2.5 | D1B N-1 | M |
 | DOC-REQ-097 | Data quality checks on import: missing effective date, duplicate number/revision, missing annexure targets and header/history mismatches are reported, and must be resolved or accepted with a reason | 4.2.4 | App D #1, #3, #6 | M |
+| DOC-REQ-098 | "My tasks": each user sees the revisions waiting for an action they may perform (prepare/submit their drafts, check, approve), excluding those segregation of duties forbids them to act on, oldest first | 5.5.1; brief §5 (role-based dashboards) | Reviews of leading eQMS products (task-first dashboards) | S |
 
 ## 10. Out of scope for DOC
 
