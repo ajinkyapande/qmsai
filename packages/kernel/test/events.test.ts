@@ -97,19 +97,29 @@ describe('@req("KER-REQ-122") at-most-once successful delivery per subscriber', 
     const tenantId = await createTenant(admin);
     await withTenant(app, { tenantId }, (c) => publishEvent(c, { type: "doc.revision.effective", version: 1, payload: {} }));
     let calls = 0;
-    const slow: Subscriber = {
-      name: "slow",
+    let second: Promise<{ delivered: number; failed: number; dead: number }> | undefined;
+    const sub: Subscriber = {
+      name: "overlap",
       types: ["doc.revision.effective"],
       handle: async () => {
         calls += 1;
-        // Hold the first delivery open so the second run also sees the event as pending.
-        await new Promise((resolve) => setTimeout(resolve, 300));
+        // While this delivery is still open, start a second run and wait until the database shows it
+        // blocked on this event's delivery lock. No timing assumptions.
+        second = dispatchEvents(app, tenantId, [sub]);
+        for (;;) {
+          const { rows } = await admin.query(`SELECT count(*)::int AS n FROM pg_locks WHERE locktype = 'advisory' AND NOT granted`);
+          if (rows[0].n > 0) break;
+          await new Promise((resolve) => setTimeout(resolve, 10));
+        }
       },
     };
-    const results = await Promise.all([dispatchEvents(app, tenantId, [slow]), dispatchEvents(app, tenantId, [slow])]);
+    const first = await dispatchEvents(app, tenantId, [sub]);
+    const other = await (second as Promise<{ delivered: number; failed: number; dead: number }>);
     expect(calls).toBe(1);
-    expect(results.reduce((n, r) => n + r.delivered, 0)).toBe(1);
-    expect(results.every((r) => r.failed === 0 && r.dead === 0)).toBe(true);
+    expect([first, other]).toEqual([
+      { delivered: 1, failed: 0, dead: 0 },
+      { delivered: 0, failed: 0, dead: 0 },
+    ]);
   });
 
   it("commits the subscriber's work together with its delivery record", async () => {

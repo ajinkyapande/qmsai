@@ -1,10 +1,14 @@
 import type pg from "pg";
 import { appendAuditEvent } from "../audit/append";
+import { completeDueItem, scheduleDueItem } from "../due/due-items";
 import { signRecord, type Credentials, type CredentialVerifier } from "../esign/signature";
 import { publishEvent } from "../events/outbox";
 import type { GateRegistry, GateResult } from "../gates/registry";
 import { hasPermission } from "../identity/users";
-import type { WorkflowDefinition } from "./definition";
+import type { WorkflowDefinition, WorkflowState } from "./definition";
+
+const DAY_MS = 86_400_000;
+const DUE_KIND = "workflow.state";
 
 export interface WorkflowInstance {
   id: string;
@@ -80,6 +84,30 @@ async function loadDefinition(client: pg.ClientBase, key: string, version: numbe
   return (rows as [{ definition: WorkflowDefinition }])[0].definition;
 }
 
+/**
+ * Keeps the instance's due item in line with its current state (KER-REQ-178): closes the previous
+ * state's item and schedules one if the current state defines a due period.
+ */
+async function syncDueItem(client: pg.ClientBase, instance: WorkflowInstance, def: WorkflowDefinition): Promise<void> {
+  await completeDueItem(client, { kind: DUE_KIND, recordType: "kernel.workflow_instance", recordId: instance.id });
+  const due = (def.states.find((s) => s.key === instance.state) as WorkflowState).due;
+  if (due === undefined) return;
+  const { rows } = await client.query<{ now: Date }>(`SELECT now() AS now`);
+  const dueAt = new Date((rows as [{ now: Date }])[0].now.getTime() + due.inDays * DAY_MS);
+  await scheduleDueItem(client, {
+    kind: DUE_KIND,
+    recordType: "kernel.workflow_instance",
+    recordId: instance.id,
+    title: `${instance.workflowKey}: ${instance.recordType} ${instance.recordId} is ${instance.state}`,
+    link: `/workflow/${instance.id}`,
+    dueAt,
+    reminderDays: due.reminderDays,
+    assigneePermission: due.assigneePermission,
+    escalateAt: due.escalateAfterDays === undefined ? undefined : new Date(dueAt.getTime() + due.escalateAfterDays * DAY_MS),
+    escalateToPermission: due.escalateToPermission,
+  });
+}
+
 /** Starts a workflow for a record on the latest published version of the definition (KER-REQ-151). */
 export async function startWorkflow(
   client: pg.ClientBase,
@@ -103,6 +131,7 @@ export async function startWorkflow(
     [input.workflowKey, def.version, input.recordType, input.recordId, def.definition.initial],
   );
   const instance = toInstance((rows as [InstanceRow])[0]);
+  await syncDueItem(client, instance, def.definition);
   await appendAuditEvent(client, {
     action: "kernel.workflow.started",
     recordType: "kernel.workflow_instance",
@@ -214,6 +243,8 @@ export async function transition(client: pg.ClientBase, deps: TransitionDeps, in
     `UPDATE kernel.workflow_instance SET state = $2, version = version + 1, updated_at = now() WHERE id = $1 RETURNING *`,
     [instance.id, t.to],
   );
+  const moved = toInstance((updated.rows as [InstanceRow])[0]);
+  await syncDueItem(client, moved, def);
   const stepSeq = instance.version;
   const gateEvaluationIds = gateResults.map((r) => r.evaluationId);
   await client.query(
@@ -245,7 +276,7 @@ export async function transition(client: pg.ClientBase, deps: TransitionDeps, in
 
   return {
     ok: true,
-    instance: toInstance((updated.rows as [InstanceRow])[0]),
+    instance: moved,
     stepSeq,
     signatureId,
     gateEvaluationIds,

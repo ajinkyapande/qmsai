@@ -1,7 +1,7 @@
 # Requirements Traceability Matrix
 
 ISO clause → requirement → test → result. **Hand-maintained for now**; an RTM generator that reads `@req(...)` tags from the tests and fails CI on untested MVP requirements is planned (kernel plan).
-Last run: 2026-11-30, `packages/kernel`: 14 test files, 104 tests passed, coverage 100% statements/branches/functions/lines.
+Last run: 2026-11-30, `packages/kernel`: 18 test files, 132 tests passed, coverage 100% statements/branches/functions/lines.
 
 | Requirement | ISO / source | Test file(s) | Result |
 |---|---|---|---|
@@ -57,3 +57,21 @@ Last run: 2026-11-30, `packages/kernel`: 14 test files, 104 tests passed, covera
 | KER-REQ-159 Concurrency: serialised, stale version refused | DOC-REQ-014 | test/workflow.test.ts | Pass |
 | KER-REQ-160 Refusals change nothing and are audited | 4.2.5 | test/workflow.test.ts | Pass |
 | KER-REQ-161 History steps permanent | 4.2.5 | test/workflow.test.ts | Pass |
+| KER-REQ-170 One open due item per kind + record; reschedule replaces | brief §5 | test/due.test.ts | Pass |
+| KER-REQ-171 Completing/cancelling stops reminders | brief §5 | test/due.test.ts | Pass |
+| KER-REQ-172 Reminders at offsets, once each (incl. due day, catch-up) | brief M-01 | test/due.test.ts | Pass |
+| KER-REQ-173 Overdue notice once | brief §5 | test/due.test.ts | Pass |
+| KER-REQ-174 Escalation once to permission holders | brief §5 | test/due.test.ts | Pass |
+| KER-REQ-175 Recipients: assigned user or active permission holders | 5.5.1 | test/due.test.ts | Pass |
+| KER-REQ-176 Inbox + Notifier port (title and link only), retries | ARCHITECTURE §10.2 | test/due.test.ts | Pass |
+| KER-REQ-177 Repeatable per-tenant due scan | ARCHITECTURE §3 | test/due.test.ts | Pass |
+| KER-REQ-178 Workflow states schedule/complete due items | ARCHITECTURE §6 | test/workflow-due.test.ts | Pass |
+| KER-REQ-180 Upload requests: limits, tenant path, 5-min URL | CLAUDE.md; ADR-0006 | test/files.test.ts | Pass |
+| KER-REQ-181 Upload confirmation: exists, size, SHA-256, audited | 4.2.4(g), 4.2.5 | test/files.test.ts | Pass |
+| KER-REQ-182 Downloads: own tenant, stored only, 5-min URL, audited | CLAUDE.md | test/files.test.ts | Pass |
+| KER-REQ-183 File records not deletable by the app | 4.2.5 | test/files.test.ts | Pass |
+| KER-REQ-190 Form schema validation | DOC-REQ-071 | test/forms.test.ts | Pass |
+| KER-REQ-191 Form data validation, all errors at once | 4.2.5 | test/forms.test.ts | Pass |
+| KER-REQ-192 Records reference controlled template version; audited | 4.2.4, 4.2.5 | test/forms.test.ts | Pass |
+| KER-REQ-193 Corrections are new versions with a reason | CLAUDE.md rule 6 | test/forms.test.ts | Pass |
+| KER-REQ-194 Health fields masked without permission | 4.2.5 | test/forms.test.ts | Pass |

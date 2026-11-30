@@ -118,3 +118,43 @@ Sources: CLAUDE.md architecture rules 4–7, ARCHITECTURE §6, §7.3, §8.2; DOC
 | KER-REQ-159 | Concurrent changes are safe: transitions on one instance are serialised, and a caller can pass the instance version it saw; a stale version is refused | DOC-REQ-014 (concurrent edits) |
 | KER-REQ-160 | A refused attempt (not allowed, closed, no user, permission, segregation of duties, missing reason, gate failure, signature missing or rejected, stale version) changes nothing, returns the reason code, and is written to the audit trail | 4.2.5; ARCHITECTURE §11 |
 | KER-REQ-161 | Instance history steps cannot be changed or deleted by any role | 4.2.5 |
+
+---
+
+# Slice 4 — due dates and notifications, file store, form engine
+
+**Status:** Draft, 2026-11-30. KER-REQ-170…194: **implemented, all tests passing** (docs/validation/RTM.md).
+Sources: brief §5 (notifications, escalation), ARCHITECTURE §3 (due-scan), §5.1 (object storage), §9.1, §11 (files, health data); ADR-0006; D2 change #5 (form engine); DOC-REQ-043, 071.
+
+## 11. Due dates, reminders, escalation, notifications
+
+| ID | Requirement | ISO / source |
+|---|---|---|
+| KER-REQ-170 | A due item ties a due date to a record (kind + record type + id). There is at most one open due item per kind and record; scheduling again replaces the dates | brief §5 |
+| KER-REQ-171 | Completing or cancelling a due item stops all its reminders and escalations | brief §5 |
+| KER-REQ-172 | Reminders are sent at configured offsets before the due date (e.g. 30/15/0 days), each one only once | brief M-01; DOC-REQ-043 |
+| KER-REQ-173 | Once the due date has passed, an overdue notice is sent once | brief §5 |
+| KER-REQ-174 | If an escalation date is set and passed, the item is escalated once to the users holding the escalation permission | brief §5 (auto-escalation) |
+| KER-REQ-175 | Recipients are the assigned user, or else every active user holding the assigned permission | 5.5.1 |
+| KER-REQ-176 | Each notification is stored in the user's in-app inbox and sent through a `Notifier` port with only a title and a link (no record content). The delivery result is recorded; one failed delivery does not stop the others | ARCHITECTURE §10.2, §11 |
+| KER-REQ-177 | The due scan runs per tenant, can run any number of times without duplicating notifications, and catches up after missed runs | ARCHITECTURE §3 |
+| KER-REQ-178 | A workflow state can define a due period, assigned permission and escalation. Entering the state schedules a due item for the instance; leaving it completes the item | ARCHITECTURE §6 (SLA) |
+
+## 12. File store
+
+| ID | Requirement | ISO / source |
+|---|---|---|
+| KER-REQ-180 | Uploads are requested first: content type and size are checked against allowed limits; a pending file record is created under the path `t/<tenant>/<plugin>/<record type>/<record id>/<file id>`; a signed upload URL valid for at most 5 minutes is returned through the `FileStore` port | CLAUDE.md (tenant prefix, signed URLs); ADR-0006 |
+| KER-REQ-181 | An upload is confirmed only if the stored object exists with the declared size. The SHA-256 is recorded and the confirmation is audited | 4.2.4(g), 4.2.5 (integrity) |
+| KER-REQ-182 | A download URL (valid at most 5 minutes) is issued only for a stored file of the current tenant. Each download is audited | CLAUDE.md; DOC-REQ-093 |
+| KER-REQ-183 | File records cannot be deleted by the application; files are only removed through a later retention disposition | 4.2.4(g), 4.2.5 |
+
+## 13. Form engine
+
+| ID | Requirement | ISO / source |
+|---|---|---|
+| KER-REQ-190 | A form schema lists fields (key, label, type text / long text / number / date / yes-no / choice, required, limits, options, classification). Invalid schemas are rejected (duplicate keys, choices without options, bad limits) | D2 change #5; DOC-REQ-071 |
+| KER-REQ-191 | Submitted data is validated against the schema: required fields, types, limits, allowed options; unknown fields are rejected. All errors are reported together | 4.2.5 (records legible, complete) |
+| KER-REQ-192 | A form record stores the form number and template version supplied by the `ControlledTemplateProvider` port, and whether the template was controlled; creation is audited | 4.2.4, 4.2.5; PLUGIN_CONTRACT §5 |
+| KER-REQ-193 | Form records are never changed. A correction creates a new version with a reason; earlier versions remain readable | CLAUDE.md rule 6; 4.2.5 (changes identifiable) |
+| KER-REQ-194 | Fields classified as health information are masked when read by a user without the permission to view health data | 4.2.5 (confidential health information); Q-015 |

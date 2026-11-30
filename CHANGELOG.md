@@ -16,4 +16,9 @@
   pinned to their version; transitions check state, permission, segregation of duties, reason, gates and e-signature,
   then change state, append a permanent history step, audit and publish events in one transaction; refusals are
   audited and change nothing; concurrent transitions are serialised with optimistic version checks.
+- Kernel slice 4 (KER-REQ-170…194): due items with reminders (once per offset), overdue notices and escalation;
+  in-app inbox and a `Notifier` port that sends title + link only, with retries; workflow states can carry due dates;
+  file store port with tenant-prefixed paths, size/type limits, 5-minute signed URLs, confirmed uploads (SHA-256) and
+  audited downloads; form engine with schema and data validation, records tied to controlled template versions,
+  corrections as new versions, and masking of health-classified fields.
 - Planning documents: module consolidation, architecture, plugin contract, ADR-0001…0010, DOC requirements and plan.
