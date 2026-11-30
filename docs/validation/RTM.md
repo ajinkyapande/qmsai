@@ -1,7 +1,7 @@
 # Requirements Traceability Matrix
 
 ISO clause → requirement → test → result. **Hand-maintained for now**; an RTM generator that reads `@req(...)` tags from the tests and fails CI on untested MVP requirements is planned (kernel plan).
-Last run: 2026-11-30, `packages/kernel`: 18 test files, 132 tests passed, coverage 100% statements/branches/functions/lines.
+Last run: 2026-11-30, `packages/kernel`: 19 test files, 137 tests passed, coverage 100% statements/branches/functions/lines.
 
 | Requirement | ISO / source | Test file(s) | Result |
 |---|---|---|---|
@@ -75,3 +75,6 @@ Last run: 2026-11-30, `packages/kernel`: 18 test files, 132 tests passed, covera
 | KER-REQ-192 Records reference controlled template version; audited | 4.2.4, 4.2.5 | test/forms.test.ts | Pass |
 | KER-REQ-193 Corrections are new versions with a reason | CLAUDE.md rule 6 | test/forms.test.ts | Pass |
 | KER-REQ-194 Health fields masked without permission | 4.2.5 | test/forms.test.ts | Pass |
+| KER-REQ-200 Plugin manifests validated | CLAUDE.md rule 3 | test/manifest.test.ts | Pass |
+| KER-REQ-201 Plugin namespaces enforced | PLUGIN_CONTRACT §1, §4 | test/manifest.test.ts | Pass |
+| KER-REQ-202 Installed set consistent (ids, dependencies, migration names) | PLUGIN_CONTRACT §3 | test/manifest.test.ts | Pass |

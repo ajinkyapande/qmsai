@@ -21,4 +21,5 @@
   file store port with tenant-prefixed paths, size/type limits, 5-minute signed URLs, confirmed uploads (SHA-256) and
   audited downloads; form engine with schema and data validation, records tied to controlled template versions,
   corrections as new versions, and masking of health-classified fields.
+- Kernel slice 5 (KER-REQ-200…202): validated plugin manifests with namespace rules and installed-set checks; `KERNEL_MIGRATIONS_DIR` export for plugin test setups.
 - Planning documents: module consolidation, architecture, plugin contract, ADR-0001…0010, DOC requirements and plan.

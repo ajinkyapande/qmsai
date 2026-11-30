@@ -1,16 +1,14 @@
-import { fileURLToPath } from "node:url";
 import pg from "pg";
 import { loadMigrationConfig } from "../config";
+import { KERNEL_MIGRATIONS_DIR } from "./paths";
 import { runMigrations } from "./runner";
-
-export const MIGRATIONS_DIR = fileURLToPath(new URL("../../migrations", import.meta.url));
 
 /** `pnpm migrate`: applies kernel migrations to MIGRATION_DATABASE_URL. */
 export async function main(env: Record<string, string | undefined>, log: (message: string) => void): Promise<string[]> {
   const { migrationDatabaseUrl } = loadMigrationConfig(env);
   const pool = new pg.Pool({ connectionString: migrationDatabaseUrl });
   try {
-    const applied = await runMigrations(pool, MIGRATIONS_DIR);
+    const applied = await runMigrations(pool, KERNEL_MIGRATIONS_DIR);
     for (const name of applied) log(`applied ${name}`);
     log(`done (${applied.length} applied)`);
     return applied;
