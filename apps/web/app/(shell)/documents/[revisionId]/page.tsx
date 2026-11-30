@@ -2,7 +2,8 @@ import { DOC_REVISION_WORKFLOW, getRevision, linkWarnings, revisionHistory, type
 import Link from "next/link";
 import { Flash, rev2, StatusBadge } from "../../../../components/ui";
 import { asUser, currentUser } from "../../../../lib/server";
-import { revisionAction, saveSectionAction, startRevisionAction } from "../../../actions";
+import { hasPermission } from "@qms/kernel";
+import { periodicReviewAction, revisionAction, saveSectionAction, startRevisionAction } from "../../../actions";
 
 export const dynamic = "force-dynamic";
 
@@ -74,6 +75,7 @@ export default async function RevisionPage({
           [rev.workflowInstanceId],
         )
       ).rows,
+      canReview: await hasPermission(c, user.userId, "doc.revision.review"),
       openRevision: (
         await c.query(`SELECT 1 FROM doc.revision WHERE document_id = $1 AND status IN ('draft','in_review','pending_approval','approved')`, [
           rev.documentId,
@@ -207,6 +209,27 @@ export default async function RevisionPage({
                   <button type="submit" className={t.action === "withdraw" || t.action === "reject" ? "danger" : ""}>{t.action}</button>
                 </form>
               ))}
+              {rev.status === "effective" && data.openRevision === 0 && data.canReview ? (
+                <form action={periodicReviewAction} className="action form">
+                  <input type="hidden" name="revisionId" value={rev.revisionId} />
+                  <div className="action-head">
+                    <span className="action-name">Periodic review</span>
+                    <span className="muted small">due {rev.revisionDueDate}</span>
+                  </div>
+                  <span className="muted small">Confirm the document is still adequate, or say what must change.</span>
+                  <label className="field">Outcome
+                    <select name="outcome">
+                      <option value="no_change">No change required</option>
+                      <option value="revision_needed">Revision required</option>
+                    </select>
+                  </label>
+                  <label className="field">Comment (required if a revision is needed)<input name="comment" /></label>
+                  <label className="field">Password — e-signature “Reviewed”
+                    <input type="password" name="password" autoComplete="current-password" />
+                  </label>
+                  <button type="submit">Record review</button>
+                </form>
+              ) : null}
               {rev.status === "effective" && data.openRevision === 0 ? (
                 <form action={startRevisionAction} className="action form">
                   <input type="hidden" name="documentId" value={rev.documentId} />

@@ -95,6 +95,10 @@ Prereqs: Node 24 (`/opt/homebrew/opt/node@24/bin` on PATH), pnpm via corepack, P
 - Local demo app (apps/web, PROTOTYPE UI excluded from the coverage gate by user decision 2026-11-30):
   `pnpm --filter @qms/web seed` (recreates DB qms_local + demo users, writes apps/web/.env.local),
   `pnpm --filter @qms/web dev` (http://localhost:3000, bound to 127.0.0.1), `pnpm --filter @qms/web smoke` (end-to-end check).
+  Restart `dev` after every `seed` (the seed creates a new tenant id).
+- PDF user guide: `docs/user-guide/QMS-User-Guide.md` -> `.pdf`. `pnpm --filter @qms/web guide:screens` (fresh seed + dev
+  running; headless Chrome) refreshes screenshots; `guide:pdf` rebuilds the PDF. The pre-commit hook rebuilds the PDF
+  for every commit touching the app, packages or guide (enable per clone: `git config core.hooksPath .githooks`).
 
 ## Workflow rules
 - Plan first (Plan Mode) for anything touching more than one file or any workflow.

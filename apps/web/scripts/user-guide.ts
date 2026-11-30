@@ -1,0 +1,236 @@
+/**
+ * PDF user guide (PROTOTYPE tooling).
+ *
+ *   screens  Walks the whole document-control workflow in a real (headless) Chrome against a running app with
+ *            freshly seeded demo data and saves one screenshot per step to docs/user-guide/screenshots/.
+ *            Usage: pnpm --filter @qms/web seed && pnpm --filter @qms/web dev, then pnpm --filter @qms/web guide:screens
+ *   pdf      Renders docs/user-guide/QMS-User-Guide.md (with the screenshots) to docs/user-guide/QMS-User-Guide.pdf.
+ *            Runs on every commit that changes the app or the guide (.githooks/pre-commit).
+ *
+ * Needs Google Chrome (CHROME_PATH overrides the macOS default location).
+ */
+import { execFileSync } from "node:child_process";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import path from "node:path";
+import { marked } from "marked";
+import puppeteer, { type Browser, type Page } from "puppeteer-core";
+
+const ROOT = path.resolve(import.meta.dirname, "../../..");
+const GUIDE_DIR = path.join(ROOT, "docs/user-guide");
+const SHOTS = path.join(GUIDE_DIR, "screenshots");
+const BASE = process.env.BASE_URL ?? "http://localhost:3000";
+const CHROME = process.env.CHROME_PATH ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
+
+const launch = (): Promise<Browser> => puppeteer.launch({ executablePath: CHROME, headless: true, args: ["--no-first-run"] });
+
+// ---------------------------------------------------------------- screens
+
+const passwords = Object.fromEntries(
+  readFileSync(path.join(ROOT, "apps/web/.demo-credentials.local"), "utf8")
+    .split("\n")
+    .map((line) => /(\S+@\S+)\s+(\S+)/.exec(line))
+    .filter((m): m is RegExpExecArray => m !== null)
+    .map((m) => [m[1] as string, m[2] as string]),
+);
+const pw = (who: string): string => {
+  const p = passwords[`${who}@qms-demo.example`];
+  if (p === undefined) throw new Error(`no credentials for ${who}; run the seed first`);
+  return p;
+};
+
+async function shot(page: Page, name: string, target?: string): Promise<void> {
+  const file = path.join(SHOTS, `${name}.png`) as `${string}.png`;
+  if (target === undefined) {
+    await page.screenshot({ path: file });
+  } else {
+    // Screenshot the card that contains `target` (a text inside it).
+    const card = await page.waitForSelector(`xpath///*[contains(@class,"card") and .//*[contains(normalize-space(.), "${target}")]][last()]`);
+    if (card === null) throw new Error(`no card containing "${target}"`);
+    await card.scrollIntoView();
+    await card.screenshot({ path: file });
+  }
+  console.log(`  shot ${name}`);
+}
+
+/** Waits until a server action has redirected (URL changed) and the page has settled. */
+async function afterSubmit(page: Page, before: string, click: () => Promise<void>): Promise<string> {
+  await click();
+  await page.waitForFunction((prev) => location.href !== prev, { timeout: 30_000 }, before);
+  await page.waitForNetworkIdle({ idleTime: 300 });
+  const error = await page.$eval("body", (b) => b.querySelector(".alert.error")?.textContent ?? null);
+  if (error !== null) throw new Error(`refused at ${page.url()}: ${error}`);
+  return page.url();
+}
+
+/** Fills and submits the form that contains the element matched by `marker`. */
+async function submitForm(page: Page, marker: string, values: Record<string, string | boolean>): Promise<string> {
+  const form = await page.waitForSelector(`form:has(${marker})`);
+  if (form === null) throw new Error(`no form with ${marker}`);
+  for (const [name, value] of Object.entries(values)) {
+    const field = await form.$(`[name="${name}"]`);
+    if (field === null) throw new Error(`no field ${name} in form with ${marker}`);
+    const tag = await field.evaluate((el) => `${el.tagName}:${(el as HTMLInputElement).type}`);
+    if (tag === "SELECT:select-one") await field.select(String(value));
+    else if (tag === "INPUT:checkbox") {
+      const checked = await field.evaluate((el) => (el as HTMLInputElement).checked);
+      if (checked !== value) await field.click();
+    } else {
+      await field.evaluate((el) => ((el as HTMLInputElement).value = ""));
+      await field.type(String(value));
+    }
+  }
+  const button = await form.$('button[type="submit"]');
+  if (button === null) throw new Error(`no submit button in form with ${marker}`);
+  return afterSubmit(page, page.url(), () => button.click());
+}
+
+async function signIn(browser: Browser, who: string): Promise<Page> {
+  const context = await browser.createBrowserContext();
+  const page = await context.newPage();
+  await page.setViewport({ width: 1280, height: 860 });
+  await page.emulateMediaFeatures([{ name: "prefers-color-scheme", value: "light" }]);
+  await page.goto(`${BASE}/login`, { waitUntil: "networkidle0" });
+  await submitForm(page, 'input[name="email"]', { email: `${who}@qms-demo.example`, password: pw(who) });
+  return page;
+}
+
+const SECTIONS: Record<string, string> = {
+  purpose: "To lay down the procedure for gowning before entry into the ISO 7 cleanroom.",
+  scope: "All personnel and visitors entering the reel and pouch cleanroom.",
+  responsibility: "Production supervisor: ensures compliance. QA: monitors gowning practice.",
+  procedure: "7.1.1 Remove jewellery and outer garments in the change room.\n7.1.2 Wash and dry hands.\n7.1.3 Put on the cleanroom coverall, hood, mask and shoe covers in that order.",
+  annexures: "Gowning sequence poster",
+};
+const NOT_APPLICABLE = ["definition", "health_safety", "material", "calibrations", "process_map", "reference", "cross_reference"];
+
+async function screens(): Promise<void> {
+  mkdirSync(SHOTS, { recursive: true });
+  const browser = await launch();
+  try {
+    const anon = await (await browser.createBrowserContext()).newPage();
+    await anon.setViewport({ width: 1280, height: 860 });
+    await anon.goto(`${BASE}/login`, { waitUntil: "networkidle0" });
+    await shot(anon, "01-sign-in");
+
+    const author = await signIn(browser, "author");
+    await shot(author, "02-dashboard");
+    await author.goto(`${BASE}/documents`, { waitUntil: "networkidle0" });
+    await shot(author, "03-documents");
+    await shot(author, "04-new-document", "New document");
+    const docUrl = (
+      await submitForm(author, 'input[name="title"]', { typeCode: "SOP", department: "QA", title: "Cleanroom Gowning" })
+    ).split("?")[0] as string;
+    await shot(author, "05-new-draft");
+
+    for (const [key, value] of Object.entries(SECTIONS)) {
+      await submitForm(author, `input[name="sectionKey"][value="${key}"]`, { value });
+      if (key === "procedure") await shot(author, "06-section-saved", "Procedure");
+    }
+    for (const key of NOT_APPLICABLE) {
+      await submitForm(author, `input[name="sectionKey"][value="${key}"]`, { notApplicable: true });
+    }
+    await author.goto(docUrl, { waitUntil: "networkidle0" });
+    await shot(author, "07-submit", "Password");
+    await submitForm(author, 'input[name="action"][value="submit"]', { password: pw("author") });
+    await shot(author, "08-in-review");
+
+    const checker = await signIn(browser, "checker");
+    await shot(checker, "09-checker-tasks", "My tasks");
+    await checker.goto(docUrl, { waitUntil: "networkidle0" });
+    await shot(checker, "10-check", "Password");
+    await submitForm(checker, 'input[name="action"][value="check"]', { password: pw("checker") });
+
+    const approver = await signIn(browser, "approver");
+    await approver.goto(docUrl, { waitUntil: "networkidle0" });
+    await shot(approver, "11-approve", "Effective date");
+    await submitForm(approver, 'input[name="action"][value="approve"]', { password: pw("approver") });
+    await approver.setViewport({ width: 1280, height: 1100 });
+    await shot(approver, "12-effective");
+    await shot(approver, "13-signatures", "Approved for issue");
+
+    const reviewer = await signIn(browser, "reviewer");
+    await reviewer.goto(docUrl, { waitUntil: "networkidle0" });
+    await shot(reviewer, "14-periodic-review", "Record review");
+    await submitForm(reviewer, 'select[name="outcome"]', { outcome: "no_change", password: pw("reviewer") });
+    await shot(reviewer, "15-periodic-draft");
+
+
+    await author.emulateMediaFeatures([{ name: "prefers-color-scheme", value: "dark" }]);
+    await author.goto(`${BASE}/`, { waitUntil: "networkidle0" });
+    await shot(author, "16-dark-mode");
+    await author.emulateMediaFeatures([{ name: "prefers-color-scheme", value: "light" }]);
+    await author.setViewport({ width: 390, height: 844, isMobile: true, deviceScaleFactor: 2 });
+    await author.goto(`${BASE}/documents`, { waitUntil: "networkidle0" });
+    await shot(author, "17-mobile");
+  } finally {
+    await browser.close();
+  }
+}
+
+// ---------------------------------------------------------------- pdf
+
+const CSS = `
+  @page { size: A4; margin: 18mm 16mm 20mm; }
+  body { font: 10.5pt/1.5 -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; color: #1c2430; }
+  h1 { font-size: 24pt; margin: 0 0 4mm; color: #0f3d5e; }
+  h2 { font-size: 15pt; color: #0f3d5e; border-bottom: 1.5pt solid #d5dde6; padding-bottom: 1.5mm; margin-top: 9mm; break-after: avoid; }
+  h2.chapter { break-before: page; margin-top: 0; }
+  h3 { font-size: 12pt; margin-top: 6mm; break-after: avoid; }
+  table { border-collapse: collapse; width: 100%; margin: 3mm 0; font-size: 9.5pt; break-inside: avoid; }
+  th, td { border: 0.75pt solid #c9d3de; padding: 1.5mm 2mm; text-align: left; vertical-align: top; }
+  th { background: #eef3f8; }
+  code { font: 9pt ui-monospace, Menlo, monospace; background: #f1f4f8; padding: 0 1mm; border-radius: 1mm; }
+  img { display: block; max-width: 100%; max-height: 120mm; margin: 3mm auto; border: 0.75pt solid #c9d3de; border-radius: 2mm; }
+  img[alt*="mobile"] { max-height: 150mm; }
+  p:has(> img) { break-inside: avoid; text-align: center; }
+  blockquote { margin: 3mm 0; padding: 2mm 4mm; border-left: 3pt solid #e0a100; background: #fff8e6; }
+  .cover { height: 240mm; display: flex; flex-direction: column; justify-content: center; }
+  .cover .meta { color: #5b6b7d; margin-top: 6mm; }
+`;
+
+function gitInfo(): string {
+  try {
+    const sha = execFileSync("git", ["rev-parse", "--short", "HEAD"], { cwd: ROOT, encoding: "utf8" }).trim();
+    const branch = execFileSync("git", ["branch", "--show-current"], { cwd: ROOT, encoding: "utf8" }).trim();
+    return `branch ${branch}, after commit ${sha}`;
+  } catch {
+    return "outside git";
+  }
+}
+
+async function pdf(): Promise<void> {
+  const source = readFileSync(path.join(GUIDE_DIR, "QMS-User-Guide.md"), "utf8");
+  const date = new Date().toISOString().slice(0, 10);
+  let html = await marked.parse(source.replace("{{BUILD}}", `${date} · ${gitInfo()}`));
+  // Images are embedded so the PDF needs nothing else; every chapter (h2) after the cover starts a new page.
+  html = html.replace(/<img src="([^"]+)"/g, (_m, src: string) => {
+    const data = readFileSync(path.join(GUIDE_DIR, src)).toString("base64");
+    return `<img src="data:image/png;base64,${data}"`;
+  });
+  html = html.replace(/<h2>/g, '<h2 class="chapter">');
+  const document = `<!doctype html><html><head><meta charset="utf-8"><title>QMS User Guide</title><style>${CSS}</style></head><body>${html}</body></html>`;
+  const browser = await launch();
+  try {
+    const page = await browser.newPage();
+    await page.setContent(document, { waitUntil: "load" });
+    const out = path.join(GUIDE_DIR, "QMS-User-Guide.pdf");
+    const bytes = await page.pdf({
+      format: "A4",
+      printBackground: true,
+      displayHeaderFooter: true,
+      headerTemplate: "<span></span>",
+      footerTemplate: `<div style="font-size:7.5pt;color:#6b7a8c;width:100%;padding:0 16mm;display:flex;justify-content:space-between">
+        <span>QMS user guide — prototype, not validated</span><span>page <span class="pageNumber"></span> of <span class="totalPages"></span></span></div>`,
+      margin: { top: "18mm", bottom: "20mm", left: "16mm", right: "16mm" },
+    });
+    writeFileSync(out, bytes);
+    console.log(`wrote ${path.relative(ROOT, out)} (${Math.round(bytes.length / 1024)} KB)`);
+  } finally {
+    await browser.close();
+  }
+}
+
+const mode = process.argv[2];
+if (mode === "screens") await screens();
+else if (mode === "pdf") await pdf();
+else throw new Error("usage: user-guide.ts screens|pdf");

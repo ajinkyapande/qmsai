@@ -18,7 +18,8 @@
   which migration 0001 accounts for.
 
 ## Environment variables (production, all secret)
-`DATABASE_URL`, `AUTH_DATABASE_URL`, `QMS_TENANT_ID`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `ENABLE_EXPERIMENTAL_COREPACK`.
+`DATABASE_URL`, `AUTH_DATABASE_URL`, `QMS_TENANT_ID`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `ENABLE_EXPERIMENTAL_COREPACK`,
+`CRON_SECRET` (Vercel sends it to `/api/cron/daily`, daily 00:30 UTC; without it the route refuses every call).
 The Supabase integration also injects `POSTGRES_*` / `SUPABASE_*` variables; the app does not use them at runtime.
 
 ## Steps (repeatable)
@@ -27,7 +28,13 @@ The Supabase integration also injects `POSTGRES_*` / `SUPABASE_*` variables; the
    → writes `apps/web/.env.deploy.local` and `apps/web/.demo-credentials.local` (both git-ignored, mode 600).
 3. Copy the five variables from `.env.deploy.local` to Vercel (`vercel env add <NAME> production`).
 4. `vercel deploy --prod` from the repository root.
-5. `BASE_URL=<url> pnpm --filter @qms/web smoke` (23 end-to-end checks; leaves one example SOP).
+5. `BASE_URL=<url> pnpm --filter @qms/web smoke` (26 end-to-end checks; leaves one example SOP).
+
+## Upgrading the live demo (keeps users and passwords)
+`SEED_TARGET_URL=$POSTGRES_URL_NON_POOLING npx tsx apps/web/scripts/upgrade-remote.ts` applies pending migrations and
+adds what newer releases need (so far: periodic reviewer role/user, periodic review settings). Safe to run again.
+New logins are appended to `apps/web/.demo-credentials.vercel.local`. Then `vercel deploy --prod`.
+Note: review reminders exist only for revisions that became effective after the upgrade.
 
 ## Known limitations (fix before any real use)
 - TLS to Supabase is encrypted but the certificate is not verified (libpq `require`): install the Supabase CA and use `verify-full`.

@@ -1,0 +1,11 @@
+#!/bin/sh
+# Rebuilds the PDF user guide (docs/user-guide/QMS-User-Guide.pdf) for every commit that changes the app, a package
+# or the guide, and adds it to the same commit. Enable once per clone: git config core.hooksPath .githooks
+staged=$(git diff --cached --name-only --diff-filter=ACMRD)
+echo "$staged" | grep -qE '^(apps/web/(app|components|lib)/|packages/[^/]+/(src|migrations)/|packages/plugins/[^/]+/(src|migrations)/|packages/adapters/[^/]+/(src|migrations)/|docs/user-guide/[^/]+\.md|docs/user-guide/screenshots/)' || exit 0
+export PATH="/opt/homebrew/opt/node@24/bin:$PATH"
+pnpm --silent --filter @qms/web guide:pdf || { echo "pre-commit: user guide PDF build failed" >&2; exit 1; }
+git add docs/user-guide/QMS-User-Guide.pdf
+if echo "$staged" | grep -qE '^apps/web/(app|components)/' && ! echo "$staged" | grep -q '^docs/user-guide/screenshots/'; then
+  echo "pre-commit: screens changed but screenshots did not; refresh them with: pnpm --filter @qms/web guide:screens" >&2
+fi

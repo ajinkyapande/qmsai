@@ -1,6 +1,6 @@
 # HTTP endpoints (apps/web prototype)
 
-The prototype exposes only Better Auth's routes as an HTTP API. Screens use Next.js server actions, which are not a
+The prototype exposes Better Auth's routes and one scheduled-job route as an HTTP API. Screens use Next.js server actions, which are not a
 public API and may change.
 
 | Method | Path | Body | Result |
@@ -19,3 +19,12 @@ curl -c cookies.txt -H "Content-Type: application/json" -H "Origin: http://local
 ```
 
 Sign-up is closed (AUTH-REQ-004); invitations/user administration screens come later (Q-056).
+
+## Scheduled job
+
+| Method | Path | Headers | Result |
+|---|---|---|---|
+| GET | `/api/cron/daily` | `Authorization: Bearer <CRON_SECRET>` (sent by Vercel Cron) | 200 `{ ok, activation, due }`: revisions whose effective date has come are made effective (DOC-REQ-029), due items send reminders/escalations (KER-REQ-170..178); 401 without the secret or when `CRON_SECRET` is not set |
+
+Vercel calls it daily at 00:30 UTC (06:00 IST) per `apps/web/vercel.json`. Both jobs are idempotent, so a repeated
+call changes nothing.

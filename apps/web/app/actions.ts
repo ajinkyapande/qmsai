@@ -1,6 +1,6 @@
 "use server";
 // PROTOTYPE server actions: parse forms, call tested packages, redirect with a message. No business rules here.
-import { actOnRevision, createDocument, saveSection, startRevision, type RevisionAction } from "@qms/doc";
+import { actOnRevision, completePeriodicReview, createDocument, saveSection, startRevision, type RevisionAction } from "@qms/doc";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { asUser, currentUser, qms, verifierFor } from "../lib/server";
@@ -119,6 +119,30 @@ export async function startRevisionAction(form: FormData): Promise<void> {
     target = withParam(`/documents/${next.revisionId}`, "ok", `Started revision ${String(next.revisionNo).padStart(2, "0")} (draft).`);
   } catch (e) {
     target = withParam(`/documents/${from}`, "error", message(e));
+  }
+  redirect(target);
+}
+
+export async function periodicReviewAction(form: FormData): Promise<void> {
+  const user = await currentUser();
+  const revisionId = text(form, "revisionId");
+  const outcome = text(form, "outcome") as "no_change" | "revision_needed";
+  const comment = text(form, "comment");
+  let target: string;
+  try {
+    const result = await asUser(user, (c) =>
+      completePeriodicReview(c, verifierFor(user), {
+        revisionId,
+        outcome,
+        ...(comment ? { comment } : {}),
+        credentials: { password: String(form.get("password") ?? "") },
+      }),
+    );
+    if (!result.ok) target = withParam(`/documents/${revisionId}`, "error", `Periodic review refused (${result.code}): ${result.message}`);
+    else if (result.newRevisionId) target = withParam(`/documents/${result.newRevisionId}`, "ok", "Periodic review recorded. A new revision draft was opened.");
+    else target = withParam(`/documents/${revisionId}`, "ok", `Periodic review recorded. Next review due ${result.nextDueDate}.`);
+  } catch (e) {
+    target = withParam(`/documents/${revisionId}`, "error", message(e));
   }
   redirect(target);
 }
