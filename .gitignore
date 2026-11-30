@@ -1,0 +1,21 @@
+# Confidential company source documents (RGI Quality Manual, SOPs, forms, brief)
+# and the copyrighted ISO standard: keep local only, never push.
+docs/source/
+
+# Analyses that quote company documents (gap analysis, SOP analysis, question list): local only
+docs/analysis/
+
+# OS / editor
+.DS_Store
+
+# Secrets and local env
+.env
+.env.*
+!.env.example
+
+# Build / tooling (for later phases)
+node_modules/
+.next/
+.turbo/
+.vercel/
+coverage/
