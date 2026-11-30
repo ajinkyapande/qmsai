@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+### PEO plugin: training & competence (branch plugin/peo-1, PEO-REQ-001..050)
+- Per-tenant training rules with no built-in defaults (pass mark Q-001, assign on approval or effectivity Q-040,
+  attempts, due days, reminders) and a training matrix (document type + department -> roles).
+- Assignments from DOC events (one per person per revision, due item with reminders), reconcile job, cancellation on
+  superseded/obsolete; question banks (true/false + fill-in, keys hidden from trainees, no duplicates, copy from the
+  previous revision, locked after the first attempt); signed auto-graded attempts (permanent); "read and understood"
+  for revisions without a bank; trainer verification (never self); gate check on doc.revision.make_effective
+  (QM p47, per tenant); TrainingStatusProvider port; lists.
+- DOC publishes doc.revision.approved (DOC-REQ-099, branch plugin/doc-5).
+
+
 ### Periodic review UI, daily job, PDF user guide (branch app/review-and-guide)
 - Document page: **Periodic review** card (no change / revision required, e-signature "Reviewed"); dashboard shows
   review tasks and a **Notifications** inbox; demo user Ravi Reviewer (permission `doc.revision.review`).
