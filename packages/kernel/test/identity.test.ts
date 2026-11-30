@@ -1,0 +1,135 @@
+import { describe, expect, it } from "vitest";
+import {
+  assignRole,
+  createUser,
+  defineRole,
+  hasPermission,
+  removeRole,
+  setUserStatus,
+} from "../src/identity/users";
+import { withTenant } from "../src/tenancy/with-tenant";
+import { adminPool, appPool, createTenant } from "./helpers";
+
+const admin = adminPool();
+const app = appPool();
+
+describe('@req("KER-REQ-100") users per tenant', () => {
+  it("creates users with an e-mail unique per tenant, ignoring case", async () => {
+    const [a, b] = [await createTenant(admin), await createTenant(admin)];
+    await withTenant(app, { tenantId: a }, (c) => createUser(c, { email: "QA@rgi.example", displayName: "QA Head" }));
+    await expect(
+      withTenant(app, { tenantId: a }, (c) => createUser(c, { email: "qa@rgi.example", displayName: "Dup" })),
+    ).rejects.toThrow(/duplicate key/);
+    // The same address is fine in another tenant.
+    await withTenant(app, { tenantId: b }, (c) => createUser(c, { email: "qa@rgi.example", displayName: "Other" }));
+  });
+
+  it("records user creation and status changes in the audit trail", async () => {
+    const tenantId = await createTenant(admin);
+    const userId = await withTenant(app, { tenantId }, (c) => createUser(c, { email: "a@x.example", displayName: "A" }));
+    await withTenant(app, { tenantId }, (c) => setUserStatus(c, { userId, status: "disabled", reason: "Left company" }));
+    const { rows } = await admin.query(
+      `SELECT action, reason, after FROM kernel.audit_event WHERE tenant_id = $1 ORDER BY seq`,
+      [tenantId],
+    );
+    expect(rows).toEqual([
+      { action: "kernel.user.created", reason: null, after: { email: "a@x.example", display_name: "A", status: "active" } },
+      { action: "kernel.user.status_changed", reason: "Left company", after: { status: "disabled" } },
+    ]);
+  });
+
+  it("refuses a status change without a reason or for an unknown user", async () => {
+    const tenantId = await createTenant(admin);
+    const userId = await withTenant(app, { tenantId }, (c) => createUser(c, { email: "a@x.example", displayName: "A" }));
+    await expect(
+      withTenant(app, { tenantId }, (c) => setUserStatus(c, { userId, status: "disabled", reason: " " })),
+    ).rejects.toThrow(/reason/);
+    await expect(
+      withTenant(app, { tenantId }, (c) =>
+        setUserStatus(c, { userId: "00000000-0000-4000-8000-000000000000", status: "disabled", reason: "x" }),
+      ),
+    ).rejects.toThrow(/unknown user/);
+  });
+});
+
+describe('@req("KER-REQ-101") permissions come from roles of active users', () => {
+  it("grants a permission only through an assigned role and only while active", async () => {
+    const tenantId = await createTenant(admin);
+    const result = await withTenant(app, { tenantId }, async (c) => {
+      const userId = await createUser(c, { email: "qa@x.example", displayName: "QA" });
+      await defineRole(c, { key: "qa_head", name: "QA Head", permissions: ["doc.revision.approve", "doc.revision.check"] });
+      const before = await hasPermission(c, userId, "doc.revision.approve");
+      await assignRole(c, { userId, roleKey: "qa_head", reason: "Appointed" });
+      const granted = await hasPermission(c, userId, "doc.revision.approve");
+      const other = await hasPermission(c, userId, "sup.lot.release");
+      await setUserStatus(c, { userId, status: "disabled", reason: "Left" });
+      const afterDisable = await hasPermission(c, userId, "doc.revision.approve");
+      return { before, granted, other, afterDisable };
+    });
+    expect(result).toEqual({ before: false, granted: true, other: false, afterDisable: false });
+  });
+
+  it("replaces a role's permissions when the role is defined again", async () => {
+    const tenantId = await createTenant(admin);
+    const result = await withTenant(app, { tenantId }, async (c) => {
+      const userId = await createUser(c, { email: "u@x.example", displayName: "U" });
+      await defineRole(c, { key: "r", name: "R", permissions: ["a.b.c"] });
+      await assignRole(c, { userId, roleKey: "r", reason: "x" });
+      await defineRole(c, { key: "r", name: "R2", permissions: ["d.e.f"] });
+      return [await hasPermission(c, userId, "a.b.c"), await hasPermission(c, userId, "d.e.f")];
+    });
+    expect(result).toEqual([false, true]);
+  });
+
+  it("does not see roles of another tenant", async () => {
+    const [a, b] = [await createTenant(admin), await createTenant(admin)];
+    await withTenant(app, { tenantId: a }, (c) => defineRole(c, { key: "qa", name: "QA", permissions: ["x.y.z"] }));
+    const userB = await withTenant(app, { tenantId: b }, (c) => createUser(c, { email: "b@x.example", displayName: "B" }));
+    await expect(
+      withTenant(app, { tenantId: b }, (c) => assignRole(c, { userId: userB, roleKey: "qa", reason: "x" })),
+    ).rejects.toThrow(/unknown role/);
+  });
+});
+
+describe('@req("KER-REQ-102") role changes are audited and published', () => {
+  it("writes audit events and kernel.user.role_changed for assign and remove", async () => {
+    const tenantId = await createTenant(admin);
+    const userId = await withTenant(app, { tenantId }, async (c) => {
+      const id = await createUser(c, { email: "u@x.example", displayName: "U" });
+      await defineRole(c, { key: "checker", name: "Checker", permissions: ["doc.revision.check"] });
+      await assignRole(c, { userId: id, roleKey: "checker", reason: "Training complete" });
+      await removeRole(c, { userId: id, roleKey: "checker", reason: "Moved department" });
+      return id;
+    });
+    const audit = await admin.query(
+      `SELECT action, reason FROM kernel.audit_event WHERE tenant_id = $1 AND action LIKE 'kernel.user.role%' ORDER BY seq`,
+      [tenantId],
+    );
+    expect(audit.rows).toEqual([
+      { action: "kernel.user.role_assigned", reason: "Training complete" },
+      { action: "kernel.user.role_removed", reason: "Moved department" },
+    ]);
+    const events = await admin.query(
+      `SELECT type, payload FROM kernel.outbox WHERE tenant_id = $1 ORDER BY position`,
+      [tenantId],
+    );
+    expect(events.rows.map((r) => r.payload)).toEqual([
+      { userId, roleKey: "checker", change: "assigned" },
+      { userId, roleKey: "checker", change: "removed" },
+    ]);
+    expect(new Set(events.rows.map((r) => r.type))).toEqual(new Set(["kernel.user.role_changed"]));
+  });
+
+  it("refuses role changes without a reason, and removal of a role the user does not have", async () => {
+    const tenantId = await createTenant(admin);
+    await withTenant(app, { tenantId }, async (c) => {
+      const userId = await createUser(c, { email: "u@x.example", displayName: "U" });
+      await defineRole(c, { key: "r", name: "R", permissions: [] });
+      await expect(assignRole(c, { userId, roleKey: "r", reason: "" })).rejects.toThrow(/reason/);
+    });
+    await withTenant(app, { tenantId }, async (c) => {
+      const { rows } = await c.query<{ id: string }>(`SELECT id FROM kernel.app_user LIMIT 1`);
+      await expect(removeRole(c, { userId: rows[0]!.id, roleKey: "r", reason: "x" })).rejects.toThrow(/not assigned/);
+    });
+  });
+});
