@@ -158,3 +158,15 @@ Sources: brief §5 (notifications, escalation), ARCHITECTURE §3 (due-scan), §5
 | KER-REQ-192 | A form record stores the form number and template version supplied by the `ControlledTemplateProvider` port, and whether the template was controlled; creation is audited | 4.2.4, 4.2.5; PLUGIN_CONTRACT §5 |
 | KER-REQ-193 | Form records are never changed. A correction creates a new version with a reason; earlier versions remain readable | CLAUDE.md rule 6; 4.2.5 (changes identifiable) |
 | KER-REQ-194 | Fields classified as health information are masked when read by a user without the permission to view health data | 4.2.5 (confidential health information); Q-015 |
+
+---
+
+# Slice 5 — plugin manifests
+
+**Status:** Draft, 2026-11-30. KER-REQ-200…202: **implemented, all tests passing**. Source: PLUGIN_CONTRACT §2, CLAUDE.md architecture rule 3.
+
+| ID | Requirement | ISO / source |
+|---|---|---|
+| KER-REQ-200 | Every plugin declares a manifest that is validated: id (short lower-case), semantic version, kernel API range, dependencies, ISO clauses, permissions, record types, workflows, events published/subscribed, gates provided/consumed, migrations folder | CLAUDE.md rule 3 |
+| KER-REQ-201 | A plugin may only declare permissions, record types, workflows and published events in its own namespace (`<id>.…`) | PLUGIN_CONTRACT §1, §4 |
+| KER-REQ-202 | The set of installed plugins is checked as a whole: plugin ids are unique, every hard dependency is present, and every migration file of a plugin starts with the plugin id (so migration names never collide) | PLUGIN_CONTRACT §3 |

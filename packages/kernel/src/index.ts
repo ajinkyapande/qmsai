@@ -70,3 +70,5 @@ export {
   type Notifier,
   type OutgoingNotification,
 } from "./notify/notifications";
+export { KERNEL_MIGRATIONS_DIR } from "./migrate/paths";
+export { checkInstalledPlugins, definePluginManifest, type PluginManifest, type PluginManifestInput } from "./plugins/manifest";
