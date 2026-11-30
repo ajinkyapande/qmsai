@@ -1,7 +1,7 @@
 # Requirements Traceability Matrix
 
 ISO clause → requirement → test → result. **Hand-maintained for now**; an RTM generator that reads `@req(...)` tags from the tests and fails CI on untested MVP requirements is planned (kernel plan).
-Last run: 2026-11-30, `packages/kernel`: 8 test files, 42 tests passed, coverage 100% statements/branches/functions/lines.
+Last run: 2026-11-30, `packages/kernel`: 13 test files, 85 tests passed, coverage 100% statements/branches/functions/lines.
 
 | Requirement | ISO / source | Test file(s) | Result |
 |---|---|---|---|
@@ -22,3 +22,26 @@ Last run: 2026-11-30, `packages/kernel`: 8 test files, 42 tests passed, coverage
 | KER-REQ-030 SQL migrations in order, once, checksummed | 4.1.6 | test/migrate.test.ts | Pass |
 | KER-REQ-031 Changed migration refused | 4.1.6 | test/migrate.test.ts | Pass |
 | KER-REQ-032 Configuration validated at start-up | engineering | test/config.test.ts | Pass |
+| KER-REQ-100 Users per tenant, e-mail unique ignoring case | 5.5.1 | test/identity.test.ts | Pass |
+| KER-REQ-101 Permissions only via roles of active users | 5.5.1 | test/identity.test.ts | Pass |
+| KER-REQ-102 Role changes audited and published | 5.5.1, 4.2.5 | test/identity.test.ts | Pass |
+| KER-REQ-110 Numbering scheme validation | 4.2.4(e) | test/numbering.test.ts | Pass |
+| KER-REQ-111 Gap-free numbers (scope, tenant, rollback, concurrency) | 4.2.4(e) | test/numbering.test.ts | Pass |
+| KER-REQ-112 Zero-padded rendering | 4.2.4(e) | test/numbering.test.ts | Pass |
+| KER-REQ-113 Invalid number requests fail clearly | 4.2.4(e) | test/numbering.test.ts | Pass |
+| KER-REQ-120 Events commit with the state change | ADR-0003 | test/events.test.ts | Pass |
+| KER-REQ-121 Event envelope | PLUGIN_CONTRACT §4 | test/events.test.ts | Pass |
+| KER-REQ-122 At-most-once successful delivery (incl. overlapping runs) | PLUGIN_CONTRACT §4 | test/events.test.ts | Pass |
+| KER-REQ-123 Retries and dead-letter | PLUGIN_CONTRACT §4 | test/events.test.ts | Pass |
+| KER-REQ-124 Dispatch per tenant | CLAUDE.md | test/events.test.ts | Pass |
+| KER-REQ-130 Gate aggregation | CLAUDE.md rule 7 | test/gates.test.ts | Pass |
+| KER-REQ-131 Absent-provider modes per tenant | PLUGIN_CONTRACT §6 | test/gates.test.ts | Pass |
+| KER-REQ-132 Mandatory and kernel checks always evaluated | PLUGIN_CONTRACT §6 | test/gates.test.ts | Pass |
+| KER-REQ-133 Check errors fail closed | CLAUDE.md rule 7 | test/gates.test.ts | Pass |
+| KER-REQ-134 Gate evaluations recorded | CLAUDE.md rule 7 | test/gates.test.ts | Pass |
+| KER-REQ-140 Signing needs the active, re-verified signed-in user | 4.2.4, 4.2.5 | test/esignature.test.ts | Pass |
+| KER-REQ-141 Signature content | ARCHITECTURE §7.2 | test/esignature.test.ts | Pass |
+| KER-REQ-142 Rejected attempts audited | 4.2.5 | test/esignature.test.ts | Pass |
+| KER-REQ-143 Signatures permanent | 4.2.5 | test/esignature.test.ts | Pass |
+| KER-REQ-144 Signature binding to content | ARCHITECTURE §7.2 | test/esignature.test.ts | Pass |
+| KER-REQ-145 Canonical content hash | ARCHITECTURE §7.2 | test/esignature.test.ts | Pass |

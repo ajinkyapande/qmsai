@@ -40,3 +40,57 @@ Tests reference these IDs as `@req("KER-REQ-NNN")`. Priority for the whole slice
 | KER-REQ-030 | Database migrations are plain SQL files applied in name order, each in its own transaction, and recorded with a SHA-256 checksum. Re-running applies nothing new | ADR-0001; 4.1.6 (controlled change) |
 | KER-REQ-031 | The runner refuses to continue if an already applied migration file has changed (checksum mismatch) | 4.1.6 |
 | KER-REQ-032 | Runtime configuration (database URL) is validated at start-up; an invalid configuration stops the app with a clear error | *(engineering)* |
+
+---
+
+# Slice 2 — identity, numbering, events, gates, e-signature
+
+**Status:** Draft, 2026-11-30. KER-REQ-100…145: **implemented, all tests passing** (docs/validation/RTM.md). The workflow engine (slice 3) uses all of these.
+
+## 5. Users, roles and permissions
+
+| ID | Requirement | ISO / source |
+|---|---|---|
+| KER-REQ-100 | Each tenant has its own users. An e-mail address is unique within a tenant, ignoring case. A user is `active` or `disabled` | 5.5.1; ARCHITECTURE §8.1 |
+| KER-REQ-101 | Roles and their permissions are defined per tenant. A user has a permission only through an assigned role, and only while the user is active | 5.5.1 |
+| KER-REQ-102 | Assigning or removing a role needs a reason, is written to the audit trail, and publishes `kernel.user.role_changed` | 5.5.1, 4.2.5; PLUGIN_CONTRACT §4 |
+
+## 6. Numbering
+
+| ID | Requirement | ISO / source |
+|---|---|---|
+| KER-REQ-110 | A numbering scheme is defined per tenant as a pattern with exactly one `{SEQ}` token, other `{TOKEN}` placeholders and a padding of 1–10 digits (e.g. `RGI-SOP-{DEPT}-{SEQ}`, padding 3) | 4.2.4(e); CLAUDE.md (patterns per tenant) |
+| KER-REQ-111 | Numbers are gap-free per tenant, scheme and token values (e.g. one counter per department), including under concurrent requests. A rolled-back transaction does not use up a number | 4.2.4(e); DOC-REQ-002 |
+| KER-REQ-112 | Numbers are rendered with zero padding (`RGI-SOP-SCM-007`); values larger than the padding keep all digits | 4.2.4(e) |
+| KER-REQ-113 | Requesting a number with a missing, unknown or malformed token value, or an unknown scheme, fails with a clear error | 4.2.4(e) |
+
+## 7. Domain events (transactional outbox)
+
+| ID | Requirement | ISO / source |
+|---|---|---|
+| KER-REQ-120 | Events are stored in the outbox in the same transaction as the state change; a rolled-back transaction leaves no event | ADR-0003 |
+| KER-REQ-121 | Each event has a type `<plugin>.<entity>.<verb>`, a version ≥ 1, a JSON payload, the actor from the transaction context, a correlation id and an optional causation id | PLUGIN_CONTRACT §4 |
+| KER-REQ-122 | The dispatcher delivers each event to each subscriber of its type at most once successfully: the subscriber's work and the delivery record commit together, and re-running the dispatcher delivers nothing again | PLUGIN_CONTRACT §4 (idempotency) |
+| KER-REQ-123 | A failing subscriber is retried on later runs; after a configurable number of attempts the delivery is marked dead and is no longer retried. The last error is kept | PLUGIN_CONTRACT §4 (dead-letter) |
+| KER-REQ-124 | Dispatch runs per tenant: one tenant's run never delivers another tenant's events | CLAUDE.md (jobs isolation) |
+
+## 8. Gate registry (interlocks)
+
+| ID | Requirement | ISO / source |
+|---|---|---|
+| KER-REQ-130 | A gate passes only if every evaluated check passes. A gate with no checks passes. Each check reports pass/fail with a reason | CLAUDE.md rule 7; PLUGIN_CONTRACT §6 |
+| KER-REQ-131 | When the plugin providing a check is not enabled for the tenant, the tenant's setting for that check decides: `enforce` (fail: cannot verify), `record_only` (not evaluated, gate not failed; the default) or `off` (skipped) | PLUGIN_CONTRACT §6 |
+| KER-REQ-132 | Checks marked mandatory, and kernel checks, are always evaluated | PLUGIN_CONTRACT §6 |
+| KER-REQ-133 | A check that throws an error counts as failed (fail closed), with the error message as the reason | CLAUDE.md rule 7 |
+| KER-REQ-134 | Every gate evaluation is stored with gate name, context, outcome, per-check results, actor and time | CLAUDE.md rule 7 (audit-logged) |
+
+## 9. Electronic signatures
+
+| ID | Requirement | ISO / source |
+|---|---|---|
+| KER-REQ-140 | A signature is created only for the signed-in user (the transaction's user), only if that user is active and their credentials are re-verified at the moment of signing, through a `CredentialVerifier` port | 4.2.4, 4.2.5; ARCHITECTURE §7.2 |
+| KER-REQ-141 | A signature stores signer, database time, meaning (required), optional reason, record type/id/version, the SHA-256 hash of the signed content and the authentication method | ARCHITECTURE §7.2 |
+| KER-REQ-142 | A rejected signature attempt (wrong credentials, other user, inactive user) creates no signature but is written to the audit trail | 4.2.5; ARCHITECTURE §11 |
+| KER-REQ-143 | Signatures cannot be changed or deleted by any role | 4.2.5 |
+| KER-REQ-144 | A signature can be checked against the record's current content: it still matches only if the content hash is unchanged | ARCHITECTURE §7.2 (binding) |
+| KER-REQ-145 | The content hash uses a canonical JSON form (sorted keys), so the same content always gives the same hash | ARCHITECTURE §7.2 |

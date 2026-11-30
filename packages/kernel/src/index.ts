@@ -1,6 +1,28 @@
 export { appendAuditEvent, type AuditEventInput } from "./audit/append";
 export { GENESIS_HASH, verifyAuditChain, type ChainVerification } from "./audit/verify";
 export { loadConfig, loadMigrationConfig } from "./config";
+export { canonicalJson, contentHash } from "./esign/canonical";
+export {
+  signRecord,
+  verifySignatureBinding,
+  type CredentialVerifier,
+  type Credentials,
+  type SignInput,
+  type SignResult,
+} from "./esign/signature";
+export { dispatchEvents, type DispatchSummary, type DomainEvent, type Subscriber } from "./events/dispatcher";
+export { publishEvent, type PublishEventInput } from "./events/outbox";
+export {
+  GateRegistry,
+  setGateAbsentMode,
+  type AbsentMode,
+  type GateCheckProvider,
+  type GateCheckResult,
+  type GateResult,
+} from "./gates/registry";
+export { assignRole, createUser, defineRole, hasPermission, removeRole, setUserStatus } from "./identity/users";
 export { runMigrations } from "./migrate/runner";
+export { defineNumberingScheme, nextNumber } from "./numbering/numbering";
+export { setPluginEnabled } from "./plugins/enablement";
 export { findTenancyViolations, type TenancyViolation } from "./tenancy/schema-guard";
 export { withTenant, type TenantContext } from "./tenancy/with-tenant";
