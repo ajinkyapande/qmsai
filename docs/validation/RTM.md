@@ -122,3 +122,5 @@ Last run: 2026-11-30, 1 test file, 3 tests passed, coverage 100%.
 Not under the coverage gate (user decision 2026-11-30). End-to-end smoke test `apps/web/scripts/smoke.ts`: 21 checks
 passed on 2026-11-30 (create SOP, refusal while incomplete, sections incl. NA, wrong-password refusal, Prepared, author
 cannot check, Checked, Approved for issue -> effective, signatures and generated history shown).
+| DOC-REQ-098 My tasks (with segregation of duties) | 5.5.1 | packages/plugins/doc/test/dashboard.test.ts | Pass |
+| DOC-REQ-044 Dashboard counts incl. reviews due/overdue | 4.2.4(b) | packages/plugins/doc/test/dashboard.test.ts | Pass |
