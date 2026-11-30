@@ -1,0 +1,108 @@
+# `@qms/doc` API reference (Document & Records Control)
+
+Exported from `packages/plugins/doc/src/index.ts`. All functions except the two jobs run in a tenant transaction
+([`withTenant`](kernel.md#withtenant)) as the signed-in user. Requirement IDs refer to
+[docs/requirements/DOC.md](../requirements/DOC.md). A test fails if an export is missing from this page.
+
+## Setup
+
+### `docManifest`
+The validated plugin manifest: id `doc`, permissions `doc.admin`, `doc.document.create`, `doc.revision.author`,
+`doc.revision.check`, `doc.revision.approve`; workflow `doc.revision`; events `doc.revision.effective / superseded /
+obsoleted`; consumes the gate `doc.revision.make_effective`.
+
+### `installDoc`
+`installDoc(client, { periodicNoChangeRequiresTraining }): Promise<void>` — needs `doc.admin`. Publishes the revision
+workflow, enables DOC for the tenant and stores settings. `periodicNoChangeRequiresTraining` has **no default**
+(open question Q-036 for each tenant).
+
+### `DOC_REVISION_WORKFLOW`
+Default workflow definition: Draft → (submit, "Prepared") In review → (check, "Checked — reviewed for adequacy",
+checker ≠ preparer) Pending approval → (approve, "Approved for issue", approver ≠ preparer and checker) Approved;
+plus return, reject (reason required) and withdraw (reason + signature). Tenants can publish their own version.
+
+### `defineDocTemplate`
+`defineDocTemplate(client, { key, sections[] }): Promise<version>` — needs `doc.admin`. Each section:
+`{ key, number, heading, contentType: "text" | "list" | "procedure", required, allowNa }`. Versioned. · DOC-REQ-010
+
+### `defineDocumentType`
+`defineDocumentType(client, { code, name, numberingScheme, usesDepartment, authoringMode, templateKey?, reviewIntervalMonths, reviewOffsetDays? })`
+— needs `doc.admin`. Structured types need a template. RGI example: SOP, scheme `sop`, 24 months − 1 day.
+· DOC-REQ-001, 040
+
+## Documents and revisions
+
+### `createDocument`
+`createDocument(client, { typeCode, title, department? }): Promise<{ documentId, docNumber, revisionId }>` — needs
+`doc.document.create`. Number from the type's scheme (department token when the type uses one); creates revision 00
+as a draft with its workflow; the creator becomes owner. Audited. · DOC-REQ-002, 004, 005
+
+### `startRevision`
+`startRevision(client, { documentId, changeType: "substantive" | "periodic_no_change", reason, changedSections? }): Promise<{ revisionId, revisionNo }>`
+— needs `doc.revision.author`. Reason required; only from an effective revision and when no revision is open; copies
+sections and links; sets the retraining flag. Audited. · DOC-REQ-024, 030
+
+### `getRevision`
+`getRevision(client, revisionId, forUpdate = false): Promise<RevisionView>` — revision with document, type, template,
+sections and links. Throws `unknown revision`.
+
+### `revisionSignedContent`
+`revisionSignedContent(client, revisionId)` — the content all signatures on the revision are bound to (number,
+revision, title, type, sections, links). · DOC-REQ-021
+
+### `revisionHistory`
+`revisionHistory(client, documentId)` — generated history of effective/superseded/obsolete revisions ("New issuance"
+for revision 00). · DOC-REQ-024
+
+## Editing a draft
+
+### `saveSection`
+`saveSection(client, { revisionId, sectionKey, content? | notApplicable: true, expectedLockVersion }): Promise<newLockVersion>`
+— needs `doc.revision.author`; drafts of structured documents only (also enforced by a database trigger). Content is
+checked against the section type; procedure steps need unique numbers like `7.1.1`; "Not applicable" only where the
+template allows it. A stale `expectedLockVersion` is refused. Audited. · DOC-REQ-010…012, 014
+
+### `setRevisionLinks`
+`setRevisionLinks(client, { revisionId, links: [{ type: "annexure" | "reference" | "cross_reference", targetDocumentId }] })`
+— replaces the draft's links; targets must exist. Audited. · DOC-REQ-015
+
+### `linkWarnings`
+`linkWarnings(client, revisionId): Promise<string[]>` — e.g. `annexure RGI-SOP-SCM-003 is withdrawn`. · DOC-REQ-015
+
+## Approval and effectivity
+
+### `actOnRevision`
+`actOnRevision(client, { gates, verifier }, { revisionId, action, reason?, signature?, effectiveDate? }): Promise<RevisionActionResult>`
+
+Actions `submit | return | check | reject | approve | withdraw`. DOC checks first (closed revision; all required
+sections before submit; effective date today or later for approve), then runs the kernel
+[`transition`](kernel.md#transition) with the signature bound to the revision content. Approve stores the effective
+and revision-due dates and activates at once if the date is today. Withdraw makes an effective revision obsolete.
+Refusals: `{ ok: false, code, message, missing? }`. · DOC-REQ-011, 020…029, 040
+
+```ts
+await actOnRevision(c, { gates, verifier }, { revisionId, action: "approve", signature: { credentials: { password } }, effectiveDate: "2026-12-01" });
+```
+
+### `activateDueRevisions`
+`activateDueRevisions(pool, tenantId, { gates }, { today? }): Promise<{ activated, blocked }>` — daily job: makes
+approved revisions effective when their date has come and the `doc.revision.make_effective` gate passes;
+supersedes the previous revision and publishes events. · DOC-REQ-026…028
+
+### `computeRevisionDueDate`
+`computeRevisionDueDate(effectiveDate, months, offsetDays): "YYYY-MM-DD"` — e.g. `("2026-01-02", 24, 1)` →
+`"2028-01-01"`. · DOC-REQ-040
+
+## Lists and dashboard
+
+### `listDocuments`
+`listDocuments(client): Promise<MasterListEntry[]>` — master list with effective revision, review due date and open
+revision. · DOC-REQ-090 (export not yet built)
+
+### `listMyTasks`
+`listMyTasks(client, userId): Promise<RevisionTask[]>` — revisions waiting for the user's action, excluding what
+segregation of duties forbids, oldest first. · DOC-REQ-098
+
+### `documentStats`
+`documentStats(client, { dueWithinDays }): Promise<DocumentStats>` — counts by status, reviews due soon and overdue.
+· DOC-REQ-044

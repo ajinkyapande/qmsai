@@ -84,7 +84,9 @@ async function main(): Promise<void> {
   await Promise.all([author.signIn(), checker.signIn(), approver.signIn()]);
   console.log("signed in: author, checker, approver");
 
-  const created = await author.submit("/", (f) => f.html.includes('name="title"'), {
+  const dashboard = await author.get("/");
+  expect(dashboard.includes("My tasks"), "dashboard shows My tasks");
+  const created = await author.submit("/documents", (f) => f.html.includes('name="title"'), {
     typeCode: "SOP",
     title: "Vendor Evaluation, Monitoring and Improvement (smoke)",
     department: "SCM",
@@ -113,6 +115,8 @@ async function main(): Promise<void> {
   expect((await checker.submit(page, (f) => f.fields.action === "check", { password: PASSWORD })).includes("status is now pending_approval"), "checker checked");
   expect((await approver.submit(page, (f) => f.fields.action === "approve", { password: PASSWORD })).includes("status is now effective"), "approver approved; effective today");
 
+  const checkerDashboard = await checker.get("/");
+  expect(!checkerDashboard.includes(page), "approved document no longer in the checker's tasks");
   const final = await approver.get(page);
   expect(final.includes("Approved for issue") && final.includes("Checked — reviewed for adequacy") && final.includes("Prepared"), "three e-signatures shown");
   expect(final.includes("New issuance"), "revision history generated");

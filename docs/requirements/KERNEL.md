@@ -11,6 +11,7 @@ Tests reference these IDs as `@req("KER-REQ-NNN")`. Priority for the whole slice
 | KER-REQ-001 | The repository is a pnpm + Turborepo monorepo with `packages/kernel` and `packages/plugins/*`. Every dependency is pinned to an exact version, and the lockfile is committed | 4.1.6; CLAUDE.md (reproducible builds) |
 | KER-REQ-002 | CI fails unless line, branch, function and statement coverage are each 100% for every package. Exclusions need an inline reason | CLAUDE.md (coverage rule) |
 | KER-REQ-003 | A lint rule fails the build when the kernel imports from a plugin, or a plugin imports from another plugin | CLAUDE.md architecture rule 1 |
+| KER-REQ-004 | Every exported function and constant of every package is documented in `docs/api/<package>.md`; a test in each package fails when an export is undocumented | User request 2026-11-30; 4.1.6 (validation evidence) |
 
 ## 2. Tenancy and Row-Level Security
 

@@ -8,6 +8,7 @@ Last run: 2026-11-30, `packages/kernel`: 19 test files, 137 tests passed, covera
 | KER-REQ-001 Pinned versions, lockfile | 4.1.6 | test/build-rules.test.ts | Pass |
 | KER-REQ-002 100% coverage gate | CLAUDE.md | test/build-rules.test.ts; vitest.config.ts thresholds | Pass |
 | KER-REQ-003 Import boundaries | CLAUDE.md rule 1 | test/boundaries.test.ts | Pass |
+| KER-REQ-004 Every export documented in docs/api | user request; 4.1.6 | test/api-docs.test.ts (kernel, doc, auth) | Pass |
 | KER-REQ-010 Tenant tables: tenant_id, forced RLS, policy | 4.2.5 | test/rls.test.ts | Pass |
 | KER-REQ-011 Runtime role cannot bypass RLS / no DDL | CLAUDE.md | test/rls.test.ts | Pass |
 | KER-REQ-012 withTenant (SET LOCAL, commit/rollback) | CLAUDE.md | test/with-tenant.test.ts | Pass |
@@ -119,7 +120,7 @@ Last run: 2026-11-30, 1 test file, 3 tests passed, coverage 100%.
 
 ## Prototype UI (apps/web)
 
-Not under the coverage gate (user decision 2026-11-30). End-to-end smoke test `apps/web/scripts/smoke.ts`: 21 checks
+Not under the coverage gate (user decision 2026-11-30). End-to-end smoke test `apps/web/scripts/smoke.ts`: 23 checks after the UI refresh (was 21)
 passed on 2026-11-30 (create SOP, refusal while incomplete, sections incl. NA, wrong-password refusal, Prepared, author
 cannot check, Checked, Approved for issue -> effective, signatures and generated history shown).
 | DOC-REQ-098 My tasks (with segregation of duties) | 5.5.1 | packages/plugins/doc/test/dashboard.test.ts | Pass |

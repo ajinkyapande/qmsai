@@ -103,6 +103,7 @@ Prereqs: Node 24 (`/opt/homebrew/opt/node@24/bin` on PATH), pnpm via corepack, P
 - Coverage: 100% line, branch, function and statement coverage, enforced in CI for every package
   (kernel, plugins, adapters, app). Any excluded line needs an inline ignore comment with a written reason;
   exclusions are listed in the release's validation report. Coverage never replaces requirement-tagged tests.
+- API docs: every exported function/constant is documented in docs/api/<package>.md (tests enforce it, KER-REQ-004).
 - One plugin per branch/session. Small commits. Never refactor kernel inside a plugin branch.
 - Pin every dependency version (software validation needs reproducible builds).
 - After finishing: update docs/requirements/<plugin>.md, docs/validation/RTM, CHANGELOG.

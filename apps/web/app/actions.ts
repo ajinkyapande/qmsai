@@ -34,7 +34,7 @@ export async function createDocumentAction(form: FormData): Promise<void> {
     );
     target = withParam(`/documents/${created.revisionId}`, "ok", `Created ${created.docNumber} revision 00 (draft).`);
   } catch (e) {
-    target = withParam("/", "error", message(e));
+    target = withParam("/documents", "error", message(e));
   }
   redirect(target);
 }
