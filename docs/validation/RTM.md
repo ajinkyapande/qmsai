@@ -130,3 +130,16 @@ cannot check, Checked, Approved for issue -> effective, signatures and generated
 | DOC-REQ-041 Periodic review as a signed step on the effective revision | 4.2.4(b) | packages/plugins/doc/test/periodic-review.test.ts | Pass |
 | DOC-REQ-042 "No change" per tenant setting (new revision / renew due date) | 4.2.4(b) | packages/plugins/doc/test/periodic-review.test.ts | Pass |
 | DOC-REQ-043 Review reminders/escalation via due items, scheduled on effectivity | 4.2.4(b) | packages/plugins/doc/test/periodic-review.test.ts | Pass |
+| DOC-REQ-099 Approval event before effectivity | 6.2, 4.2.4 | packages/plugins/doc/test/lifecycle.test.ts | Pass |
+| PEO-REQ-001 Training settings per tenant (no defaults) | 6.2 | packages/plugins/peo/test/setup.test.ts | Pass |
+| PEO-REQ-002 Training matrix | 6.2 | packages/plugins/peo/test/setup.test.ts | Pass |
+| PEO-REQ-010 Assignment from DOC events, once per person | 6.2 | packages/plugins/peo/test/assign.test.ts | Pass |
+| PEO-REQ-011 Reconcile missing assignments | 6.2 | packages/plugins/peo/test/assign.test.ts | Pass |
+| PEO-REQ-012 Cancel on superseded/obsolete | 6.2 | packages/plugins/peo/test/assign.test.ts | Pass |
+| PEO-REQ-020 Question bank per revision | 6.2 | packages/plugins/peo/test/assessment.test.ts | Pass |
+| PEO-REQ-021 Signed, auto-graded, permanent attempts; hidden keys | 6.2 | packages/plugins/peo/test/assessment.test.ts | Pass |
+| PEO-REQ-022 Read and understood | 6.2 | packages/plugins/peo/test/assessment.test.ts | Pass |
+| PEO-REQ-023 Trainer verification (no self-verification) | 6.2 | packages/plugins/peo/test/assessment.test.ts, gate.test.ts | Pass |
+| PEO-REQ-030 Effectivity gate and training status port | 6.2 | packages/plugins/peo/test/gate.test.ts | Pass |
+| PEO-REQ-040 Training lists | 6.2 | packages/plugins/peo/test/lists.test.ts | Pass |
+| PEO-REQ-050 Permissions, audit, tenant isolation | 6.2 | packages/plugins/peo/test/setup.test.ts, assign.test.ts | Pass |
