@@ -17,6 +17,7 @@ export const docManifest = definePluginManifest({
     { key: "doc.revision.author", description: "Prepare and edit draft revisions" },
     { key: "doc.revision.check", description: "Check (review) revisions" },
     { key: "doc.revision.approve", description: "Approve and withdraw revisions" },
+    { key: "doc.revision.review", description: "Complete periodic reviews of effective revisions" },
   ],
   recordTypes: [
     { key: "doc.document", regulated: true },
@@ -24,7 +25,7 @@ export const docManifest = definePluginManifest({
   ],
   workflows: ["doc.revision"],
   events: {
-    publishes: ["doc.revision.effective", "doc.revision.superseded", "doc.revision.obsoleted"],
+    publishes: ["doc.revision.effective", "doc.revision.superseded", "doc.revision.obsoleted", "doc.periodic_review.completed"],
     subscribes: [],
   },
   gates: { provides: [], consumes: ["doc.revision.make_effective"] },

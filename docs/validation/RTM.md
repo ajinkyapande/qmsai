@@ -127,3 +127,6 @@ cannot check, Checked, Approved for issue -> effective, signatures and generated
 | DOC-REQ-044 Dashboard counts incl. reviews due/overdue | 4.2.4(b) | packages/plugins/doc/test/dashboard.test.ts | Pass |
 | AUTH-REQ-004 Sign-up can be closed (closed in the deployed app) | 5.5.1 | packages/adapters/auth/test/auth.test.ts | Pass |
 | AUTH-REQ-005 Works behind poolers (search_path on the login role) | ARCHITECTURE §5.1 | packages/adapters/auth/test/auth.test.ts | Pass |
+| DOC-REQ-041 Periodic review as a signed step on the effective revision | 4.2.4(b) | packages/plugins/doc/test/periodic-review.test.ts | Pass |
+| DOC-REQ-042 "No change" per tenant setting (new revision / renew due date) | 4.2.4(b) | packages/plugins/doc/test/periodic-review.test.ts | Pass |
+| DOC-REQ-043 Review reminders/escalation via due items, scheduled on effectivity | 4.2.4(b) | packages/plugins/doc/test/periodic-review.test.ts | Pass |

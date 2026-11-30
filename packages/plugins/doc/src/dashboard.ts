@@ -6,21 +6,22 @@ export interface RevisionTask {
   docNumber: string;
   title: string;
   revisionNo: number;
-  status: "draft" | "in_review" | "pending_approval";
-  action: "submit" | "check" | "approve";
+  status: "draft" | "in_review" | "pending_approval" | "effective";
+  action: "submit" | "check" | "approve" | "review";
   /** When the revision entered its current status. */
   since: Date;
 }
 
 /**
  * Revisions waiting for an action the user may perform (DOC-REQ-098): submitting their own drafts, checking,
- * approving. Mirrors the default workflow's segregation of duties (checker != preparer, approver != preparer
+ * approving, and periodic reviews due within 30 days or overdue. Mirrors the default workflow's segregation of duties (checker != preparer, approver != preparer
  * and checker); the workflow engine still enforces the rules when the action is taken. Oldest first.
  */
 export async function listMyTasks(client: pg.ClientBase, userId: string): Promise<RevisionTask[]> {
   const author = await hasPermission(client, userId, "doc.revision.author");
   const checker = await hasPermission(client, userId, "doc.revision.check");
   const approver = await hasPermission(client, userId, "doc.revision.approve");
+  const reviewer = await hasPermission(client, userId, "doc.revision.review");
   const { rows } = await client.query<{
     id: string;
     doc_number: string;
@@ -31,7 +32,7 @@ export async function listMyTasks(client: pg.ClientBase, userId: string): Promis
     since: Date;
   }>(
     `SELECT r.id, d.doc_number, d.title, r.revision_no, r.status, wi.updated_at AS since,
-            CASE r.status WHEN 'draft' THEN 'submit' WHEN 'in_review' THEN 'check' ELSE 'approve' END AS action
+            CASE r.status WHEN 'draft' THEN 'submit' WHEN 'in_review' THEN 'check' WHEN 'effective' THEN 'review' ELSE 'approve' END AS action
      FROM doc.revision r
      JOIN doc.document d ON d.id = r.document_id
      JOIN kernel.workflow_instance wi ON wi.id = r.workflow_instance_id
@@ -40,8 +41,9 @@ export async function listMyTasks(client: pg.ClientBase, userId: string): Promis
               SELECT 1 FROM kernel.workflow_step st WHERE st.instance_id = wi.id AND st.actor_user_id = $1 AND st.action = 'submit'))
         OR ($4 AND r.status = 'pending_approval' AND NOT EXISTS (
               SELECT 1 FROM kernel.workflow_step st WHERE st.instance_id = wi.id AND st.actor_user_id = $1 AND st.action IN ('submit', 'check')))
+        OR ($5 AND r.status = 'effective' AND r.revision_due_date <= current_date + 30)
      ORDER BY wi.updated_at, d.doc_number`,
-    [userId, author, checker, approver],
+    [userId, author, checker, approver, reviewer],
   );
   return rows.map((r) => ({
     revisionId: r.id,

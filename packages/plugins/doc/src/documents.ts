@@ -226,6 +226,15 @@ export async function startRevision(
   input: { documentId: string; changeType: "substantive" | "periodic_no_change"; reason: string; changedSections?: string[] },
 ): Promise<{ revisionId: string; revisionNo: number }> {
   const userId = await requirePermission(client, "doc.revision.author");
+  return openRevision(client, userId, input);
+}
+
+/** Core of startRevision without the author permission check; also used by a completed periodic review. */
+export async function openRevision(
+  client: pg.ClientBase,
+  userId: string,
+  input: { documentId: string; changeType: "substantive" | "periodic_no_change"; reason: string; changedSections?: string[] },
+): Promise<{ revisionId: string; revisionNo: number }> {
   if (input.reason.trim() === "") throw new Error("A reason for the new revision is required");
   const docs = await client.query(`SELECT 1 FROM doc.document WHERE id = $1 FOR UPDATE`, [input.documentId]);
   if (docs.rowCount === 0) throw new Error(`unknown document ${input.documentId}`);
