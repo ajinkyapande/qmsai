@@ -25,7 +25,7 @@ export const docManifest = definePluginManifest({
   ],
   workflows: ["doc.revision"],
   events: {
-    publishes: ["doc.revision.effective", "doc.revision.superseded", "doc.revision.obsoleted", "doc.periodic_review.completed"],
+    publishes: ["doc.revision.approved", "doc.revision.effective", "doc.revision.superseded", "doc.revision.obsoleted", "doc.periodic_review.completed"],
     subscribes: [],
   },
   gates: { provides: [], consumes: ["doc.revision.make_effective"] },

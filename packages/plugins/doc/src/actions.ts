@@ -34,6 +34,21 @@ export function computeRevisionDueDate(effectiveDate: string, months: number, of
   return new Date(due).toISOString().slice(0, 10);
 }
 
+/** Facts about a revision that other plugins (e.g. PEO) need, shared by the approved and effective events. */
+function revisionFacts(rev: RevisionView) {
+  return {
+    documentId: rev.documentId,
+    docNumber: rev.docNumber,
+    revisionId: rev.revisionId,
+    revisionNo: rev.revisionNo,
+    documentTypeCode: rev.typeCode,
+    department: rev.department,
+    changeType: rev.changeType,
+    trainingRequired: rev.trainingRequired,
+    effectiveDate: rev.effectiveDate,
+  };
+}
+
 /**
  * Makes an approved revision effective if the `doc.revision.make_effective` gate passes (DOC-REQ-027, 028):
  * the previous effective revision is superseded in the same transaction and both events are published.
@@ -72,18 +87,7 @@ async function activateRevision(client: pg.ClientBase, gates: GateRegistry, rev:
   await publishEvent(client, {
     type: "doc.revision.effective",
     version: 1,
-    payload: {
-      documentId: rev.documentId,
-      docNumber: rev.docNumber,
-      revisionId: rev.revisionId,
-      revisionNo: rev.revisionNo,
-      documentTypeCode: rev.typeCode,
-      department: rev.department,
-      changeType: rev.changeType,
-      trainingRequired: rev.trainingRequired,
-      effectiveDate: rev.effectiveDate,
-      previousRevisionId: previousId,
-    },
+    payload: { ...revisionFacts(rev), previousRevisionId: previousId },
   });
   await appendAuditEvent(client, {
     action: "doc.revision.effective",
@@ -163,6 +167,8 @@ export async function actOnRevision(
     effectiveDate,
     dueDate,
   ]);
+  // DOC-REQ-099: published at approval so training can be assigned before the effective date (QM p47).
+  await publishEvent(client, { type: "doc.revision.approved", version: 1, payload: revisionFacts({ ...rev, effectiveDate }) });
   const { rows } = await client.query<{ today: boolean }>(`SELECT $1::date <= current_date AS today`, [effectiveDate]);
   if (!(rows as [{ today: boolean }])[0].today) return { ok: true, status: "approved" };
   const activated = await activateRevision(client, deps.gates, { ...rev, effectiveDate, revisionDueDate: dueDate });

@@ -9,7 +9,7 @@ Exported from `packages/plugins/doc/src/index.ts`. All functions except the two 
 ### `docManifest`
 The validated plugin manifest: id `doc`, permissions `doc.admin`, `doc.document.create`, `doc.revision.author`,
 `doc.revision.check`, `doc.revision.approve`, `doc.revision.review`; workflow `doc.revision`; events
-`doc.revision.effective / superseded / obsoleted`, `doc.periodic_review.completed`; consumes the gate
+`doc.revision.approved / effective / superseded / obsoleted`, `doc.periodic_review.completed`; consumes the gate
 `doc.revision.make_effective`.
 
 ### `installDoc`

@@ -211,7 +211,10 @@ describe('@req("DOC-REQ-028") @req("DOC-REQ-094") one effective revision; the pr
     await approve(s, next.revisionId, await dbDate(admin));
     expect([await status(s, d.revisionId), await status(s, next.revisionId)]).toEqual(["superseded", "effective"]);
     await expect(admin.query(`UPDATE doc.revision SET status = 'effective' WHERE id = $1`, [d.revisionId])).rejects.toThrow(/duplicate key/);
-    const events = await admin.query(`SELECT type, payload FROM kernel.outbox WHERE tenant_id = $1 AND type LIKE 'doc.%' ORDER BY position`, [s.tenantId]);
+    const events = await admin.query(
+      `SELECT type, payload FROM kernel.outbox WHERE tenant_id = $1 AND type LIKE 'doc.%' AND type <> 'doc.revision.approved' ORDER BY position`,
+      [s.tenantId],
+    );
     expect(events.rows.map((e) => e.type)).toEqual(["doc.revision.effective", "doc.revision.superseded", "doc.revision.effective"]);
     expect(events.rows[2].payload).toMatchObject({
       documentId: d.documentId,
@@ -292,5 +295,21 @@ describe('@req("DOC-REQ-040") revision-due date', () => {
     await approve(s, d.revisionId, today);
     const rev = await withTenant(app, { tenantId: s.tenantId }, (c) => getRevision(c, d.revisionId));
     expect(rev).toMatchObject({ effectiveDate: today, revisionDueDate: computeRevisionDueDate(today, 24, 1) });
+  });
+});
+
+describe('@req("DOC-REQ-099") approval is published before effectivity', () => {
+  it("publishes doc.revision.approved (with training flag and effective date) before doc.revision.effective", async () => {
+    const s = await setupTenant(app, admin);
+    const d = await newSop(s);
+    await fill(s, d.revisionId);
+    const today = await dbDate(admin);
+    await approve(s, d.revisionId, today);
+    const events = await admin.query(`SELECT type, payload FROM kernel.outbox WHERE tenant_id = $1 AND type LIKE 'doc.revision.%' ORDER BY position`, [s.tenantId]);
+    expect(events.rows.map((e) => e.type)).toEqual(["doc.revision.approved", "doc.revision.effective"]);
+    const { previousRevisionId, ...facts } = events.rows[1].payload;
+    expect(previousRevisionId).toBeNull();
+    expect(events.rows[0].payload).toEqual(facts);
+    expect(events.rows[0].payload).toMatchObject({ revisionId: d.revisionId, docNumber: d.docNumber, trainingRequired: true, effectiveDate: today });
   });
 });

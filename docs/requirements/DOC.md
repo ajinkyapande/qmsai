@@ -1,7 +1,7 @@
 # DOC — Document & Records Control: Requirements
 
 **Plugin:** DOC · **Version of this file:** 0.2 (draft) · **Status:** Draft for review, 2026-11-30. Not approved.
-**Build status (DOC part 1, 2026-11-30):** implemented with passing tests: DOC-REQ-001, 002, 004, 005, 010, 011, 012, 014, 015, 020, 021, 022, 024, 026, 027, 028, 029, 030, 040, 041, 042, 043, 044, 090 (register), 094, 098 (see docs/validation/RTM.md). All others: not yet built.
+**Build status (DOC part 1, 2026-11-30):** implemented with passing tests: DOC-REQ-001, 002, 004, 005, 010, 011, 012, 014, 015, 020, 021, 022, 024, 026, 027, 028, 029, 030, 040, 041, 042, 043, 044, 090 (register), 094, 098, 099 (see docs/validation/RTM.md). All others: not yet built.
 Implementation notes: Q-036 is a required install setting (no default); signature meanings are defaults pending Q-056; DOC-REQ-001 approver roles per type and DOC-REQ-023 designated change approvers are not yet per type (one approve permission).
 **Plan:** [docs/plans/DOC.md](../plans/DOC.md) · **Sources:** ISO 13485:2016 4.1.1, 4.2.1–4.2.5, 5.5.1, 6.2; [D1](../analysis/01-gap-analysis.md) §2/§3.9; [D1B](../analysis/01B-sop-analysis.md) §1, §3, §4; [D2](../architecture/02-module-consolidation.md) §2.2; [ARCHITECTURE](../architecture/ARCHITECTURE.md); brief M-01, M-02 (admin), M-03.
 
@@ -107,6 +107,7 @@ Implementation notes: Q-036 is a required install setting (no default); signatur
 | DOC-REQ-096 | Legacy import: existing documents can be imported with their revision history as recorded (marked "migrated"), the signed legacy copy attached, and the current revision set Effective by a signed migration record. How legacy approval is evidenced follows Q-047 | 4.2.4, 4.2.5 | D1B N-1 | M |
 | DOC-REQ-097 | Data quality checks on import: missing effective date, duplicate number/revision, missing annexure targets and header/history mismatches are reported, and must be resolved or accepted with a reason | 4.2.4 | App D #1, #3, #6 | M |
 | DOC-REQ-098 | "My tasks": each user sees the revisions waiting for an action they may perform (prepare/submit their drafts, check, approve), excluding those segregation of duties forbids them to act on, oldest first | 5.5.1; brief §5 (role-based dashboards) | Reviews of leading eQMS products (task-first dashboards) | S |
+| DOC-REQ-099 | When a revision is approved, `doc.revision.approved` is published with the facts other modules need (document, number, revision, type, department, change type, training required, effective date), before it becomes effective, so training can be assigned before the effective date | 6.2, 4.2.4 | QM p47; Q-040 | M |
 
 ## 10. Out of scope for DOC
 

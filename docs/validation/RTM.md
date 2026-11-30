@@ -130,3 +130,4 @@ cannot check, Checked, Approved for issue -> effective, signatures and generated
 | DOC-REQ-041 Periodic review as a signed step on the effective revision | 4.2.4(b) | packages/plugins/doc/test/periodic-review.test.ts | Pass |
 | DOC-REQ-042 "No change" per tenant setting (new revision / renew due date) | 4.2.4(b) | packages/plugins/doc/test/periodic-review.test.ts | Pass |
 | DOC-REQ-043 Review reminders/escalation via due items, scheduled on effectivity | 4.2.4(b) | packages/plugins/doc/test/periodic-review.test.ts | Pass |
+| DOC-REQ-099 Approval event before effectivity | 6.2, 4.2.4 | packages/plugins/doc/test/lifecycle.test.ts | Pass |
