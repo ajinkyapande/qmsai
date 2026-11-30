@@ -9,7 +9,7 @@
   "scripts": {
     "typecheck": "turbo run typecheck",
     "lint": "eslint .",
-    "test": "turbo run test",
+    "test": "turbo run test --concurrency=1",
     "migrate": "pnpm --filter @qms/kernel migrate",
     "check": "pnpm typecheck && pnpm lint && pnpm test"
   },
