@@ -1,7 +1,7 @@
 /**
  * End-to-end smoke test of the PROTOTYPE UI against a running dev server (pnpm dev) with seeded demo data.
  * Drives the real forms like a browser without JavaScript: create an SOP, fill sections, then
- * submit (author) -> check (checker) -> approve (approver), and checks the refusals in between.
+ * submit (author) -> check (checker) -> approve (approver) -> periodic review (reviewer), and checks the refusals in between.
  * Usage: pnpm --filter @qms/web smoke   (BASE_URL defaults to http://localhost:3000)
  */
 import { readFileSync } from "node:fs";
@@ -135,6 +135,16 @@ async function main(): Promise<void> {
   const final = await approver.get(page);
   expect(final.includes("Approved for issue") && final.includes("Checked — reviewed for adequacy") && final.includes("Prepared"), "three e-signatures shown");
   expect(final.includes("New issuance"), "revision history generated");
+
+  const reviewer = new Browser("reviewer@qms-demo.example");
+  await reviewer.signIn();
+  const isReview = (f: Form) => "outcome" in f.fields || f.html.includes('name="outcome"');
+  const noComment = await reviewer.submit(page, isReview, { outcome: "revision_needed", comment: "", password: passwordOf("reviewer@qms-demo.example") });
+  expect(noComment.includes("comment_required"), "review 'revision required' refused without a comment");
+  const reviewed = await reviewer.submit(page, isReview, { outcome: "no_change", password: passwordOf("reviewer@qms-demo.example") });
+  expect(reviewed.includes("Periodic review recorded") && !reviewed.startsWith(page), "periodic review (no change) opened a new revision draft");
+  const draft = await author.get(reviewed.split("?")[0] as string);
+  expect(draft.includes("No change, periodic revision"), "draft carries the reason 'No change, periodic revision'");
   console.log("\nSmoke test passed.");
 }
 

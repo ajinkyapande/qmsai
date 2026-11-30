@@ -188,7 +188,7 @@ textarea { min-height: 96px; resize: vertical; line-height: 1.5; }
 .empty .big { font-size: 1.8rem; }
 
 /* Approval stepper */
-.stepper { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0; margin-top: 18px; counter-reset: step; }
+.stepper { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0; margin: 18px 0 0; padding: 0; list-style: none; counter-reset: step; }
 .step { position: relative; text-align: center; padding: 0 6px; font-size: 0.8rem; color: var(--text-muted); }
 .step::before { counter-increment: step; content: counter(step); width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; margin: 0 auto 8px; font-weight: 700; background: var(--neutral-soft); border: 2px solid var(--border); color: var(--text-muted); position: relative; z-index: 1; }
 .step::after { content: ""; position: absolute; top: 15px; left: calc(-50% + 18px); right: calc(50% + 18px); height: 2px; background: var(--border); }
@@ -253,6 +253,9 @@ textarea { min-height: 96px; resize: vertical; line-height: 1.5; }
 }
 
 @media (max-width: 640px) {
+  /* Phones: brand and account on the first row, the menu on its own row (nothing scrolls off-screen). */
+  .sidebar { flex-wrap: wrap; row-gap: 8px; overflow-x: visible; }
+  .nav { order: 3; width: 100%; overflow-x: auto; }
   .table thead { display: none; }
   .table, .table tbody, .table tr, .table td { display: block; width: 100%; }
   .table tr { border: 1px solid var(--border); border-radius: var(--radius-sm); margin-bottom: 10px; padding: 6px 4px; background: var(--surface-2); }

@@ -7,6 +7,8 @@ const config: NextConfig = {
   serverExternalPackages: ["pg"],
   // Do not generate AGENTS.md in the app folder.
   agentRules: false,
+  // Keep the dev-mode badge out of the screens (it covered the theme button in user-guide screenshots).
+  devIndicators: false,
 };
 
 export default config;

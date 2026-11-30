@@ -6,7 +6,7 @@ import { randomBytes } from "node:crypto";
 import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { createAuth, createAuthPool } from "@qms/auth";
-import { defineDocTemplate, defineDocumentType, docManifest, installDoc, type TemplateSection } from "@qms/doc";
+import { configurePeriodicReview, defineDocTemplate, defineDocumentType, docManifest, installDoc, type TemplateSection } from "@qms/doc";
 import { assignRole, createUser, defineNumberingScheme, defineRole, KERNEL_MIGRATIONS_DIR, runMigrations, withTenant } from "@qms/kernel";
 import pg from "pg";
 
@@ -79,6 +79,7 @@ const USERS = [
   { email: "author@qms-demo.example", name: "Asha Author", role: "author", does: "creates SOPs, writes drafts, submits (Prepared)" },
   { email: "checker@qms-demo.example", name: "Chetan Checker", role: "checker", does: "checks (Checked) or returns with a reason" },
   { email: "approver@qms-demo.example", name: "Aarti Approver", role: "approver", does: "approves (Approved for issue), rejects, withdraws" },
+  { email: "reviewer@qms-demo.example", name: "Ravi Reviewer", role: "reviewer", does: "periodic reviews of effective documents" },
   { email: "controller@qms-demo.example", name: "Dev Controller", role: "doc_admin", does: "document controller (setup)" },
 ] as const;
 
@@ -135,6 +136,7 @@ async function main(): Promise<void> {
     await defineRole(c, { key: "checker", name: "Checker", permissions: ["doc.revision.check"] });
     await defineRole(c, { key: "approver", name: "Approver", permissions: ["doc.revision.approve"] });
     await defineRole(c, { key: "doc_admin", name: "Document controller", permissions: ["doc.admin"] });
+    await defineRole(c, { key: "reviewer", name: "Periodic reviewer", permissions: ["doc.revision.review"] });
     const out: Record<string, string> = {};
     for (const u of USERS) {
       const userId = await createUser(c, { email: u.email, displayName: u.name });
@@ -156,6 +158,8 @@ async function main(): Promise<void> {
   await withTenant(app, { tenantId, userId: controllerId }, async (c) => {
     // Demo choice for Q-036 (open question for each tenant): no-change periodic revisions require training.
     await installDoc(c, { periodicNoChangeRequiresTraining: true });
+    // Demo choice for Q-036: RGI practice (new "No change, periodic revision" revision); reminders 30/15/0 days.
+    await configurePeriodicReview(c, { noChangeMode: "new_revision", reminderDays: [30, 15, 0], escalateAfterDays: 7, escalateToPermission: "doc.admin" });
     await defineNumberingScheme(c, { key: "sop", pattern: "RGI-SOP-{DEPT}-{SEQ}", padding: 3 });
     await defineNumberingScheme(c, { key: "qm", pattern: "RGI-QM-{SEQ}", padding: 3 });
     await defineDocTemplate(c, { key: "rgi_sop", sections: SOP_SECTIONS });

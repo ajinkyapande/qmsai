@@ -1,18 +1,20 @@
 import { documentStats, listMyTasks } from "@qms/doc";
+import { listInbox } from "@qms/kernel";
 import Link from "next/link";
 import { age, Flash, rev2, StatusBadge } from "../../components/ui";
 import { asUser, currentUser } from "../../lib/server";
 
 export const dynamic = "force-dynamic";
 
-const ACTION_LABEL = { submit: "Prepare & submit", check: "Check", approve: "Approve" } as const;
+const ACTION_LABEL = { submit: "Prepare & submit", check: "Check", approve: "Approve", review: "Periodic review" } as const;
 
 export default async function Dashboard({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const { error } = await searchParams;
   const user = await currentUser();
-  const { tasks, stats } = await asUser(user, async (c) => ({
+  const { tasks, stats, inbox } = await asUser(user, async (c) => ({
     tasks: await listMyTasks(c, user.userId),
     stats: await documentStats(c, { dueWithinDays: 60 }),
+    inbox: (await listInbox(c, user.userId)).slice(0, 6),
   }));
   const firstName = user.displayName.split(" ")[1] ?? user.displayName;
   return (
@@ -59,6 +61,25 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                   </span>
                   <span className="task-action">{ACTION_LABEL[t.action]}</span>
                 </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      <div className="card">
+        <div className="card-head">
+          <h2>Notifications</h2>
+          <span className="muted small">reminders and escalations from the daily check</span>
+        </div>
+        {inbox.length === 0 ? (
+          <p className="muted">No notifications.</p>
+        ) : (
+          <ul className="timeline">
+            {inbox.map((n) => (
+              <li key={n.id}>
+                <Link href={n.link}>{n.title}</Link>
+                <div className="when">{n.createdAt.toISOString().replace("T", " ").slice(0, 16)} UTC</div>
               </li>
             ))}
           </ul>
