@@ -1,0 +1,42 @@
+# KERNEL — Requirements (foundation slice)
+
+**Status:** Draft, 2026-11-30. KER-REQ-001…032: **implemented, all tests passing** (see docs/validation/RTM.md). Covers only the first build slice: tooling, tenancy/RLS, audit trail and migrations. The full kernel requirements (auth, e-signature, workflow engine, numbering, files, forms, notifications, events, gates) come next and get IDs from KER-REQ-100 onward.
+**Sources:** CLAUDE.md (multi-tenancy, architecture and platform rules), [ARCHITECTURE.md](../architecture/ARCHITECTURE.md) §5, §7, §12, [ADR-0001](../architecture/decisions/ADR-0001-orm-drizzle.md), [ADR-0008](../architecture/decisions/ADR-0008-multitenancy-rls.md).
+Tests reference these IDs as `@req("KER-REQ-NNN")`. Priority for the whole slice: MVP.
+
+## 1. Build and quality gates
+
+| ID | Requirement | ISO / source |
+|---|---|---|
+| KER-REQ-001 | The repository is a pnpm + Turborepo monorepo with `packages/kernel` and `packages/plugins/*`. Every dependency is pinned to an exact version, and the lockfile is committed | 4.1.6; CLAUDE.md (reproducible builds) |
+| KER-REQ-002 | CI fails unless line, branch, function and statement coverage are each 100% for every package. Exclusions need an inline reason | CLAUDE.md (coverage rule) |
+| KER-REQ-003 | A lint rule fails the build when the kernel imports from a plugin, or a plugin imports from another plugin | CLAUDE.md architecture rule 1 |
+
+## 2. Tenancy and Row-Level Security
+
+| ID | Requirement | ISO / source |
+|---|---|---|
+| KER-REQ-010 | Every tenant-owned table has `tenant_id uuid NOT NULL`, Row-Level Security enabled **and forced**, and a tenant-isolation policy. An automated schema guard fails if any table in a tenant schema breaks this rule | 4.2.5 (security, integrity); CLAUDE.md |
+| KER-REQ-011 | The runtime database role cannot bypass RLS, does not own the tables, and has no DDL rights | CLAUDE.md |
+| KER-REQ-012 | The tenant is set only per transaction (`SET LOCAL` semantics) by the kernel `withTenant` helper. The helper rejects ids that are not UUIDs, commits on success and rolls back on error | CLAUDE.md |
+| KER-REQ-013 | Queries on tenant tables without a tenant context fail. They never return rows of every tenant | CLAUDE.md (fail closed) |
+| KER-REQ-014 | Inside tenant A's context, tenant B's rows cannot be read, inserted, updated or deleted | CLAUDE.md (isolation tests) |
+
+## 3. Audit trail
+
+| ID | Requirement | ISO / source |
+|---|---|---|
+| KER-REQ-020 | Audit events are appended only through the kernel append function. The runtime role has no INSERT, UPDATE or DELETE rights on the audit table | 4.2.4, 4.2.5; CLAUDE.md (append-only, no UPDATE/DELETE grants) |
+| KER-REQ-021 | UPDATE, DELETE and TRUNCATE on the audit table are rejected for every role, including the table owner | 4.2.5 (changes to records remain identifiable) |
+| KER-REQ-022 | Each tenant's audit events form a gap-free sequence (1, 2, 3…) that stays gap-free under concurrent appends | 4.2.5; ARCHITECTURE §7.1 |
+| KER-REQ-023 | Each event stores `hash = SHA-256(prev_hash ‖ canonical event text)`; the first event of a tenant chains from 32 zero bytes | CLAUDE.md (hash-chained rows) |
+| KER-REQ-024 | A verification function recomputes a tenant's chain and reports the first broken sequence number, or OK with the head sequence and hash | ARCHITECTURE §7.1 |
+| KER-REQ-025 | An audit event records who (actor), what (action, record type, id, version), when (database clock, UTC), before/after values and reason | 4.2.5; brief §5 |
+
+## 4. Configuration and migrations
+
+| ID | Requirement | ISO / source |
+|---|---|---|
+| KER-REQ-030 | Database migrations are plain SQL files applied in name order, each in its own transaction, and recorded with a SHA-256 checksum. Re-running applies nothing new | ADR-0001; 4.1.6 (controlled change) |
+| KER-REQ-031 | The runner refuses to continue if an already applied migration file has changed (checksum mismatch) | 4.1.6 |
+| KER-REQ-032 | Runtime configuration (database URL) is validated at start-up; an invalid configuration stops the app with a clear error | *(engineering)* |

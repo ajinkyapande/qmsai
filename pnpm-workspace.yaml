@@ -1,0 +1,7 @@
+packages:
+  - "packages/*"
+  - "packages/plugins/*"
+
+# Dependency build scripts are blocked by default; approve only what is needed.
+allowBuilds:
+  esbuild: true
