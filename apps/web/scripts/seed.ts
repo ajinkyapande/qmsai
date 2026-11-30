@@ -35,14 +35,21 @@ const url = (user?: string, password?: string) => {
   return u.toString();
 };
 
-/** Pooler URLs authenticate as "<role>.<project-ref>"; swap the role, keep the project reference. */
-const poolerUrlFor = (role: string, password: string) => {
-  const u = new URL(POOLER_URL as string);
+/**
+ * Supabase pooler URLs authenticate as "<role>.<project-ref>"; swap the role, keep the project reference.
+ * TLS: encrypted, but the Supabase CA is not in Node's trust store, so the certificate is not verified
+ * (libpq "require"). Known limitation of the demo: install the Supabase CA and use verify-full before real use.
+ */
+const REMOTE_TLS = "?uselibpqcompat=true&sslmode=require";
+const asRole = (base: string, role: string | null, password: string | null) => {
+  const u = new URL(base);
   const ref = decodeURIComponent(u.username).split(".")[1];
-  u.username = ref ? `${role}.${ref}` : role;
-  u.password = password;
+  if (role !== null) u.username = ref ? `${role}.${ref}` : role;
+  if (password !== null) u.password = password;
+  u.search = REMOTE_TLS;
   return u.toString();
 };
+const poolerUrlFor = (role: string, password: string) => asRole(POOLER_URL as string, role, password);
 
 /** Readable but strong: four groups of four characters from a 32-symbol alphabet (80 bits). */
 function strongPassword(): string {
@@ -84,7 +91,7 @@ async function prepareDatabase(appRolePassword: string, authRolePassword: string
     await server.query(`CREATE DATABASE ${DB}`);
     await server.end();
   }
-  const adminUrl = REMOTE ? (TARGET_URL as string) : url();
+  const adminUrl = REMOTE ? asRole(TARGET_URL as string, null, null) : url();
   const admin = new pg.Client({ connectionString: adminUrl });
   await admin.connect();
   for (const [role, password] of [[APP_ROLE, appRolePassword], ...(REMOTE ? [[AUTH_ROLE, authRolePassword]] : [])] as [string, string][]) {
@@ -112,7 +119,7 @@ async function main(): Promise<void> {
   await admin.query(`GRANT qms_app_role TO ${APP_ROLE}`);
   if (REMOTE) {
     await admin.query(`GRANT qms_app_role TO ${AUTH_ROLE}`);
-    await admin.query(`ALTER ROLE ${AUTH_ROLE} SET search_path = auth`);
+    await admin.query(`ALTER ROLE ${AUTH_ROLE} SET search_path = qms_auth`);
   }
   const existing = await admin.query(`SELECT count(*)::int AS n FROM platform.tenant`);
   if ((existing.rows as [{ n: number }])[0].n > 0) throw new Error("This database already has a tenant; the seed only fills an empty database.");
@@ -121,7 +128,7 @@ async function main(): Promise<void> {
   await admin.end();
 
   // Seeding itself uses a direct connection (session features), the deployed app uses the pooler URLs.
-  const appUrl = REMOTE ? withUser(adminUrl, APP_ROLE, appRolePassword) : runtimeAppUrl;
+  const appUrl = REMOTE ? asRole(adminUrl, APP_ROLE, appRolePassword) : runtimeAppUrl;
   const app = new pg.Pool({ connectionString: appUrl });
   const ids = await withTenant(app, { tenantId }, async (c) => {
     await defineRole(c, { key: "author", name: "Author", permissions: ["doc.document.create", "doc.revision.author"] });
@@ -140,7 +147,8 @@ async function main(): Promise<void> {
   if (controllerId === undefined) throw new Error("controller user was not created");
 
   const passwords = Object.fromEntries(USERS.map((u) => [u.email, strongPassword()]));
-  const authPool = createAuthPool(appUrl);
+  // Remote: the auth login role carries search_path=qms_auth (pooler-safe); local: per-connection option.
+  const authPool = REMOTE ? createAuthPool(asRole(adminUrl, AUTH_ROLE, authRolePassword), "role") : createAuthPool(appUrl);
   const auth = createAuth({ authPool, secret: randomBytes(32).toString("base64url"), baseURL: APP_URL, plugins: [], allowSignUp: true });
   for (const u of USERS) await auth.api.signUpEmail({ body: { email: u.email, password: passwords[u.email] as string, name: u.name } });
   await authPool.end();
@@ -183,13 +191,6 @@ async function main(): Promise<void> {
   ].join("\n");
   writeFileSync(new URL("../.demo-credentials.local", import.meta.url), credentials, { mode: 0o600 });
   console.log(`\nDemo tenant ${tenantId} ready (${REMOTE ? "remote" : "local"}). Credentials written to apps/web/.demo-credentials.local`);
-}
-
-function withUser(connection: string, user: string, password: string): string {
-  const u = new URL(connection);
-  u.username = user;
-  u.password = password;
-  return u.toString();
 }
 
 await main();

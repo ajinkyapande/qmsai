@@ -11,7 +11,7 @@ export function passwordVerifier(authPool: pg.Pool, email: string): CredentialVe
   return {
     verify: async (_userId, credentials) => {
       const { rows } = await authPool.query<{ password: string }>(
-        `SELECT a.password FROM auth.account a JOIN auth."user" u ON u.id = a."userId"
+        `SELECT a.password FROM qms_auth.account a JOIN qms_auth."user" u ON u.id = a."userId"
          WHERE lower(u.email) = lower($1) AND a."providerId" = 'credential' AND a.password IS NOT NULL`,
         [email],
       );

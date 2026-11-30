@@ -16,14 +16,14 @@ afterAll(async () => {
 const auth = createAuth({ authPool, secret: "test-secret-0123456789-0123456789-abcdef", baseURL: "http://localhost:3000", plugins: [], allowSignUp: true });
 
 describe('@req("AUTH-REQ-001") e-mail and password sign-in with data in our own database', () => {
-  it("signs up and signs in, stores identity in the auth schema, and refuses a wrong password", async () => {
+  it("signs up and signs in, stores identity in the qms_auth schema, and refuses a wrong password", async () => {
     const signedUp = await auth.api.signUpEmail({ body: { email: "QA.Head@RGI.example", password: "correct horse battery", name: "QA Head" } });
     expect(signedUp.user.email).toBe("qa.head@rgi.example");
     const signedIn = await auth.api.signInEmail({ body: { email: "qa.head@rgi.example", password: "correct horse battery" } });
     expect(signedIn.user.id).toBe(signedUp.user.id);
     await expect(auth.api.signInEmail({ body: { email: "qa.head@rgi.example", password: "wrong password!!" } })).rejects.toThrow();
     const { rows } = await admin.query(
-      `SELECT a."providerId", a.password LIKE '%:%' AS hashed FROM auth.account a JOIN auth."user" u ON u.id = a."userId" WHERE u.email = $1`,
+      `SELECT a."providerId", a.password LIKE '%:%' AS hashed FROM qms_auth.account a JOIN qms_auth."user" u ON u.id = a."userId" WHERE u.email = $1`,
       ["qa.head@rgi.example"],
     );
     expect(rows).toEqual([{ providerId: "credential", hashed: true }]);
@@ -79,14 +79,14 @@ describe('@req("AUTH-REQ-005") works when the auth schema is set on the login ro
         CREATE ROLE qms_auth_role_test LOGIN PASSWORD 'qms_auth_role_test' NOBYPASSRLS;
       END IF; END $$`);
     await admin.query(`GRANT qms_app_role TO qms_auth_role_test`);
-    await admin.query(`ALTER ROLE qms_auth_role_test IN DATABASE qms_auth_test SET search_path = auth, public`);
+    await admin.query(`ALTER ROLE qms_auth_role_test IN DATABASE qms_auth_test SET search_path = qms_auth, public`);
     const u = new URL(inject("appUrl"));
     u.username = "qms_auth_role_test";
     u.password = "qms_auth_role_test";
     const rolePool = createAuthPool(u.toString(), "role");
     try {
       const { rows } = await rolePool.query<{ path: string }>(`SELECT current_setting('search_path') AS path`);
-      expect(rows[0]!.path).toBe("auth, public"); // the role setting, not a connection override
+      expect(rows[0]!.path).toBe("qms_auth, public"); // the role setting, not a connection override
       const viaRole = createAuth({ authPool: rolePool, secret: "test-secret-0123456789-0123456789-abcdef", baseURL: "http://localhost:3000", plugins: [], allowSignUp: false });
       const signedIn = await viaRole.api.signInEmail({ body: { email: "existing@rgi.example", password: "existing password" } });
       expect(signedIn.user.email).toBe("existing@rgi.example");

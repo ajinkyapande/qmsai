@@ -27,3 +27,5 @@ next-env.d.ts
 # Local demo credentials and deployment settings (secrets)
 *.local
 .demo-credentials*
+.vercel
+.env*

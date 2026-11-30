@@ -177,7 +177,10 @@ END $$;
 
 GRANT SELECT, INSERT, UPDATE ON kernel.audit_chain_head TO qms_audit_writer;
 GRANT INSERT ON kernel.audit_event TO qms_audit_writer;
+-- Non-superusers may only transfer ownership to a role with CREATE on the schema: grant it for the transfer only.
+GRANT CREATE ON SCHEMA kernel TO qms_audit_writer;
 ALTER FUNCTION kernel.audit_append(text, text, text, integer, jsonb, jsonb, text) OWNER TO qms_audit_writer;
+REVOKE CREATE ON SCHEMA kernel FROM qms_audit_writer;
 REVOKE ALL ON FUNCTION kernel.audit_append(text, text, text, integer, jsonb, jsonb, text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION kernel.audit_append(text, text, text, integer, jsonb, jsonb, text) TO qms_app_role;
 

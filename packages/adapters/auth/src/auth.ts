@@ -2,13 +2,13 @@ import { betterAuth, type BetterAuthOptions } from "better-auth";
 import pg from "pg";
 
 /**
- * Pool for Better Auth, whose tables live in the "auth" schema (AUTH-REQ-001, 005).
+ * Pool for Better Auth, whose tables live in the "qms_auth" schema (AUTH-REQ-001, 005).
  * "connection": sets search_path per connection (direct connections, local development).
- * "role": relies on the login role's own search_path (ALTER ROLE ... SET search_path = auth), needed behind
+ * "role": relies on the login role's own search_path (ALTER ROLE ... SET search_path = qms_auth), needed behind
  * transaction-mode poolers that do not pass connection options.
  */
 export function createAuthPool(connectionString: string, searchPath: "connection" | "role" = "connection"): pg.Pool {
-  return new pg.Pool(searchPath === "connection" ? { connectionString, options: "-c search_path=auth" } : { connectionString });
+  return new pg.Pool(searchPath === "connection" ? { connectionString, options: "-c search_path=qms_auth" } : { connectionString });
 }
 
 export interface AuthConfig {
