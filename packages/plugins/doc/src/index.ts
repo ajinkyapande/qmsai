@@ -1,0 +1,14 @@
+export {
+  activateDueRevisions,
+  actOnRevision,
+  computeRevisionDueDate,
+  type RevisionAction,
+  type RevisionActionInput,
+  type RevisionActionResult,
+} from "./actions";
+export { createDocument, getRevision, revisionHistory, revisionSignedContent, startRevision, type RevisionView } from "./documents";
+export { installDoc } from "./install";
+export { docManifest } from "./plugin.manifest";
+export { linkWarnings, saveSection, setRevisionLinks } from "./sections";
+export { defineDocTemplate, defineDocumentType, type DocumentTypeInput, type TemplateSection } from "./types";
+export { DOC_REVISION_WORKFLOW } from "./workflow";

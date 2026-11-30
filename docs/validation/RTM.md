@@ -78,3 +78,30 @@ Last run: 2026-11-30, `packages/kernel`: 19 test files, 137 tests passed, covera
 | KER-REQ-200 Plugin manifests validated | CLAUDE.md rule 3 | test/manifest.test.ts | Pass |
 | KER-REQ-201 Plugin namespaces enforced | PLUGIN_CONTRACT §1, §4 | test/manifest.test.ts | Pass |
 | KER-REQ-202 Installed set consistent (ids, dependencies, migration names) | PLUGIN_CONTRACT §3 | test/manifest.test.ts | Pass |
+
+## DOC plugin (packages/plugins/doc)
+
+Last run: 2026-11-30, 4 test files, 34 tests passed, coverage 100% statements/branches/functions/lines.
+
+| Requirement | ISO / source | Test file(s) | Result |
+|---|---|---|---|
+| DOC-REQ-001 Document types are tenant configuration | 4.2.4 | setup.test.ts | Pass |
+| DOC-REQ-002 Numbers from the type's scheme, never reused | 4.2.4(e) | documents.test.ts | Pass |
+| DOC-REQ-004 No duplicate numbers or revisions | 4.2.4(e) | documents.test.ts | Pass |
+| DOC-REQ-005 Department tokens in numbers | 4.2.4(e) | documents.test.ts | Pass |
+| DOC-REQ-010 Structured sections from the template | 4.2.4(e) | sections.test.ts, setup.test.ts | Pass |
+| DOC-REQ-011 Explicit Not applicable; completeness before submit | 4.2.4(a) | sections.test.ts, lifecycle.test.ts | Pass |
+| DOC-REQ-012 Stable procedure step numbers | 4.2.4(c) | sections.test.ts | Pass |
+| DOC-REQ-014 One draft, optimistic locking, draft-only edits | 4.2.4(c) | sections.test.ts, lifecycle.test.ts | Pass |
+| DOC-REQ-015 Links to documents; withdrawn-target warnings | 4.2.4(c) | sections.test.ts | Pass |
+| DOC-REQ-020 Lifecycle on the workflow definition | 4.2.4(a)(b) | lifecycle.test.ts | Pass |
+| DOC-REQ-021 Signature meanings bound to revision content | 4.2.4(a) | lifecycle.test.ts | Pass |
+| DOC-REQ-022 Preparer, checker, approver different | 4.2.4(a), 5.5.1 | lifecycle.test.ts | Pass |
+| DOC-REQ-024 Reason for new revisions; generated history | 4.2.4(c) | lifecycle.test.ts | Pass |
+| DOC-REQ-026 Effective date today or later; future activation | 4.2.4(a)(d) | lifecycle.test.ts | Pass |
+| DOC-REQ-027 Training gate before effective | 4.2.4(d), 6.2 | lifecycle.test.ts | Pass |
+| DOC-REQ-028 One effective revision; previous superseded | 4.2.4(h) | lifecycle.test.ts | Pass |
+| DOC-REQ-029 Withdrawal makes effective revision obsolete | 4.2.4(h) | lifecycle.test.ts | Pass |
+| DOC-REQ-030 Retraining flag per change type | 6.2 | lifecycle.test.ts | Pass |
+| DOC-REQ-040 Revision-due date rule | 4.2.4(b) | lifecycle.test.ts | Pass |
+| DOC-REQ-094 DOC events published | PLUGIN_CONTRACT §4 | lifecycle.test.ts | Pass |

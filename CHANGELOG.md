@@ -22,4 +22,10 @@
   audited downloads; form engine with schema and data validation, records tied to controlled template versions,
   corrections as new versions, and masking of health-classified fields.
 - Kernel slice 5 (KER-REQ-200…202): validated plugin manifests with namespace rules and installed-set checks; `KERNEL_MIGRATIONS_DIR` export for plugin test setups.
+- DOC plugin part 1 (`packages/plugins/doc`): manifest; document types and versioned templates (tenant configuration);
+  document numbering from per-tenant schemes; structured SOP sections with explicit "Not applicable", stable step numbers,
+  optimistic locking and draft-only editing (also enforced in the database); links with withdrawn-target warnings;
+  Prepared -> Checked -> Approved for issue on the kernel workflow with segregation of duties and signatures bound to the
+  revision content; effective dates, training gate, superseding, withdrawal, generated revision history, revision-due
+  dates, retraining flag; events doc.revision.effective / superseded / obsoleted.
 - Planning documents: module consolidation, architecture, plugin contract, ADR-0001…0010, DOC requirements and plan.
