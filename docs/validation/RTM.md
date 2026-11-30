@@ -106,3 +106,19 @@ Last run: 2026-11-30, 4 test files, 34 tests passed, coverage 100% statements/br
 | DOC-REQ-040 Revision-due date rule | 4.2.4(b) | lifecycle.test.ts | Pass |
 | DOC-REQ-094 DOC events published | PLUGIN_CONTRACT §4 | lifecycle.test.ts | Pass |
 | DOC-REQ-090 Master document list (register only; PDF/Excel export not yet) | 4.2.4(c) | master-list.test.ts | Partial: pass |
+
+## AUTH adapter (packages/adapters/auth)
+
+Last run: 2026-11-30, 1 test file, 3 tests passed, coverage 100%.
+
+| Requirement | ISO / source | Test file(s) | Result |
+|---|---|---|---|
+| AUTH-REQ-001 E-mail/password sign-in, identity in own DB (auth schema) | ADR-0002 | auth.test.ts | Pass |
+| AUTH-REQ-002 CredentialVerifier re-checks the password | KER-REQ-140 | auth.test.ts | Pass |
+| AUTH-REQ-003 Identity mapped to active tenant user | 5.5.1 | auth.test.ts | Pass |
+
+## Prototype UI (apps/web)
+
+Not under the coverage gate (user decision 2026-11-30). End-to-end smoke test `apps/web/scripts/smoke.ts`: 21 checks
+passed on 2026-11-30 (create SOP, refusal while incomplete, sections incl. NA, wrong-password refusal, Prepared, author
+cannot check, Checked, Approved for issue -> effective, signatures and generated history shown).

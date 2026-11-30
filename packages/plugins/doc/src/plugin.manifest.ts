@@ -1,3 +1,4 @@
+import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { definePluginManifest } from "@qms/kernel";
 
@@ -27,5 +28,5 @@ export const docManifest = definePluginManifest({
     subscribes: [],
   },
   gates: { provides: [], consumes: ["doc.revision.make_effective"] },
-  migrationsDir: fileURLToPath(new URL("../migrations", import.meta.url)),
+  migrationsDir: resolve(dirname(fileURLToPath(import.meta.url)), "../migrations"),
 });

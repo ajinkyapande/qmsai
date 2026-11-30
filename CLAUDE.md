@@ -92,7 +92,9 @@ Prereqs: Node 24 (`/opt/homebrew/opt/node@24/bin` on PATH), pnpm via corepack, P
 (`brew services start postgresql@16`). Tests recreate the `qms_test` database (TEST_ADMIN_URL, see .env.example).
 - `pnpm install` · `pnpm typecheck` · `pnpm lint` · `pnpm test` (100% coverage gate) · `pnpm check` (all three)
 - `MIGRATION_DATABASE_URL=… pnpm migrate` applies SQL migrations (packages/kernel/migrations)
-- Dev server: not yet (no app package).
+- Local demo app (apps/web, PROTOTYPE UI excluded from the coverage gate by user decision 2026-11-30):
+  `pnpm --filter @qms/web seed` (recreates DB qms_local + demo users, writes apps/web/.env.local),
+  `pnpm --filter @qms/web dev` (http://localhost:3000, bound to 127.0.0.1), `pnpm --filter @qms/web smoke` (end-to-end check).
 
 ## Workflow rules
 - Plan first (Plan Mode) for anything touching more than one file or any workflow.
