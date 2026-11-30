@@ -26,3 +26,19 @@ export { defineNumberingScheme, nextNumber } from "./numbering/numbering";
 export { setPluginEnabled } from "./plugins/enablement";
 export { findTenancyViolations, type TenancyViolation } from "./tenancy/schema-guard";
 export { withTenant, type TenantContext } from "./tenancy/with-tenant";
+export {
+  parseWorkflowDefinition,
+  publishWorkflowDefinition,
+  type WorkflowDefinition,
+  type WorkflowDefinitionInput,
+} from "./workflow/definition";
+export {
+  getWorkflowInstance,
+  startWorkflow,
+  transition,
+  type RefusalCode,
+  type TransitionDeps,
+  type TransitionInput,
+  type TransitionResult,
+  type WorkflowInstance,
+} from "./workflow/engine";

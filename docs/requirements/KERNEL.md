@@ -94,3 +94,27 @@ Tests reference these IDs as `@req("KER-REQ-NNN")`. Priority for the whole slice
 | KER-REQ-143 | Signatures cannot be changed or deleted by any role | 4.2.5 |
 | KER-REQ-144 | A signature can be checked against the record's current content: it still matches only if the content hash is unchanged | ARCHITECTURE §7.2 (binding) |
 | KER-REQ-145 | The content hash uses a canonical JSON form (sorted keys), so the same content always gives the same hash | ARCHITECTURE §7.2 |
+
+---
+
+# Slice 3 — workflow engine
+
+**Status:** Draft, 2026-11-30. KER-REQ-150…161: **implemented, all tests passing** (docs/validation/RTM.md). Due dates, reminders and escalation (SLA) need the scheduler and come in a later slice.
+Sources: CLAUDE.md architecture rules 4–7, ARCHITECTURE §6, §7.3, §8.2; DOC plan §4.
+
+## 10. Workflow definitions and instances
+
+| ID | Requirement | ISO / source |
+|---|---|---|
+| KER-REQ-150 | A workflow is defined as data (states, initial state, final states, transitions). A definition is validated before it is published, and an invalid one is rejected with the reason. Each publish creates the next version number; published versions are never changed. Publishing is audited | CLAUDE.md rule 5; 4.1.6 |
+| KER-REQ-151 | A workflow instance is started for one record (one instance per record type + id) in the definition's initial state, and stays on the definition version it started with, even after newer versions are published | ARCHITECTURE §6 (pinning) |
+| KER-REQ-152 | An action is allowed only from the states its transition lists. A record in a final state is closed: no further action is allowed | CLAUDE.md rule 6; 4.2.5 |
+| KER-REQ-153 | Only a signed-in, active user holding the transition's permission may perform it | 5.5.1 |
+| KER-REQ-154 | Segregation of duties: a transition can forbid the user who performed named earlier actions on the same instance (e.g. approver ≠ preparer ≠ checker) | 5.5.1, 4.2.4(a); D1 §3.11 |
+| KER-REQ-155 | A transition can require a reason | 4.2.4, 4.2.5 |
+| KER-REQ-156 | A transition can name gates. All are evaluated; any failure blocks the transition; the evaluation is stored and linked to the step | CLAUDE.md rule 7 |
+| KER-REQ-157 | A transition can require an e-signature with the meaning fixed by the definition. The signature is bound to the content being signed; a rejected signature blocks the transition | 4.2.4(a); ARCHITECTURE §7.2 |
+| KER-REQ-158 | A successful transition changes the state, appends a step to the instance history (action, states, user, signature, gate evaluation, reason, time), writes the audit trail and publishes `kernel.workflow.transitioned` (plus the transition's own event, if defined), all in one transaction | CLAUDE.md rule 4 |
+| KER-REQ-159 | Concurrent changes are safe: transitions on one instance are serialised, and a caller can pass the instance version it saw; a stale version is refused | DOC-REQ-014 (concurrent edits) |
+| KER-REQ-160 | A refused attempt (not allowed, closed, no user, permission, segregation of duties, missing reason, gate failure, signature missing or rejected, stale version) changes nothing, returns the reason code, and is written to the audit trail | 4.2.5; ARCHITECTURE §11 |
+| KER-REQ-161 | Instance history steps cannot be changed or deleted by any role | 4.2.5 |

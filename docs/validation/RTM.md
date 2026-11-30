@@ -1,7 +1,7 @@
 # Requirements Traceability Matrix
 
 ISO clause → requirement → test → result. **Hand-maintained for now**; an RTM generator that reads `@req(...)` tags from the tests and fails CI on untested MVP requirements is planned (kernel plan).
-Last run: 2026-11-30, `packages/kernel`: 13 test files, 85 tests passed, coverage 100% statements/branches/functions/lines.
+Last run: 2026-11-30, `packages/kernel`: 14 test files, 104 tests passed, coverage 100% statements/branches/functions/lines.
 
 | Requirement | ISO / source | Test file(s) | Result |
 |---|---|---|---|
@@ -45,3 +45,15 @@ Last run: 2026-11-30, `packages/kernel`: 13 test files, 85 tests passed, coverag
 | KER-REQ-143 Signatures permanent | 4.2.5 | test/esignature.test.ts | Pass |
 | KER-REQ-144 Signature binding to content | ARCHITECTURE §7.2 | test/esignature.test.ts | Pass |
 | KER-REQ-145 Canonical content hash | ARCHITECTURE §7.2 | test/esignature.test.ts | Pass |
+| KER-REQ-150 Workflow definitions validated, versioned, immutable, audited | CLAUDE.md rule 5 | test/workflow.test.ts | Pass |
+| KER-REQ-151 Instances pinned to their definition version, one per record | ARCHITECTURE §6 | test/workflow.test.ts | Pass |
+| KER-REQ-152 Allowed actions per state; final states closed | CLAUDE.md rule 6 | test/workflow.test.ts | Pass |
+| KER-REQ-153 Signed-in active user with the permission | 5.5.1 | test/workflow.test.ts | Pass |
+| KER-REQ-154 Segregation of duties | 5.5.1, 4.2.4(a) | test/workflow.test.ts | Pass |
+| KER-REQ-155 Required reasons | 4.2.4, 4.2.5 | test/workflow.test.ts | Pass |
+| KER-REQ-156 Gates block and are linked to the step | CLAUDE.md rule 7 | test/workflow.test.ts | Pass |
+| KER-REQ-157 E-signature with defined meaning, bound to content | 4.2.4(a) | test/workflow.test.ts | Pass |
+| KER-REQ-158 Atomic transition: state, step, audit, events | CLAUDE.md rule 4 | test/workflow.test.ts | Pass |
+| KER-REQ-159 Concurrency: serialised, stale version refused | DOC-REQ-014 | test/workflow.test.ts | Pass |
+| KER-REQ-160 Refusals change nothing and are audited | 4.2.5 | test/workflow.test.ts | Pass |
+| KER-REQ-161 History steps permanent | 4.2.5 | test/workflow.test.ts | Pass |
