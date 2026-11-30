@@ -125,3 +125,5 @@ passed on 2026-11-30 (create SOP, refusal while incomplete, sections incl. NA, w
 cannot check, Checked, Approved for issue -> effective, signatures and generated history shown).
 | DOC-REQ-098 My tasks (with segregation of duties) | 5.5.1 | packages/plugins/doc/test/dashboard.test.ts | Pass |
 | DOC-REQ-044 Dashboard counts incl. reviews due/overdue | 4.2.4(b) | packages/plugins/doc/test/dashboard.test.ts | Pass |
+| AUTH-REQ-004 Sign-up can be closed (closed in the deployed app) | 5.5.1 | packages/adapters/auth/test/auth.test.ts | Pass |
+| AUTH-REQ-005 Works behind poolers (search_path on the login role) | ARCHITECTURE §5.1 | packages/adapters/auth/test/auth.test.ts | Pass |

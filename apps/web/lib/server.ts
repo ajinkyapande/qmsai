@@ -15,8 +15,16 @@ const globals = globalThis as unknown as { qms?: ReturnType<typeof create> };
 
 function create() {
   const appPool = new pg.Pool({ connectionString: env("DATABASE_URL"), max: 5 });
-  const authPool = createAuthPool(env("DATABASE_URL"));
-  const auth = createAuth({ authPool, secret: env("BETTER_AUTH_SECRET"), baseURL: env("BETTER_AUTH_URL"), plugins: [nextCookies()] });
+  // Behind a transaction pooler (Vercel + Supabase) the auth login role carries search_path=auth itself.
+  const authUrl = process.env.AUTH_DATABASE_URL;
+  const authPool = authUrl ? createAuthPool(authUrl, "role") : createAuthPool(env("DATABASE_URL"));
+  const auth = createAuth({
+    authPool,
+    secret: env("BETTER_AUTH_SECRET"),
+    baseURL: env("BETTER_AUTH_URL"),
+    plugins: [nextCookies()],
+    allowSignUp: false, // only provisioned users (AUTH-REQ-004)
+  });
   return { appPool, authPool, auth, tenantId: env("QMS_TENANT_ID"), gates: new GateRegistry() };
 }
 

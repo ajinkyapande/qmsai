@@ -31,18 +31,14 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
             <Flash error={error} />
             <form action={signIn} className="form">
               <label className="field">E-mail
-                <input name="email" type="email" required autoComplete="username" defaultValue="author@demo.local" />
+                <input name="email" type="email" required autoComplete="username" />
               </label>
               <label className="field">Password
                 <input name="password" type="password" required autoComplete="current-password" />
               </label>
               <button type="submit">Sign in</button>
             </form>
-            <div className="demo-users small muted">
-              <span>Demo password: <code>demo-password-1</code></span>
-              <span><code>author@demo.local</code> prepares · <code>checker@demo.local</code> checks</span>
-              <span><code>approver@demo.local</code> approves · <code>controller@demo.local</code> administers</span>
-            </div>
+            <p className="small muted" style={{ marginBottom: 0 }}>Accounts are created by the administrator. Ask them for your login.</p>
           </div>
         </div>
       </section>

@@ -13,7 +13,7 @@ afterAll(async () => {
   await Promise.all([authPool.end(), app.end(), admin.end()]);
 });
 
-const auth = createAuth({ authPool, secret: "test-secret-0123456789-0123456789-abcdef", baseURL: "http://localhost:3000", plugins: [] });
+const auth = createAuth({ authPool, secret: "test-secret-0123456789-0123456789-abcdef", baseURL: "http://localhost:3000", plugins: [], allowSignUp: true });
 
 describe('@req("AUTH-REQ-001") e-mail and password sign-in with data in our own database', () => {
   it("signs up and signs in, stores identity in the auth schema, and refuses a wrong password", async () => {
@@ -59,5 +59,39 @@ describe('@req("AUTH-REQ-003") identity is mapped to the tenant user', () => {
     expect(await resolveAppUser(app, tenantId, "nobody@rgi.example")).toBeNull();
     await withTenant(app, { tenantId }, (c) => setUserStatus(c, { userId, status: "disabled", reason: "Left" }));
     expect(await resolveAppUser(app, tenantId, "checker@rgi.example")).toBeNull();
+  });
+});
+
+describe('@req("AUTH-REQ-004") sign-up can be closed', () => {
+  it("refuses sign-up when closed, while existing users still sign in", async () => {
+    await auth.api.signUpEmail({ body: { email: "existing@rgi.example", password: "existing password", name: "Existing" } });
+    const closed = createAuth({ authPool, secret: "test-secret-0123456789-0123456789-abcdef", baseURL: "http://localhost:3000", plugins: [], allowSignUp: false });
+    await expect(closed.api.signUpEmail({ body: { email: "stranger@rgi.example", password: "stranger password", name: "Stranger" } })).rejects.toThrow();
+    const signedIn = await closed.api.signInEmail({ body: { email: "existing@rgi.example", password: "existing password" } });
+    expect(signedIn.user.email).toBe("existing@rgi.example");
+  });
+});
+
+describe('@req("AUTH-REQ-005") works when the auth schema is set on the login role', () => {
+  it("uses the role's search_path instead of a connection option", async () => {
+    await admin.query(`DO $$ BEGIN
+      IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'qms_auth_role_test') THEN
+        CREATE ROLE qms_auth_role_test LOGIN PASSWORD 'qms_auth_role_test' NOBYPASSRLS;
+      END IF; END $$`);
+    await admin.query(`GRANT qms_app_role TO qms_auth_role_test`);
+    await admin.query(`ALTER ROLE qms_auth_role_test IN DATABASE qms_auth_test SET search_path = auth, public`);
+    const u = new URL(inject("appUrl"));
+    u.username = "qms_auth_role_test";
+    u.password = "qms_auth_role_test";
+    const rolePool = createAuthPool(u.toString(), "role");
+    try {
+      const { rows } = await rolePool.query<{ path: string }>(`SELECT current_setting('search_path') AS path`);
+      expect(rows[0]!.path).toBe("auth, public"); // the role setting, not a connection override
+      const viaRole = createAuth({ authPool: rolePool, secret: "test-secret-0123456789-0123456789-abcdef", baseURL: "http://localhost:3000", plugins: [], allowSignUp: false });
+      const signedIn = await viaRole.api.signInEmail({ body: { email: "existing@rgi.example", password: "existing password" } });
+      expect(signedIn.user.email).toBe("existing@rgi.example");
+    } finally {
+      await rolePool.end();
+    }
   });
 });

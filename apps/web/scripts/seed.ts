@@ -10,11 +10,22 @@ import { defineDocTemplate, defineDocumentType, docManifest, installDoc, type Te
 import { assignRole, createUser, defineNumberingScheme, defineRole, KERNEL_MIGRATIONS_DIR, runMigrations, withTenant } from "@qms/kernel";
 import pg from "pg";
 
+/**
+ * Modes:
+ *  - local (default): recreates database qms_local on SEED_ADMIN_URL's server (default localhost:5433).
+ *  - remote: SEED_TARGET_URL = admin connection to an EXISTING empty database (e.g. Supabase, direct/session URL),
+ *    SEED_POOLER_URL = transaction-pooler URL of the same project (user "postgres.<project-ref>"). Nothing is dropped.
+ * Every demo user gets a unique random password, written only to apps/web/.demo-credentials.local (git-ignored).
+ */
 const SERVER_ADMIN_URL = process.env.SEED_ADMIN_URL ?? "postgresql://localhost:5433/postgres";
+const TARGET_URL = process.env.SEED_TARGET_URL;
+const POOLER_URL = process.env.SEED_POOLER_URL;
+const REMOTE = TARGET_URL !== undefined;
 const DB = "qms_local";
-const APP_ROLE = "qms_app_local";
-const PASSWORD = "demo-password-1";
+const APP_ROLE = REMOTE ? "qms_app_demo" : "qms_app_local";
+const AUTH_ROLE = "qms_auth_demo";
 const AUTH_MIGRATIONS = fileURLToPath(new URL("../../../packages/adapters/auth/migrations", import.meta.url));
+const APP_URL = process.env.SEED_APP_URL ?? "http://localhost:3000";
 
 const url = (user?: string, password?: string) => {
   const u = new URL(SERVER_ADMIN_URL);
@@ -23,6 +34,23 @@ const url = (user?: string, password?: string) => {
   if (password) u.password = password;
   return u.toString();
 };
+
+/** Pooler URLs authenticate as "<role>.<project-ref>"; swap the role, keep the project reference. */
+const poolerUrlFor = (role: string, password: string) => {
+  const u = new URL(POOLER_URL as string);
+  const ref = decodeURIComponent(u.username).split(".")[1];
+  u.username = ref ? `${role}.${ref}` : role;
+  u.password = password;
+  return u.toString();
+};
+
+/** Readable but strong: four groups of four characters from a 32-symbol alphabet (80 bits). */
+function strongPassword(): string {
+  const alphabet = "abcdefghjkmnpqrstuvwxyz23456789AB";
+  const bytes = randomBytes(16);
+  const chars = [...bytes].map((b) => alphabet[b % alphabet.length]);
+  return [0, 4, 8, 12].map((i) => chars.slice(i, i + 4).join("")).join("-");
+}
 
 const SOP_SECTIONS: TemplateSection[] = [
   { key: "purpose", number: "1", heading: "Purpose", contentType: "text", required: true, allowNa: false },
@@ -41,36 +69,59 @@ const SOP_SECTIONS: TemplateSection[] = [
 ];
 
 const USERS = [
-  { email: "author@demo.local", name: "Demo Author", role: "author" },
-  { email: "checker@demo.local", name: "Demo Checker", role: "checker" },
-  { email: "approver@demo.local", name: "Demo Approver", role: "approver" },
-  { email: "controller@demo.local", name: "Demo Document Controller", role: "doc_admin" },
+  { email: "author@qms-demo.example", name: "Asha Author", role: "author", does: "creates SOPs, writes drafts, submits (Prepared)" },
+  { email: "checker@qms-demo.example", name: "Chetan Checker", role: "checker", does: "checks (Checked) or returns with a reason" },
+  { email: "approver@qms-demo.example", name: "Aarti Approver", role: "approver", does: "approves (Approved for issue), rejects, withdraws" },
+  { email: "controller@qms-demo.example", name: "Dev Controller", role: "doc_admin", does: "document controller (setup)" },
 ] as const;
 
-async function main(): Promise<void> {
-  const appRolePassword = randomBytes(18).toString("base64url");
-  const server = new pg.Client({ connectionString: SERVER_ADMIN_URL });
-  await server.connect();
-  await server.query(`SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = $1 AND pid <> pg_backend_pid()`, [DB]);
-  await server.query(`DROP DATABASE IF EXISTS ${DB}`);
-  await server.query(`CREATE DATABASE ${DB}`);
-  await server.query(`DO $$ BEGIN
-      IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '${APP_ROLE}') THEN
-        CREATE ROLE ${APP_ROLE} LOGIN NOSUPERUSER NOBYPASSRLS;
-      END IF; END $$`);
-  await server.query(`ALTER ROLE ${APP_ROLE} PASSWORD '${appRolePassword}'`);
-  await server.end();
+async function prepareDatabase(appRolePassword: string, authRolePassword: string): Promise<{ adminUrl: string; appUrl: string; authUrl: string | null }> {
+  if (!REMOTE) {
+    const server = new pg.Client({ connectionString: SERVER_ADMIN_URL });
+    await server.connect();
+    await server.query(`SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = $1 AND pid <> pg_backend_pid()`, [DB]);
+    await server.query(`DROP DATABASE IF EXISTS ${DB}`);
+    await server.query(`CREATE DATABASE ${DB}`);
+    await server.end();
+  }
+  const adminUrl = REMOTE ? (TARGET_URL as string) : url();
+  const admin = new pg.Client({ connectionString: adminUrl });
+  await admin.connect();
+  for (const [role, password] of [[APP_ROLE, appRolePassword], ...(REMOTE ? [[AUTH_ROLE, authRolePassword]] : [])] as [string, string][]) {
+    await admin.query(`DO $$ BEGIN
+        IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '${role}') THEN
+          CREATE ROLE ${role} LOGIN NOSUPERUSER NOBYPASSRLS;
+        END IF; END $$`);
+    await admin.query(`ALTER ROLE ${role} PASSWORD '${password}'`);
+  }
+  await admin.end();
+  if (!REMOTE) return { adminUrl, appUrl: url(APP_ROLE, appRolePassword), authUrl: null };
+  if (POOLER_URL === undefined) throw new Error("SEED_POOLER_URL is required with SEED_TARGET_URL");
+  return { adminUrl, appUrl: poolerUrlFor(APP_ROLE, appRolePassword), authUrl: poolerUrlFor(AUTH_ROLE, authRolePassword) };
+}
 
-  const admin = new pg.Pool({ connectionString: url() });
+async function main(): Promise<void> {
+  const appRolePassword = randomBytes(24).toString("base64url");
+  const authRolePassword = randomBytes(24).toString("base64url");
+  const { adminUrl, appUrl: runtimeAppUrl, authUrl } = await prepareDatabase(appRolePassword, authRolePassword);
+
+  const admin = new pg.Pool({ connectionString: adminUrl });
   for (const dir of [KERNEL_MIGRATIONS_DIR, docManifest.migrationsDir, AUTH_MIGRATIONS]) {
     for (const name of await runMigrations(admin, dir)) console.log(`migrated ${name}`);
   }
   await admin.query(`GRANT qms_app_role TO ${APP_ROLE}`);
+  if (REMOTE) {
+    await admin.query(`GRANT qms_app_role TO ${AUTH_ROLE}`);
+    await admin.query(`ALTER ROLE ${AUTH_ROLE} SET search_path = auth`);
+  }
+  const existing = await admin.query(`SELECT count(*)::int AS n FROM platform.tenant`);
+  if ((existing.rows as [{ n: number }])[0].n > 0) throw new Error("This database already has a tenant; the seed only fills an empty database.");
   const tenant = await admin.query<{ id: string }>(`INSERT INTO platform.tenant (name) VALUES ('Reach Global India (demo)') RETURNING id`);
   const tenantId = (tenant.rows as [{ id: string }])[0].id;
   await admin.end();
 
-  const appUrl = url(APP_ROLE, appRolePassword);
+  // Seeding itself uses a direct connection (session features), the deployed app uses the pooler URLs.
+  const appUrl = REMOTE ? withUser(adminUrl, APP_ROLE, appRolePassword) : runtimeAppUrl;
   const app = new pg.Pool({ connectionString: appUrl });
   const ids = await withTenant(app, { tenantId }, async (c) => {
     await defineRole(c, { key: "author", name: "Author", permissions: ["doc.document.create", "doc.revision.author"] });
@@ -88,9 +139,10 @@ async function main(): Promise<void> {
   const controllerId = ids.doc_admin;
   if (controllerId === undefined) throw new Error("controller user was not created");
 
+  const passwords = Object.fromEntries(USERS.map((u) => [u.email, strongPassword()]));
   const authPool = createAuthPool(appUrl);
-  const auth = createAuth({ authPool, secret: "seed-only-secret-0123456789-abcdefghij", baseURL: "http://localhost:3000", plugins: [] });
-  for (const u of USERS) await auth.api.signUpEmail({ body: { email: u.email, password: PASSWORD, name: u.name } });
+  const auth = createAuth({ authPool, secret: randomBytes(32).toString("base64url"), baseURL: APP_URL, plugins: [], allowSignUp: true });
+  for (const u of USERS) await auth.api.signUpEmail({ body: { email: u.email, password: passwords[u.email] as string, name: u.name } });
   await authPool.end();
 
   await withTenant(app, { tenantId, userId: controllerId }, async (c) => {
@@ -113,19 +165,31 @@ async function main(): Promise<void> {
   });
   await app.end();
 
-  writeFileSync(
-    new URL("../.env.local", import.meta.url),
-    [
-      "# Written by scripts/seed.ts (local demo only)",
-      `DATABASE_URL=${appUrl}`,
-      `QMS_TENANT_ID=${tenantId}`,
-      `BETTER_AUTH_SECRET=${randomBytes(32).toString("base64url")}`,
-      "BETTER_AUTH_URL=http://localhost:3000",
-      "",
-    ].join("\n"),
-  );
-  console.log(`\nDemo tenant ${tenantId} ready. Sign in at http://localhost:3000 with password "${PASSWORD}" as:`);
-  for (const u of USERS) console.log(`  ${u.email.padEnd(24)} ${u.name}`);
+  const env = [
+    `# Written by scripts/seed.ts (${REMOTE ? "remote demo: copy to Vercel env vars" : "local demo"}). Secrets: never commit.`,
+    `DATABASE_URL=${runtimeAppUrl}`,
+    ...(authUrl ? [`AUTH_DATABASE_URL=${authUrl}`] : []),
+    `QMS_TENANT_ID=${tenantId}`,
+    `BETTER_AUTH_SECRET=${randomBytes(32).toString("base64url")}`,
+    `BETTER_AUTH_URL=${APP_URL}`,
+    "",
+  ].join("\n");
+  writeFileSync(new URL(REMOTE ? "../.env.deploy.local" : "../.env.local", import.meta.url), env, { mode: 0o600 });
+  const credentials = [
+    `QMS demo (${REMOTE ? APP_URL : "local"}) — tenant "Reach Global India (demo)"`,
+    "",
+    ...USERS.map((u) => `${u.name.padEnd(16)} ${u.email.padEnd(28)} ${passwords[u.email]}   ${u.does}`),
+    "",
+  ].join("\n");
+  writeFileSync(new URL("../.demo-credentials.local", import.meta.url), credentials, { mode: 0o600 });
+  console.log(`\nDemo tenant ${tenantId} ready (${REMOTE ? "remote" : "local"}). Credentials written to apps/web/.demo-credentials.local`);
+}
+
+function withUser(connection: string, user: string, password: string): string {
+  const u = new URL(connection);
+  u.username = user;
+  u.password = password;
+  return u.toString();
 }
 
 await main();
