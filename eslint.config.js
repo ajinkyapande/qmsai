@@ -62,6 +62,11 @@ export default tseslint.config(
     },
   },
   {
+    // Allow dropping fields with rest destructuring: const { omitted, ...rest } = value.
+    files: ["**/*.ts"],
+    rules: { "@typescript-eslint/no-unused-vars": ["error", { ignoreRestSiblings: true }] },
+  },
+  {
     // Tests may assert presence with `!` after checking results.
     files: ["**/test/**/*.ts"],
     rules: { "@typescript-eslint/no-non-null-assertion": "off" },

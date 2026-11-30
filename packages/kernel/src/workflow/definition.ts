@@ -21,16 +21,31 @@ const Transition = z.object({
     .optional(),
 });
 
+const StateDue = z
+  .object({
+    inDays: z.number().int().min(1),
+    assigneePermission: z.string().min(1),
+    reminderDays: z.array(z.number().int().min(0)).optional(),
+    escalateAfterDays: z.number().int().min(1).optional(),
+    escalateToPermission: z.string().min(1).optional(),
+  })
+  .refine((d) => (d.escalateAfterDays === undefined) === (d.escalateToPermission === undefined), {
+    message: "escalateAfterDays and escalateToPermission must be given together",
+  });
+
 const Definition = z.object({
   key: z.string().regex(/^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/, "invalid workflow key: use <plugin>.<name>"),
   initial: z.string(),
-  states: z.array(z.object({ key: z.string().regex(NAME, "invalid state name"), final: z.boolean().optional() })).min(1),
+  states: z
+    .array(z.object({ key: z.string().regex(NAME, "invalid state name"), final: z.boolean().optional(), due: StateDue.optional() }))
+    .min(1),
   transitions: z.array(Transition),
 });
 
 export type WorkflowDefinitionInput = z.input<typeof Definition>;
 export type WorkflowDefinition = z.output<typeof Definition>;
 export type WorkflowTransition = WorkflowDefinition["transitions"][number];
+export type WorkflowState = WorkflowDefinition["states"][number];
 
 /** Validates a workflow definition (KER-REQ-150); throws an Error naming the first problem. */
 export function parseWorkflowDefinition(input: WorkflowDefinitionInput): WorkflowDefinition {

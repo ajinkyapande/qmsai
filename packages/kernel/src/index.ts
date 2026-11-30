@@ -42,3 +42,31 @@ export {
   type TransitionResult,
   type WorkflowInstance,
 } from "./workflow/engine";
+export { completeDueItem, runDueScan, scheduleDueItem, type DueItemInput, type DueScanSummary } from "./due/due-items";
+export {
+  confirmUpload,
+  requestDownload,
+  requestUpload,
+  SIGNED_URL_SECONDS,
+  type FilePolicy,
+  type FileStore,
+} from "./files/files";
+export {
+  correctFormRecord,
+  createFormRecord,
+  HEALTH_DATA_PERMISSION,
+  readFormRecord,
+  type ControlledTemplate,
+  type ControlledTemplateProvider,
+  type FormRecordResult,
+  type FormRecordView,
+} from "./forms/records";
+export { parseFormSchema, validateFormData, type FormSchema, type FormSchemaInput } from "./forms/schema";
+export {
+  createNotifications,
+  deliverNotifications,
+  listInbox,
+  type InboxItem,
+  type Notifier,
+  type OutgoingNotification,
+} from "./notify/notifications";
