@@ -88,7 +88,11 @@ files (Vercel Blob or S3). pnpm + Turborepo monorepo: packages/kernel, packages/
 - Deploys: protected main branch, immutable deployments, lockfile committed, pinned versions.
 
 ## Commands
-<fill: run tests, lint, type-check, migrate, run dev server>
+Prereqs: Node 24 (`/opt/homebrew/opt/node@24/bin` on PATH), pnpm via corepack, PostgreSQL 16 on port 5433
+(`brew services start postgresql@16`). Tests recreate the `qms_test` database (TEST_ADMIN_URL, see .env.example).
+- `pnpm install` · `pnpm typecheck` · `pnpm lint` · `pnpm test` (100% coverage gate) · `pnpm check` (all three)
+- `MIGRATION_DATABASE_URL=… pnpm migrate` applies SQL migrations (packages/kernel/migrations)
+- Dev server: not yet (no app package).
 
 ## Workflow rules
 - Plan first (Plan Mode) for anything touching more than one file or any workflow.

@@ -1,0 +1,10 @@
+{
+  "$schema": "https://turbo.build/schema.json",
+  "tasks": {
+    "typecheck": {},
+    "test": {
+      "outputs": ["coverage/**"],
+      "env": ["TEST_ADMIN_URL"]
+    }
+  }
+}
