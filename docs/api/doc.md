@@ -84,6 +84,8 @@ Refusals: `{ ok: false, code, message, missing? }`. · DOC-REQ-011, 020…029, 0
 ```ts
 await actOnRevision(c, { gates, verifier }, { revisionId, action: "approve", signature: { credentials: { password } }, effectiveDate: "2026-12-01" });
 ```
+After a successful action it notifies the next actors or the preparer (in-app; e-mail through the kernel
+Notifier): see DOC-REQ-100.
 
 ### `activateDueRevisions`
 `activateDueRevisions(pool, tenantId, { gates }, { today? }): Promise<{ activated, blocked }>` — daily job: makes
