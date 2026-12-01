@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Change control — MGT plugin part 1 (branch plugin/mgt-1; MGT-REQ-001..008)
+- New plugin `@qms/mgt`: tenant-configured assessing functions and change types (with action templates); change
+  requests numbered per tenant; versioned workflow draft → assessment → implementation → closed / rejected / cancelled
+  with e-signatures; one signed impact assessment per required function (QMS, device/regulatory, authority
+  notification), gated before QA disposition; action checklist generated on approval, with owners, due dates and
+  reminders; document actions completed by DOC's `doc.revision.effective` event; signed closure with evidence, gated on
+  all actions finished; closed records locked at database level. No app screens yet.
+
 ### Audit trail view and QMS scope (branches plugin/doc-14, app/audit-scope; DOC-REQ-072, 093)
 - "☰ Audit trail" on each document (document controllers): every event of the document, its revisions, workflow,
   signatures and files; CSV export.

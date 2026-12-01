@@ -1,0 +1,25 @@
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { definePluginManifest } from "@qms/kernel";
+
+/** MGT plugin manifest (CLAUDE.md rule 3, PLUGIN_CONTRACT §2). Part 1: change control. */
+export const mgtManifest = definePluginManifest({
+  id: "mgt",
+  name: "Management System",
+  version: "0.1.0",
+  kernelApi: "^0.1.0",
+  dependsOn: [],
+  optionalDependsOn: [{ plugin: "doc", range: "^0.1.0" }],
+  isoClauses: ["4.1.4", "5.4.2"],
+  permissions: [
+    { key: "mgt.admin", description: "Configure change types, assessing functions and numbering" },
+    { key: "mgt.change.raise", description: "Raise change requests" },
+    { key: "mgt.change.assess", description: "Assess the impact of changes for a function" },
+    { key: "mgt.change.approve", description: "Approve, reject and close changes (QA Head)" },
+  ],
+  recordTypes: [{ key: "mgt.change", regulated: true }],
+  workflows: ["mgt.change"],
+  events: { publishes: ["mgt.change.approved", "mgt.change.closed"], subscribes: ["doc.revision.effective"] },
+  gates: { provides: ["mgt.change.disposition", "mgt.change.closure"], consumes: ["mgt.change.disposition", "mgt.change.closure"] },
+  migrationsDir: resolve(dirname(fileURLToPath(import.meta.url)), "../migrations"),
+});
