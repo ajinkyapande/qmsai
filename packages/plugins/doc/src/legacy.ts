@@ -72,13 +72,19 @@ export function parseSopDocx(bytes: Uint8Array, template: TemplateSection[]): Pa
   const history: string[] = [];
   const unmatched: string[] = [];
   let current: string | null = null;
-  for (const p of body) {
-    if (/^[\s:.\-–]*$/.test(p)) continue;
-    const k = key(p);
-    if (isHeading(p) && (byKey.has(k) || k === HISTORY)) {
+  for (const raw of body) {
+    if (/^[\s:.\-–]*$/.test(raw)) continue;
+    // A heading may carry its content on the same line, e.g. "ANNEXURES: NA".
+    const colon = raw.indexOf(":");
+    const head = colon > 0 ? raw.slice(0, colon) : raw;
+    const rest = colon > 0 ? raw.slice(colon + 1).trim() : "";
+    const k = key(head);
+    const isHead = (rest === "" ? isHeading(raw) : head === head.toUpperCase()) && (byKey.has(k) || k === HISTORY);
+    if (isHead) {
       current = k === HISTORY ? HISTORY : (byKey.get(k) as TemplateSection).key;
-      continue;
+      if (rest === "") continue;
     }
+    const p = isHead ? rest : raw;
     if (current === null) unmatched.push(p);
     else if (current === HISTORY) history.push(p);
     else buckets.set(current, [...(buckets.get(current) ?? []), p]);
@@ -107,11 +113,17 @@ export function parseSopDocx(bytes: Uint8Array, template: TemplateSection[]): Pa
     }
   }
 
+  // History rows start with a revision number; a date may be missing; a reason may span several lines.
   const cells = history.filter((c) => !/^(version|revision|rev)\.?\s*(no\.?)?$|^effective date$|^reason/i.test(c));
-  const entries: ParsedSop["history"] = [];
-  for (let i = 0; i + 2 < cells.length; i += 3) {
-    entries.push({ revisionNo: Number(cells[i]), effectiveDate: isoDate(cells[i + 1] as string), reason: cells[i + 2] as string });
+  const rows: { revisionNo: number; effectiveDate: string | null; reason: string[] }[] = [];
+  for (const cell of cells) {
+    const row = rows.at(-1);
+    if (/^\d{1,2}$/.test(cell)) rows.push({ revisionNo: Number(cell), effectiveDate: null, reason: [] });
+    else if (row !== undefined && row.effectiveDate === null && row.reason.length === 0 && isoDate(cell) !== null) row.effectiveDate = isoDate(cell);
+    else if (row !== undefined) row.reason.push(cell);
+    else unmatched.push(cell);
   }
+  const entries: ParsedSop["history"] = rows.map((r) => ({ revisionNo: r.revisionNo, effectiveDate: r.effectiveDate, reason: r.reason.join(" ") }));
   return {
     header: {
       docNumber: rev,

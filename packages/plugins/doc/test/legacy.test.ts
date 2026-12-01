@@ -62,15 +62,43 @@ describe('@req("DOC-REQ-016") assisted import of a Word SOP', () => {
     const p = parseSopDocx(
       sopDocx({
         header: ["Example Co.", "SOP No.: EX-SOP-QA-010", "Effective Date:", "31.12.2025", "Revision due date: soon"],
-        body: ["Intro text", "PURPOSE:", "Why.", "SOMETHING ELSE:", "x", "7.9 Orphan step", "PROCEDURE:", "Before any step", "7.1 First step", "continued here"],
+        body: [
+          "Intro text",
+          "PURPOSE:",
+          "Why.",
+          "SOMETHING ELSE:",
+          "x",
+          "7.9 Orphan step",
+          "PROCEDURE:",
+          "Before any step",
+          "7.1 First step",
+          "continued here",
+          "ANNEXURES: NA",
+          "REVISION HISTORY:",
+          "Stray cell",
+          "00",
+          "03/01/2022",
+          "New issuance",
+          "01",
+          "7.2.1 URS specified.",
+          "Chart added.",
+          "02",
+          "20/05/2024",
+          "No change",
+        ],
       }),
       RGI_SOP_SECTIONS,
     );
     expect(p.header).toEqual({ docNumber: "EX-SOP-QA-010", revisionNo: null, effectiveDate: "2025-12-31", revisionDueDate: null, title: null });
-    expect(p.unmatched).toEqual(["Intro text", "Before any step"]);
+    expect(p.unmatched).toEqual(["Intro text", "Before any step", "Stray cell"]);
+    expect(p.sections.annexures).toEqual({ notApplicable: true });
     expect(p.sections.purpose).toEqual({ content: "Why.\nSOMETHING ELSE:\nx\n7.9 Orphan step" });
     expect(p.sections.procedure).toEqual({ content: [{ number: "7.1", text: "First step continued here" }] });
-    expect(p.history).toEqual([]);
+    expect(p.history).toEqual([
+      { revisionNo: 0, effectiveDate: "2022-01-03", reason: "New issuance" },
+      { revisionNo: 1, effectiveDate: null, reason: "7.2.1 URS specified. Chart added." },
+      { revisionNo: 2, effectiveDate: "2024-05-20", reason: "No change" },
+    ]);
     expect(() => parseSopDocx(new TextEncoder().encode("not a zip"), RGI_SOP_SECTIONS)).toThrow(/not a Word/);
   });
 
