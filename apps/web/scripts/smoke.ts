@@ -283,6 +283,28 @@ async function nonconformanceAndCapa(author: Browser, qa: Browser, owner: Browse
   expect((await head.submit(capa, (f) => f.fields.action === "close", { password: pw("approver@qms-demo.example") })).includes("CAPA closed"), "QA Head closed the CAPA (signed)");
 }
 
+/** Internal audit (QEV-REQ-010..015); audits are created locally only. */
+async function internalAudit(head: Browser, auditor: Browser): Promise<void> {
+  expect((await head.get("/quality/audits")).includes("Plan an audit"), "QA Head opens the audit programme");
+  if (!LOCAL) return;
+  const page = await head.get("/quality/audits");
+  const reviewerId = /<option value="([0-9a-f-]{36})">Ravi Reviewer</.exec(page)?.[1] as string;
+  const authorId = /name="auditeeIds" value="([0-9a-f-]{36})"\/>(?:\s|<!-- -->)*Asha Author/.exec(page)?.[1] as string;
+  const fields = { title: "Document control (smoke)", kind: "planned", plannedDate: "2026-12-15", scope: "SOP lifecycle", clauses: "4.2.4", auditorUserId: reviewerId, auditeeDepartment: "QA" };
+  expect((await head.submit("/quality/audits", (f) => f.html.includes('name="scope"'), { ...fields, auditeeIds: reviewerId })).includes("cannot be an auditee"), "an auditor cannot audit their own work");
+  const planned = await head.submit("/quality/audits", (f) => f.html.includes('name="scope"'), { ...fields, auditeeIds: authorId });
+  const audit = planned.split("?")[0] as string;
+  expect(/^\/quality\/audit\/[0-9a-f-]{36}$/.test(audit) && /RGI-IA-\d+/.test(planned), "QA Head planned an audit");
+  expect((await auditor.submit(audit, (f) => f.fields.action === "start", { password: passwordOf("reviewer@qms-demo.example") })).includes("independence declared"), "auditor started the audit with a signed independence declaration");
+  expect((await auditor.submit(audit, (f) => f.html.includes('name="question"'), { question: "Are obsolete SOPs withdrawn from points of use?", reference: "4.2.4" })).includes("Question added"), "auditor added a checklist question");
+  const itemId = /name="itemId" value="([0-9a-f-]{36})"/.exec(await auditor.get(audit))?.[1] as string;
+  expect((await auditor.submit(audit, (f) => f.fields.itemId === itemId, { result: "minor_nc", evidence: "Rev 00 copy found at line 2" })).includes("Answer recorded"), "auditor answered the question with evidence");
+  expect((await auditor.submit(audit, (f) => f.html.includes('name="grade"'), { grade: "minor_nc", description: "Obsolete SOP copy at line 2 (smoke)" })).includes("Finding recorded"), "auditor recorded a minor NC");
+  const reported = await auditor.submit(audit, (f) => f.fields.action === "report", { summary: "One minor NC on obsolete copies.", password: passwordOf("reviewer@qms-demo.example") });
+  expect(reported.includes("Audit report issued") && /CAPAs raised: RGI-CAPA-\d+/.test(reported), "signed report raised a CAPA for the NC");
+  expect((await head.submit(audit, (f) => f.fields.action === "close", { password: passwordOf("approver@qms-demo.example") })).includes("not closed yet"), "audit closure waits for its CAPA");
+}
+
 async function main(): Promise<void> {
   const author = new Browser("author@qms-demo.example");
   const checker = new Browser("checker@qms-demo.example");
@@ -510,6 +532,7 @@ async function main(): Promise<void> {
   await organisationAndCommunication(approver, mr);
   await supplierQuality(author, approver, checker);
   await nonconformanceAndCapa(author, checker, reviewerBrowser, approver);
+  await internalAudit(approver, reviewerBrowser);
   console.log("\nSmoke test passed.");
 }
 

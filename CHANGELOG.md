@@ -7,6 +7,9 @@
   be qualified (`qev.audit.perform`) and never an auditee, and signs an independence declaration to start.
   Checklist with evidence, findings (observation / minor NC / major NC), signed report that raises a CAPA per NC and
   tells the auditees, QA Head closure only after those CAPAs are closed; programme view per year with overdue flags.
+- Menu "☑ Internal audits": programme per year with planning form; audit page (independence declaration, checklist
+  with evidence, findings, report raising CAPAs, closure, cancel, history). Demo: RGI-IA numbering, reviewer =
+  qualified auditor, approver (QA Head) plans and closes. Smoke 151 checks locally (audits created locally only).
 
 ### Nonconformance and CAPA — QEV part 1 (branches plugin/qev-1, app/quality-events; QEV-REQ-001..009)
 - New plugin `@qms/qev`: numbered NCRs (stage, product/lot, severity) with signed evaluation (investigation

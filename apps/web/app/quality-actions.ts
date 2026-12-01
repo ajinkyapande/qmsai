@@ -1,6 +1,6 @@
 "use server";
 // PROTOTYPE server actions for nonconformance and CAPA (QEV): parse forms, call @qms/qev, redirect with a message.
-import { actOnCapa, actOnNc, addCapaAction, completeCapaAction, raiseCapa, raiseNc, recordReworkVerification, setRootCause, type CapaAction, type Disposition, type NcActionInput } from "@qms/qev";
+import { actOnAudit, actOnCapa, actOnNc, addCapaAction, addChecklistItem, addFinding, answerChecklistItem, completeCapaAction, planAudit, raiseCapa, raiseNc, recordReworkVerification, setRootCause, type AuditAction, type CapaAction, type Disposition, type Grade, type NcActionInput } from "@qms/qev";
 import { redirect } from "next/navigation";
 import { afterAction, asUser, currentUser, qms, verifierFor } from "../lib/server";
 
@@ -149,4 +149,78 @@ export async function capaStepAction(form: FormData): Promise<void> {
     );
     return r.ok ? null : r.message;
   });
+}
+
+export async function planAuditAction(form: FormData): Promise<void> {
+  const user = await currentUser();
+  let target: string;
+  try {
+    const r = await asUser(user, (c) =>
+      planAudit(c, {
+        title: text(form, "title"),
+        kind: text(form, "kind") as "planned",
+        scope: text(form, "scope"),
+        clauses: text(form, "clauses").split(",").map((x) => x.trim()).filter(Boolean),
+        plannedDate: text(form, "plannedDate"),
+        auditorUserId: text(form, "auditorUserId"),
+        auditeeDepartment: text(form, "auditeeDepartment"),
+        auditeeIds: form.getAll("auditeeIds").map(String),
+      }),
+    );
+    await afterAction();
+    target = withParam(`/quality/audit/${r.auditId}`, "ok", `Planned ${r.number}. The auditor has been notified.`);
+  } catch (e) {
+    target = withParam("/quality/audits", "error", message(e));
+  }
+  redirect(target);
+}
+
+export async function checklistItemAction(form: FormData): Promise<void> {
+  const user = await currentUser();
+  const auditId = text(form, "auditId");
+  await on(`/quality/audit/${auditId}`, "Question added.", async () => {
+    await asUser(user, (c) => addChecklistItem(c, clean({ auditId, question: text(form, "question"), reference: opt(form, "reference") })));
+    return null;
+  });
+}
+
+export async function answerItemAction(form: FormData): Promise<void> {
+  const user = await currentUser();
+  const auditId = text(form, "auditId");
+  await on(`/quality/audit/${auditId}`, "Answer recorded.", async () => {
+    await asUser(user, (c) => answerChecklistItem(c, { itemId: text(form, "itemId"), result: text(form, "result") as "conforms", evidence: text(form, "evidence") }));
+    return null;
+  });
+}
+
+export async function findingAction(form: FormData): Promise<void> {
+  const user = await currentUser();
+  const auditId = text(form, "auditId");
+  await on(`/quality/audit/${auditId}`, "Finding recorded.", async () => {
+    await asUser(user, (c) => addFinding(c, clean({ auditId, grade: text(form, "grade") as Grade, description: text(form, "description"), reference: opt(form, "reference") })));
+    return null;
+  });
+}
+
+export async function auditStepAction(form: FormData): Promise<void> {
+  const user = await currentUser();
+  const auditId = text(form, "auditId");
+  const action = text(form, "action") as AuditAction;
+  const path = `/quality/audit/${auditId}`;
+  let target: string;
+  try {
+    const r = await asUser(user, (c) =>
+      actOnAudit(c, { gates: qms().gates, verifier: verifierFor(user) }, clean({ auditId, action, signature: action === "cancel" ? undefined : signature(form), reason: opt(form, "reason"), summary: opt(form, "summary") })),
+    );
+    if (r.ok) {
+      await afterAction();
+      const done = { start: "Audit started (independence declared).", report: "Audit report issued.", close: "Audit closed.", cancel: "Audit cancelled." }[action];
+      target = withParam(path, "ok", r.capasRaised.length > 0 ? `${done} CAPAs raised: ${r.capasRaised.join(", ")}.` : done);
+    } else {
+      target = withParam(path, "error", r.message);
+    }
+  } catch (e) {
+    target = withParam(path, "error", message(e));
+  }
+  redirect(target);
 }

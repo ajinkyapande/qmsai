@@ -28,7 +28,10 @@ export default async function QualityPage({ searchParams }: { searchParams: Prom
           <h1>Nonconformance &amp; CAPA</h1>
           <p>Control of nonconforming product and corrective / preventive action (ISO 13485 8.3, 8.5.2, 8.5.3).</p>
         </div>
-        {d.mayRaiseNc ? <a className="btn" href="#raise-nc">+ Raise NCR</a> : null}
+        <span>
+          <Link className="btn ghost" href="/quality/audits">Internal audits</Link>{" "}
+          {d.mayRaiseNc ? <a className="btn" href="#raise-nc">+ Raise NCR</a> : null}
+        </span>
       </div>
       <Flash error={error} ok={ok} />
       {d.tasks.length > 0 ? (
