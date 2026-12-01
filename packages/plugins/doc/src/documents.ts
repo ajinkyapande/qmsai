@@ -1,4 +1,4 @@
-import { appendAuditEvent, nextNumber, startWorkflow } from "@qms/kernel";
+import { appendAuditEvent, nextNumber, startWorkflow, type FormSchema } from "@qms/kernel";
 import type pg from "pg";
 import { requireDocPermission, requirePermission } from "./permissions";
 import type { TemplateSection } from "./types";
@@ -44,6 +44,8 @@ export interface RevisionView {
   /** File-based documents: the attached PDF (DOC-REQ-013). */
   sourceFileId: string | null;
   sourceSha256: string | null;
+  /** Forms: the field schema of this revision, versioned with it (DOC-REQ-071). */
+  formSchema: FormSchema | null;
 }
 
 interface RevisionRow {
@@ -72,6 +74,7 @@ interface RevisionRow {
   source_file_id: string | null;
   source_sha256: string | null;
   form_numbering: boolean;
+  form_schema: FormSchema | null;
 }
 
 /** Reads a revision with its document, type, template, sections and links. `forUpdate` locks the revision row. */
@@ -81,7 +84,7 @@ export async function getRevision(client: pg.ClientBase, revisionId: string, for
             r.change_type, r.reason, r.changed_sections, r.training_required, r.template_key, r.template_version,
             tpl.sections AS template_sections,
             to_char(r.effective_date, 'YYYY-MM-DD') AS effective_date, to_char(r.revision_due_date, 'YYYY-MM-DD') AS revision_due_date,
-            r.lock_version, r.workflow_instance_id, t.review_interval_months, t.review_offset_days, r.source_file_id, r.source_sha256, t.form_numbering
+            r.lock_version, r.workflow_instance_id, t.review_interval_months, t.review_offset_days, r.source_file_id, r.source_sha256, t.form_numbering, r.form_schema
      FROM doc.revision r
      JOIN doc.document d ON d.id = r.document_id
      JOIN doc.document_type t ON t.tenant_id = d.tenant_id AND t.code = d.type_code
@@ -127,6 +130,7 @@ export async function getRevision(client: pg.ClientBase, revisionId: string, for
     links: links.rows.map((l) => ({ type: l.link_type, targetDocumentId: l.target_document_id, targetDocNumber: l.doc_number })),
     sourceFileId: r.source_file_id,
     sourceSha256: r.source_sha256,
+    formSchema: r.form_schema,
     displayNumber: r.form_numbering ? `${r.doc_number}-${String(r.revision_no).padStart(2, "0")}` : r.doc_number,
   };
 }
@@ -143,6 +147,8 @@ export async function revisionSignedContent(client: pg.ClientBase, revisionId: s
     links: r.links.map((l) => ({ type: l.type, targetDocNumber: l.targetDocNumber })),
     // File-based documents: signatures bind to the exact file (DOC-REQ-013).
     ...(r.authoringMode === "file" ? { fileSha256: r.sourceSha256 } : {}),
+    // Forms: approving a revision approves its field schema (DOC-REQ-071).
+    ...(r.formSchema === null ? {} : { formSchema: r.formSchema }),
   };
 }
 
@@ -327,7 +333,7 @@ export async function openRevision(
     [current.id, revisionId],
   );
   await client.query(
-    `UPDATE doc.revision n SET source_file_id = o.source_file_id, source_sha256 = o.source_sha256 FROM doc.revision o WHERE o.id = $1 AND n.id = $2`,
+    `UPDATE doc.revision n SET source_file_id = o.source_file_id, source_sha256 = o.source_sha256, form_schema = o.form_schema FROM doc.revision o WHERE o.id = $1 AND n.id = $2`,
     [current.id, revisionId],
   );
   await client.query(

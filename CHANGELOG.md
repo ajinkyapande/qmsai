@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Controlled form templates (branches plugin/doc-15, app/form-schema; DOC-REQ-071)
+- A form revision carries its field schema (text, textarea, number, date, yes/no, choice). It is signed with the
+  revision, frozen on approval and copied into the next revision. DOC implements the kernel port
+  ControlledTemplateProvider: only the effective revision's schema is used for new form records.
+
 ### Change control screens (branch app/change-control; MGT-REQ-002..008)
 - Menu "⇄ Changes": change register, "My change tasks" and "Raise a change". The change page shows workflow progress,
   signed impact assessments per function, QA disposition, the action checklist (complete with evidence, cancel, add),

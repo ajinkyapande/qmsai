@@ -1,9 +1,10 @@
-import { withTenant } from "@qms/kernel";
+import { createFormRecord, withTenant } from "@qms/kernel";
 import type pg from "pg";
 import { describe, expect, it } from "vitest";
 import { actOnRevision, type RevisionActionInput } from "../src/actions";
 import { createDocument, getRevision, listForms, startRevision } from "../src/documents";
 import { defineDocumentType } from "../src/types";
+import { docTemplateProvider, setFormSchema } from "../src/form-templates";
 import { adminPool, appPool, dbDate, setupTenant, signature, verifier, type DocSetup } from "./helpers";
 
 const admin = adminPool();
@@ -56,5 +57,52 @@ describe('@req("DOC-REQ-003") form numbers derive from the parent document', () 
     await expect(create({ typeCode: "FORM", title: "Bad parent", parentDocumentId: "00000000-0000-0000-0000-000000000000" })).rejects.toThrow(/unknown parent/);
     await expect(create({ typeCode: "FORM", title: "Form of a form", parentDocumentId: form.documentId })).rejects.toThrow(/cannot own forms/);
     await expect(create({ typeCode: "SOP", title: "SOP with parent", department: "QA", parentDocumentId: sop.documentId })).rejects.toThrow(/only forms/);
+  });
+});
+
+describe('@req("DOC-REQ-071") controlled form templates', () => {
+  const schemaV0 = { fields: [{ key: "vendor", label: "Vendor", type: "text" as const, required: true }] };
+  const schemaV1 = { fields: [...schemaV0.fields, { key: "rating", label: "Rating", type: "number" as const, min: 1, max: 5 }] };
+  const approve = async (s: DocSetup, revisionId: string) => {
+    await admin.query(`UPDATE doc.revision SET source_file_id = gen_random_uuid(), source_sha256 = $2 WHERE id = $1`, [revisionId, "e".repeat(64)]);
+    await act(s, s.author, { revisionId, action: "submit", signature });
+    await act(s, s.checker, { revisionId, action: "check", signature });
+    await act(s, s.approver, { revisionId, action: "approve", signature, effectiveDate: await dbDate(admin) });
+  };
+
+  it("versions the schema with the form revision and serves only the effective one to new records", async () => {
+    const s = await setup();
+    const sop = await as(s, s.author, (c) => createDocument(c, { typeCode: "SOP", title: "Vendor Evaluation", department: "SCM" }));
+    const form = await as(s, s.author, (c) => createDocument(c, { typeCode: "FORM", title: "Vendor Evaluation Report", parentDocumentId: sop.documentId }));
+    const provider = (c: pg.PoolClient) => docTemplateProvider.getEffectiveTemplate(c, form.docNumber);
+    await as(s, s.author, (c) => setFormSchema(c, { revisionId: form.revisionId, schema: schemaV0 }));
+    expect(await as(s, s.author, provider)).toBeNull(); // a draft cannot be used
+    await approve(s, form.revisionId);
+    expect(await as(s, s.author, provider)).toEqual({ formNumber: form.docNumber, version: 0, schema: schemaV0, controlled: true });
+    const sig = await admin.query(`SELECT content_hash FROM kernel.signature WHERE tenant_id = $1 AND record_id = $2`, [s.tenantId, form.revisionId]);
+    expect(sig.rowCount).toBe(3);
+    await expect(as(s, s.author, (c) => setFormSchema(c, { revisionId: form.revisionId, schema: schemaV1 }))).rejects.toThrow(/only a draft/);
+    // Records are created on the effective version through the kernel port.
+    const record = await as(s, s.author, (c) => createFormRecord(c, docTemplateProvider, { formNumber: form.docNumber, recordType: "test", recordId: "r1", data: { vendor: "Acme" } }));
+    expect(record).toMatchObject({ ok: true });
+    // A new revision starts from the previous schema; its changes apply only once it becomes effective.
+    const next = await as(s, s.author, (c) => startRevision(c, { documentId: form.documentId, changeType: "substantive", reason: "Add rating" }));
+    expect((await as(s, s.author, (c) => getRevision(c, next.revisionId))).formSchema).toEqual(schemaV0);
+    await as(s, s.author, (c) => setFormSchema(c, { revisionId: next.revisionId, schema: schemaV1 }));
+    expect((await as(s, s.author, provider))?.version).toBe(0);
+    await approve(s, next.revisionId);
+    expect(await as(s, s.author, provider)).toMatchObject({ version: 1, schema: schemaV1 });
+    const audit = await admin.query(`SELECT count(*)::int AS n FROM kernel.audit_event WHERE tenant_id = $1 AND action = 'doc.revision.form_schema_set'`, [s.tenantId]);
+    expect(audit.rows[0].n).toBe(2);
+  });
+
+  it("refuses invalid schemas, non-form documents, other authors' permissions and unknown forms", async () => {
+    const s = await setup();
+    const sop = await as(s, s.author, (c) => createDocument(c, { typeCode: "SOP", title: "S", department: "QA" }));
+    const form = await as(s, s.author, (c) => createDocument(c, { typeCode: "FORM", title: "F", parentDocumentId: sop.documentId }));
+    await expect(as(s, s.author, (c) => setFormSchema(c, { revisionId: sop.revisionId, schema: schemaV0 }))).rejects.toThrow(/only forms/);
+    await expect(as(s, s.author, (c) => setFormSchema(c, { revisionId: form.revisionId, schema: { fields: [] } }))).rejects.toThrow();
+    await expect(as(s, s.checker, (c) => setFormSchema(c, { revisionId: form.revisionId, schema: schemaV0 }))).rejects.toThrow(/permission denied/);
+    expect(await as(s, s.author, (c) => docTemplateProvider.getEffectiveTemplate(c, "NOPE-F01"))).toBeNull();
   });
 });

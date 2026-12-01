@@ -326,3 +326,15 @@ first. · DOC-REQ-098
 ### `documentStats`
 `documentStats(client, { dueWithinDays }): Promise<DocumentStats>` — counts by status, reviews due soon and overdue.
 · DOC-REQ-044
+
+## Controlled form templates (DOC-REQ-071)
+
+### `setFormSchema`
+`setFormSchema(client, { revisionId, schema: FormSchemaInput })` — needs `doc.revision.author` for the document. Form
+revisions only, draft only. The schema is validated by the kernel's `parseFormSchema`, included in the revision's
+signed content (so approval freezes it) and copied into the next revision. Audited with before/after.
+
+### `docTemplateProvider`
+DOC's implementation of the kernel port `ControlledTemplateProvider`: `getEffectiveTemplate(client, formNumber)`
+returns `{ formNumber, version: revisionNo, schema, controlled: true }` for the effective revision of that form when it
+has a schema, otherwise `null`. Pass it to the kernel's `createFormRecord`.
