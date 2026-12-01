@@ -1,0 +1,105 @@
+# `@qms/mgt` API reference (Management System — part 1: change control)
+
+Exported from `packages/plugins/mgt/src/index.ts`. Functions run in a tenant transaction
+([`withTenant`](kernel.md#withtenant)) as the signed-in user, except the subscriber. Requirement IDs refer to
+[docs/requirements/MGT.md](../requirements/MGT.md). A test fails if an export is missing from this page.
+
+MGT never imports DOC: it learns about effective revisions from DOC's `doc.revision.effective` event.
+
+Notifications (in-app, through the kernel): `mgt.assessment_requested` to the assessors of each required function on
+submit; `mgt.ready_for_disposition` / `mgt.ready_for_closure` to QA Heads; `mgt.action_assigned` to action owners;
+`mgt.change_<status>` to the initiator on approve, reject, close and cancel.
+
+## Setup
+
+### `mgtManifest`
+The validated plugin manifest: id `mgt`, permissions `mgt.admin`, `mgt.change.raise`, `mgt.change.assess`,
+`mgt.change.approve`; workflow `mgt.change`; publishes `mgt.change.approved`, `mgt.change.closed`; subscribes to
+`doc.revision.effective`; provides and consumes the gates `mgt.change.disposition` and `mgt.change.closure`.
+
+### `MGT_CHANGE_WORKFLOW`
+The default workflow definition: draft → assessment → implementation → closed, or rejected / cancelled. Submit,
+approve, reject and close are e-signed; reject and cancel need a reason; approve and close run MGT's gates. A tenant
+that wants the approver to differ from the initiator publishes its own version with a segregation-of-duties rule.
+· MGT-REQ-003
+
+### `installMgt`
+`installMgt(client, { numberingScheme }): Promise<void>` — needs `mgt.admin`. Publishes the workflow, enables the
+plugin and sets the numbering scheme for change numbers (must exist). Audited. · MGT-REQ-001
+
+### `defineFunction`
+`defineFunction(client, { key, name, roleKey })` — needs `mgt.admin`. An assessing function (e.g. QA, Production)
+and the role whose holders assess for it. Upsert, audited. · MGT-REQ-001
+
+### `defineChangeType`
+`defineChangeType(client, { code, name, functions[], actionTemplate: { kind: "document" | "training" | "validation" | "other", title }[] })`
+— needs `mgt.admin`. Every function must exist; at least one. Upsert, audited. · MGT-REQ-001
+
+## Changes
+
+### `raiseChange`
+`raiseChange(client, ChangeFields): Promise<{ changeId, number }>` — needs `mgt.change.raise`. Fields: `typeCode`,
+`title`, `description`, `reason`, `impacted[]`, `riskAssessment`, `targetDate` (YYYY-MM-DD), `resources`. Numbers the
+change, copies the type's assessing functions onto it and starts its workflow. Audited. · MGT-REQ-002
+
+### `editChange`
+`editChange(client, { changeId, ...fields without typeCode })` — the initiator only, only while draft. Audited
+with before/after. · MGT-REQ-002
+
+### `getChange`
+`getChange(client, changeId): Promise<ChangeView>` — the change with its assessments (function, assessor, impacts,
+authority notification) and actions (kind, owner, due date, linked document, status, evidence). Throws for an
+unknown id (also for another tenant's). · MGT-REQ-008
+
+### `actOnChange`
+`actOnChange(client, { gates, verifier }, { changeId, action: "submit" | "approve" | "reject" | "close" | "cancel", signature?, reason?, closureEvidence? }): Promise<ChangeActionResult>`
+— runs a workflow transition and its side effects: submit notifies assessors; approve (gate: every assessment in)
+generates the action checklist from the type's template (owner = initiator, due = target date) and publishes
+`mgt.change.approved`; close (gate: no open action) needs `closureEvidence`, stores it and publishes
+`mgt.change.closed`. Refusals come back as `{ ok: false, code, message }` (workflow refusal codes or
+`evidence_required`). After close, reject or cancel the record is locked at database level. · MGT-REQ-003, 005, 007
+
+### `assessChange`
+`assessChange(client, verifier, { changeId, functionKey, qmsImpact, deviceImpact, authorityNotification, comments?, credentials }): Promise<AssessResult>`
+— needs `mgt.change.assess` and the function's role. One signed assessment per function, append-only. Returns
+`{ ok: true, complete }` (complete = all functions in, QA Heads notified) or a refusal code `not_in_assessment`,
+`not_required`, `already_assessed`, `not_your_function`, `signature_rejected`. · MGT-REQ-004
+
+### `changeAuditTrail`
+`changeAuditTrail(client, changeId): Promise<ChangeAuditEntry[]>` — the change's audit events and those of its
+workflow instance (transitions, signatures), oldest first, with actor name and reason. · MGT-REQ-008
+
+### `listChanges`
+`listChanges(client): Promise<ChangeListItem[]>` — the register, newest first, with type name, status, target date
+and open-action count. · MGT-REQ-008
+
+### `listMyChangeTasks`
+`listMyChangeTasks(client, userId): Promise<ChangeTask[]>` — `assess` (functions the user holds, not yet assessed),
+`act` (their open actions), `approve` / `close` (for QA Heads, when the gate would pass). · MGT-REQ-008
+
+### Types
+`ChangeAction`, `ChangeActionResult`, `ChangeAuditEntry`, `ChangeFields`, `ChangeListItem`, `ChangeTask`, `ChangeView`, `AssessResult` —
+see the source.
+
+## Actions
+
+### `addAction`
+`addAction(client, { changeId, kind, title, ownerUserId, dueDate, docNumber? }): Promise<string>` — the initiator or a
+QA Head, while the change is in implementation; the owner must be active. Schedules a due item (reminders 7 and 0
+days before) and notifies the owner. Audited. · MGT-REQ-005
+
+### `completeAction`
+`completeAction(client, { actionId, evidence })` — the owner or a QA Head; evidence required. Closes the due item;
+when no action is open, QA Heads are notified. Audited. · MGT-REQ-005
+
+### `cancelAction`
+`cancelAction(client, { actionId, reason })` — needs `mgt.change.approve`; reason required. Audited. · MGT-REQ-005
+
+### `mgtSubscriber`
+Event subscriber for `doc.revision.effective`: completes the open actions that name that document number on changes
+approved before the event, with evidence "`<doc> Rev NN effective <date>`". · MGT-REQ-006
+
+### `registerMgtGates`
+`registerMgtGates(gates: GateRegistry)` — registers the mandatory checks `mgt.assessments_complete` (gate
+`mgt.change.disposition`) and `mgt.actions_finished` (gate `mgt.change.closure`). Every app that runs MGT
+transitions must call it. · MGT-REQ-004, 007

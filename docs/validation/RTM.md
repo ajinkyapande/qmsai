@@ -3,7 +3,7 @@
 **Generated** by `pnpm rtm` from `docs/requirements/*.md` and the `@req(…)` tags in package tests. Do not edit by hand.
 A requirement is *tested* when at least one test carries its tag; the tests pass when `pnpm verify` is green.
 
-Requirements: 158 · tested: 154 · not yet built: 4 (of which must-have: DOC-REQ-023, DOC-REQ-071)
+Requirements: 166 · tested: 162 · not yet built: 4 (of which must-have: DOC-REQ-023, DOC-REQ-071)
 
 | Requirement | ISO / source | Priority | Test file(s) | Status |
 |---|---|---|---|---|
@@ -75,7 +75,7 @@ Requirements: 158 · tested: 154 · not yet built: 4 (of which must-have: DOC-RE
 | KER-REQ-001 The repository is a pnpm + Turborepo monorepo with packages/kernel and packages/plugins/*. | 4.1.6; CLAUDE.md (reproducible builds) |  | packages/kernel/test/build-rules.test.ts | Tested |
 | KER-REQ-002 CI fails unless line, branch, function and statement coverage are each 100% for every package. | CLAUDE.md (coverage rule) |  | packages/kernel/test/build-rules.test.ts | Tested |
 | KER-REQ-003 A lint rule fails the build when the kernel imports from a plugin, or a plugin imports from another plugin | CLAUDE.md architecture rule 1 |  | packages/kernel/test/boundaries.test.ts | Tested |
-| KER-REQ-004 Every exported function and constant of every package is documented in docs/api/<package>.md; | User request 2026-11-30; 4.1.6 (validation evidence) |  | packages/adapters/auth/test/api-docs.test.ts<br>packages/adapters/email/test/api-docs.test.ts<br>packages/adapters/storage/test/api-docs.test.ts<br>packages/kernel/test/api-docs.test.ts<br>packages/plugins/doc/test/api-docs.test.ts<br>packages/plugins/peo/test/api-docs.test.ts | Tested |
+| KER-REQ-004 Every exported function and constant of every package is documented in docs/api/<package>.md; | User request 2026-11-30; 4.1.6 (validation evidence) |  | packages/adapters/auth/test/api-docs.test.ts<br>packages/adapters/email/test/api-docs.test.ts<br>packages/adapters/storage/test/api-docs.test.ts<br>packages/kernel/test/api-docs.test.ts<br>packages/plugins/doc/test/api-docs.test.ts<br>packages/plugins/mgt/test/api-docs.test.ts<br>packages/plugins/peo/test/api-docs.test.ts | Tested |
 | KER-REQ-010 Every tenant-owned table has tenant_id uuid NOT NULL, Row-Level Security enabled **and forced**, and a tenant- | 4.2.5 (security, integrity); CLAUDE.md |  | packages/kernel/test/rls.test.ts | Tested |
 | KER-REQ-011 The runtime database role cannot bypass RLS, does not own the tables, and has no DDL rights | CLAUDE.md |  | packages/kernel/test/rls.test.ts | Tested |
 | KER-REQ-012 The tenant is set only per transaction (SET LOCAL semantics) by the kernel withTenant helper. | CLAUDE.md |  | packages/kernel/test/with-tenant.test.ts | Tested |
@@ -149,6 +149,14 @@ Requirements: 158 · tested: 154 · not yet built: 4 (of which must-have: DOC-RE
 | KER-REQ-200 Every plugin declares a manifest that is validated: id (short lower-case), semantic version, kernel API range, | CLAUDE.md rule 3 |  | packages/kernel/test/manifest.test.ts | Tested |
 | KER-REQ-201 A plugin may only declare permissions, record types, workflows and published events in its own namespace (<id> | PLUGIN_CONTRACT §1, §4 |  | packages/kernel/test/manifest.test.ts | Tested |
 | KER-REQ-202 The set of installed plugins is checked as a whole: plugin ids are unique, every hard dependency is present, a | PLUGIN_CONTRACT §3 |  | packages/kernel/test/manifest.test.ts | Tested |
+| MGT-REQ-001 An MGT admin defines assessing functions (e.g. | 4.1.4; brief M-05; QM p46 | M | packages/plugins/mgt/test/change.test.ts | Tested |
+| MGT-REQ-002 A change initiator raises a change request: type, title, description, reason, impacted processes / ISO clauses | 4.1.4, 5.4.2; brief M-05 | M | packages/plugins/mgt/test/change.test.ts | Tested |
+| MGT-REQ-003 The change runs on a versioned workflow definition: Draft → Impact assessment → Implementation → Closed, or Re | 4.2.4, 4.2.5; CLAUDE.md rule 5 | M | packages/plugins/mgt/test/change.test.ts | Tested |
+| MGT-REQ-004 Each required function records a signed impact assessment: impact on the QMS, impact on the device and its reg | 4.1.4; brief M-05 | M | packages/plugins/mgt/test/change.test.ts | Tested |
+| MGT-REQ-005 When the change is approved, its action checklist is generated from the type's template; | 4.1.4; brief M-05 | M | packages/plugins/mgt/test/change.test.ts | Tested |
+| MGT-REQ-006 An action that names a controlled document is completed automatically when a new revision of that document bec | brief M-05 (link M-01) | M | packages/plugins/mgt/test/change.test.ts | Tested |
+| MGT-REQ-007 The QA Head closes the change with closure evidence and an e-signature only when every action is done or cance | 4.1.4, 4.2.5; brief M-05 | M | packages/plugins/mgt/test/change.test.ts | Tested |
+| MGT-REQ-008 Change register and "my change tasks" lists; | 4.2.5; CLAUDE.md | M | packages/plugins/mgt/test/change.test.ts<br>packages/plugins/mgt/test/manifest.test.ts | Tested |
 | PEO-REQ-001 A PEO admin configures training per tenant: when training is assigned (on **approval** or on **effectivity** o | 6.2; QM p47; Q-001, Q-040 | M | packages/plugins/peo/test/setup.test.ts | Tested |
 | PEO-REQ-002 Training matrix: for a document type and a department (or every department) the tenant lists the roles whose h | 6.2(a); QM p56; Q-060 | M | packages/plugins/peo/test/setup.test.ts | Tested |
 | PEO-REQ-010 When a revision that requires training reaches the configured point (approved or effective), every active user | 6.2(b), 6.2(e) | M | packages/plugins/peo/test/assign.test.ts | Tested |
