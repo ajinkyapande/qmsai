@@ -346,6 +346,26 @@ async function advisoryNotice(qa: Browser, head: Browser): Promise<void> {
   expect((await head.submit(page, (f) => f.fields.action === "close", { effectiveness: "All stock traced and returned", password: pw })).includes("Notice closed"), "QA Head closed the recall (signed)");
 }
 
+/** Management review (MGT-REQ-030..035); reviews are created locally only. */
+async function managementReview(mr: Browser, chair: Browser): Promise<void> {
+  expect((await mr.get("/reviews")).includes("Plan a review"), "Management Representative opens management review");
+  if (!LOCAL) return;
+  const chairId = /<option value="([0-9a-f-]{36})">Aarti Approver</.exec(await mr.get("/reviews"))?.[1] as string;
+  const planned = await mr.submit("/reviews", (f) => f.html.includes('name="periodFrom"'), { title: "Annual MRM (smoke)", plannedDate: "2026-12-20", periodFrom: "2026-01-01", periodTo: "2026-12-31", chairUserId: chairId });
+  const page = planned.split("?")[0] as string;
+  expect(/^\/reviews\/[0-9a-f-]{36}$/.test(page) && /RGI-MRM-\d+/.test(planned), "Management Representative planned a review");
+  expect((await mr.submit(page, (f) => f.html.includes("Compile from all modules"), {})).includes("compiled"), "review pack compiled from all modules");
+  const compiled = (await mr.get(page)).replace(/<!-- -->/g, "");
+  expect(compiled.includes("Complaints:") && compiled.includes("Internal audits:") && compiled.includes("CAPA:"), "pack shows complaint, audit and CAPA inputs");
+  expect((await chair.submit(page, (f) => f.fields.action === "hold", { minutes: "x", password: passwordOf("approver@qms-demo.example") })).includes("inputs without data or a note"), "minutes refused while inputs lack data or a note");
+  const missing = /Without data or a note: ([a-l, ]+)</.exec(compiled)?.[1]?.split(", ") ?? [];
+  for (const clause of missing) await mr.submit(page, (f) => f.fields.clause === clause && f.html.includes('name="notes"'), { notes: "Reviewed — nothing to report" });
+  console.log(`  ok  notes added to ${missing.length} input(s) without data`);
+  expect((await mr.submit(page, (f) => f.html.includes('name="decision"'), { clause: "d", decision: "Add a second QC inspector" })).includes("Decision recorded"), "decision recorded (output d)");
+  expect((await chair.submit(page, (f) => f.fields.action === "hold", { minutes: "All inputs reviewed; one resource decision.", password: passwordOf("approver@qms-demo.example") })).includes("Minutes approved"), "chair approved the minutes (signed)");
+  expect((await mr.submit(page, (f) => f.fields.action === "close", {})).includes("Review closed"), "review closed");
+}
+
 async function main(): Promise<void> {
   const author = new Browser("author@qms-demo.example");
   const checker = new Browser("checker@qms-demo.example");
@@ -576,6 +596,7 @@ async function main(): Promise<void> {
   await internalAudit(approver, reviewerBrowser);
   await complaintsAndReporting(author, checker, approver);
   await advisoryNotice(checker, approver);
+  await managementReview(mr, approver);
   console.log("\nSmoke test passed.");
 }
 

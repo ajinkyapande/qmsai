@@ -7,7 +7,7 @@ import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { createAuth, createAuthPool } from "@qms/auth";
 import { configureLayout, configurePeriodicReview, configureReadAcknowledgement, registerExternalDocument, defineDocTemplate, defineDocumentType, docManifest, installDoc, type TemplateSection } from "@qms/doc";
-import { defineChangeType, defineFunction, installMgt, mgtManifest } from "@qms/mgt";
+import { configureReviews, defineChangeType, defineFunction, installMgt, mgtManifest } from "@qms/mgt";
 import { defineCriterion, defineScope, defineSupplierClass, installSup, supManifest } from "@qms/sup";
 import { configureAudits, defineSeverity, installQev, qevManifest } from "@qms/qev";
 import { configureNotices, cusManifest, defineReportType, defineScreeningQuestion, installCus } from "@qms/cus";
@@ -135,6 +135,9 @@ export const CHANGE_ROLES = [
   { key: "org_admin", name: "HR/Admin (organisation)", permissions: ["mgt.org.manage", "mgt.comm.log"], user: "admin@qms-demo.example" },
   { key: "org_approver", name: "QA Head (organisation approval)", permissions: ["mgt.org.approve"], user: "approver@qms-demo.example" },
   { key: "comm_logger", name: "Communication log", permissions: ["mgt.comm.log"], user: "controller@qms-demo.example" },
+  // Management review (MGT part 4), DEMO: controller = Management Representative prepares, approver = top management chairs.
+  { key: "review_preparer", name: "Management review preparer (MR)", permissions: ["mgt.review.prepare"], user: "controller@qms-demo.example" },
+  { key: "review_chair", name: "Management review chair (top management)", permissions: ["mgt.review.approve"], user: "approver@qms-demo.example" },
 ] as const;
 
 /** Defines the demo change-control roles and gives them to the demo users (runs without a signed-in user). */
@@ -297,6 +300,12 @@ export async function setupNotices(c: pg.ClientBase): Promise<void> {
   await configureNotices(c, { noticeScheme: "an" });
 }
 
+/** Enables management reviews with RGI-MRM numbering; no interval (Q-025: which meeting and how often is open). */
+export async function setupManagementReview(c: pg.ClientBase): Promise<void> {
+  await defineNumberingScheme(c, { key: "mrm", pattern: "RGI-MRM-{SEQ}", padding: 3 });
+  await configureReviews(c, { reviewScheme: "mrm", intervalMonths: null });
+}
+
 export async function setupFormsAndExternal(c: pg.ClientBase, ownerUserId: string): Promise<void> {
   await defineDocumentType(c, { code: "FORM", name: "Form template", numberingScheme: "form", formNumbering: true, usesDepartment: false, authoringMode: "file", reviewIntervalMonths: 24 });
   for (const [identifier, title, edition] of [
@@ -409,6 +418,7 @@ async function main(): Promise<void> {
     await setupLayout(c);
     await setupFormsAndExternal(c, controllerId);
     await setupChangeControl(c);
+    await setupManagementReview(c);
     await setupSuppliers(c);
     await setupQualityEvents(c);
     await setupComplaints(c);

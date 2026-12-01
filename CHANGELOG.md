@@ -8,6 +8,11 @@
   decisions tagged 5.6.3 a–d with actions (owner, due date, reminder, evidence); the chair signs the minutes only with
   a complete pack and a decision; pack and minutes then frozen; closure when all actions are done; optional interval
   for the next review (Q-025).
+- Menu "◈ Management review": register and planning form; review page with the pack a–l ("Compile from all
+  modules": complaints, regulatory reports, audits, supplier performance, NCRs, corrective / preventive CAPAs,
+  objectives, changes, previous actions), notes, decisions a–d with actions, signed minutes, closure. Input providers
+  live in the app (lib/review-inputs.ts). Demo: controller = Management Representative, approver = chair; RGI-MRM
+  numbering; no interval (Q-025). Smoke 180 checks locally.
 
 ### Advisory notices and recall — CUS part 2 (branches plugin/cus-2, app/notices; CUS-REQ-010..014)
 - Numbered advisory notice / recall / field safety notice / mock recall, usable at any time without other modules;
