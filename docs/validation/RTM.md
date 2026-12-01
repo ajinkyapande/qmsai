@@ -166,3 +166,5 @@ cannot check, Checked, Approved for issue -> effective, signatures and generated
 | DOC-REQ-095 Reassign document owner; open review follows; signatures untouched | 4.2.4 | packages/plugins/doc/test/access.test.ts | Pass |
 | DOC-REQ-051 Distribution list notified on new effective revision | 4.2.4(d) | packages/plugins/doc/test/distribution.test.ts | Pass |
 | DOC-REQ-052 Read-and-understood confirmations per tenant setting | 4.2.4(d), 6.2(d) | packages/plugins/doc/test/distribution.test.ts | Pass |
+| DOC-REQ-025 Compare two revisions section by section | 4.2.4 | packages/plugins/doc/test/search-compare.test.ts | Pass |
+| DOC-REQ-091 Full-text search over effective documents | 4.2.4(d) | packages/plugins/doc/test/search-compare.test.ts | Pass |

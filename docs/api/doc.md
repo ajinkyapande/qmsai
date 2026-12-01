@@ -132,6 +132,23 @@ again. Scopes are enforced when creating and editing documents, on workflow acti
 user (e.g. when the owner leaves); the open periodic review follows the document; signatures and history are not
 touched. Audited with before/after and reason. · DOC-REQ-095
 
+## Search and comparison
+
+### `searchDocuments`
+`searchDocuments(client, query, { limit = 25 }?): Promise<SearchHit[]>` — full-text search (PostgreSQL, web-search
+syntax: words AND-ed, "quoted phrases", -excluded) over the **effective** revisions: document number, title and all
+section text. Returns revision, number, title, revision no. and a snippet with matches in [brackets], best first.
+Drafts and other tenants are never found. · DOC-REQ-091
+
+### `compareRevisions`
+`compareRevisions(client, fromRevisionId, toRevisionId)` — two revisions of the same document, both open to the user,
+section by section in the newer template's order: `change` (`unchanged`, `changed`, `added`), text before
+and after, and a line diff. · DOC-REQ-025
+
+### `diffLines`
+`diffLines(before, after)` — line diff (longest common subsequence) as `{ op: "same" | "add" | "del", text }[]`;
+removed lines come before the lines that replace them. · DOC-REQ-025
+
 ## Distribution and read acknowledgement
 
 ### `setDistribution`
