@@ -171,3 +171,5 @@ cannot check, Checked, Approved for issue -> effective, signatures and generated
 | DOC-REQ-013 File-based documents: uploaded PDF with SHA-256, signed, approved copy | 4.2.4(e)(g) | packages/plugins/doc/test/files.test.ts | Pass |
 | DOC-REQ-070 External documents register with periodic edition checks | 4.2.4(f) | packages/plugins/doc/test/external.test.ts | Pass |
 | DOC-REQ-003 Form numbers from the parent document with system revision suffix | 4.2.4(c) | packages/plugins/doc/test/forms.test.ts | Pass |
+| DOC-REQ-080 Signed, versioned retention classes per document type | 4.2.4, 4.2.5 | packages/plugins/doc/test/retention.test.ts | Pass |
+| DOC-REQ-081 Keep-until dates; no deletion; signed disposition after the period | 4.2.4, 4.2.5 | packages/plugins/doc/test/retention.test.ts | Pass |

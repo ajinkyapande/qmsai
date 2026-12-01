@@ -145,6 +145,30 @@ copy and is handed out stamped like rendered SOPs; a new revision starts from th
 ### `MAX_DOCUMENT_FILE_BYTES`
 `20 * 1024 * 1024` — the largest file accepted. · DOC-REQ-013
 
+## Retention
+
+### `setRetentionClass`
+`setRetentionClass(client, verifier, { typeCode, anchor: "effective" | "superseded", periodYears, reason, credentials })`
+— needs `doc.admin` and an e-signature ("Retention rule approved", with the reason). Keep each revision of the type
+`periodYears` after its effective date or after it stopped being current. Versions are kept (never edited); every
+revision that is no longer current is recomputed. Audited. · DOC-REQ-080
+
+### `retentionClasses`
+`retentionClasses(client)` — the current rule (latest version) of each document type, with who set it and why. · DOC-REQ-080
+
+### `listRetention`
+`listRetention(client)` — needs `doc.admin`. Revisions no longer current and not disposed, with `endedOn`,
+`retainUntil` (null = no rule yet, kept indefinitely) and `dueForDisposition`; earliest date first. · DOC-REQ-081
+
+### `disposeRevision`
+`disposeRevision(client, verifier, { revisionId, reason, credentials })` — needs `doc.admin`. Only after the
+keep-until date, with an e-signature ("Disposed") and a permanent disposition record. The revision is **never
+deleted** (a database trigger refuses any DELETE): it is marked disposed and can no longer be opened; history and audit
+trail remain. Refuses current revisions, revisions without a rule, and revisions still within their period. · DOC-REQ-081
+
+When a revision is superseded, made obsolete or withdrawn, the date it stopped being current is recorded and its
+keep-until date is computed from the type's rule.
+
 ## Forms
 
 ### `listForms`
