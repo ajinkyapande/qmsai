@@ -3,7 +3,7 @@
 **Generated** by `pnpm rtm` from `docs/requirements/*.md` and the `@req(…)` tags in package tests. Do not edit by hand.
 A requirement is *tested* when at least one test carries its tag; the tests pass when `pnpm verify` is green.
 
-Requirements: 219 · tested: 216 · not yet built: 3 (of which must-have: DOC-REQ-023)
+Requirements: 227 · tested: 224 · not yet built: 3 (of which must-have: DOC-REQ-023)
 
 | Requirement | ISO / source | Priority | Test file(s) | Status |
 |---|---|---|---|---|
@@ -84,10 +84,18 @@ Requirements: 219 · tested: 216 · not yet built: 3 (of which must-have: DOC-RE
 | EMAIL-REQ-001 Mails are sent through the Resend HTTP API with the tenant/deployment's API key and sender address. | ARCHITECTURE §10; KER-REQ-176 |  | packages/adapters/email/test/email.test.ts | Tested |
 | EMAIL-REQ-002 A notification mail contains only the notification title and an absolute link into the application (no record  | KER-REQ-176; ARCHITECTURE §11 |  | packages/adapters/email/test/email.test.ts | Tested |
 | EMAIL-REQ-003 Without a configured provider (local development) mails are printed instead of sent | CLAUDE.md (local demo) |  | packages/adapters/email/test/email.test.ts | Tested |
+| EQP-REQ-001 An EQP admin sets the equipment numbering and the reminder days before calibration and maintenance due dates. | 6.3, 7.6; brief M-09 | M | packages/plugins/eqp/test/eqp.test.ts | Tested |
+| EQP-REQ-002 Equipment is registered with number, name, kind (process, measuring instrument, utility, facility), location,  | 6.3, 7.6 a–c; brief M-09, M-19 | M | packages/plugins/eqp/test/eqp.test.ts | Tested |
+| EQP-REQ-003 Each piece of equipment can have a calibration interval and a maintenance interval in months; | 6.3, 7.6 a; brief M-09 | M | packages/plugins/eqp/test/eqp.test.ts | Tested |
+| EQP-REQ-004 A calibration record (date, provider, certificate reference, as-found within tolerance yes/no, as-left result, | 7.6 d; brief M-09, M-19 | M | packages/plugins/eqp/test/eqp.test.ts | Tested |
+| EQP-REQ-005 QA (eqp.impact.assess) signs the impact assessment of an out-of-tolerance or overdue instrument: period affect | 7.6 (validity of previous results); brief M-19 | M | packages/plugins/eqp/test/eqp.test.ts | Tested |
+| EQP-REQ-006 Maintenance records (preventive maintenance with checklist, or breakdown with root cause and impact on product | 6.3; brief M-09 | M | packages/plugins/eqp/test/eqp.test.ts | Tested |
+| EQP-REQ-007 Equipment status changes run on a versioned workflow: out of service (reason), return to service (signed; | 6.3, 7.6; D2 EquipmentStatusProvider | M | packages/plugins/eqp/test/eqp.test.ts | Tested |
+| EQP-REQ-008 History per equipment (calibrations, maintenance, assessments, status changes); | 6.3, 7.6, 4.2.5; brief M-09 | M | packages/plugins/eqp/test/eqp.test.ts | Tested |
 | KER-REQ-001 The repository is a pnpm + Turborepo monorepo with packages/kernel and packages/plugins/*. | 4.1.6; CLAUDE.md (reproducible builds) |  | packages/kernel/test/build-rules.test.ts | Tested |
 | KER-REQ-002 CI fails unless line, branch, function and statement coverage are each 100% for every package. | CLAUDE.md (coverage rule) |  | packages/kernel/test/build-rules.test.ts | Tested |
 | KER-REQ-003 A lint rule fails the build when the kernel imports from a plugin, or a plugin imports from another plugin | CLAUDE.md architecture rule 1 |  | packages/kernel/test/boundaries.test.ts | Tested |
-| KER-REQ-004 Every exported function and constant of every package is documented in docs/api/<package>.md; | User request 2026-11-30; 4.1.6 (validation evidence) |  | packages/adapters/auth/test/api-docs.test.ts<br>packages/adapters/email/test/api-docs.test.ts<br>packages/adapters/storage/test/api-docs.test.ts<br>packages/kernel/test/api-docs.test.ts<br>packages/plugins/cus/test/api-docs.test.ts<br>packages/plugins/doc/test/api-docs.test.ts<br>packages/plugins/mgt/test/api-docs.test.ts<br>packages/plugins/peo/test/api-docs.test.ts<br>packages/plugins/qev/test/api-docs.test.ts<br>packages/plugins/sup/test/api-docs.test.ts | Tested |
+| KER-REQ-004 Every exported function and constant of every package is documented in docs/api/<package>.md; | User request 2026-11-30; 4.1.6 (validation evidence) |  | packages/adapters/auth/test/api-docs.test.ts<br>packages/adapters/email/test/api-docs.test.ts<br>packages/adapters/storage/test/api-docs.test.ts<br>packages/kernel/test/api-docs.test.ts<br>packages/plugins/cus/test/api-docs.test.ts<br>packages/plugins/doc/test/api-docs.test.ts<br>packages/plugins/eqp/test/api-docs.test.ts<br>packages/plugins/mgt/test/api-docs.test.ts<br>packages/plugins/peo/test/api-docs.test.ts<br>packages/plugins/qev/test/api-docs.test.ts<br>packages/plugins/sup/test/api-docs.test.ts | Tested |
 | KER-REQ-010 Every tenant-owned table has tenant_id uuid NOT NULL, Row-Level Security enabled **and forced**, and a tenant- | 4.2.5 (security, integrity); CLAUDE.md |  | packages/kernel/test/rls.test.ts | Tested |
 | KER-REQ-011 The runtime database role cannot bypass RLS, does not own the tables, and has no DDL rights | CLAUDE.md |  | packages/kernel/test/rls.test.ts | Tested |
 | KER-REQ-012 The tenant is set only per transaction (SET LOCAL semantics) by the kernel withTenant helper. | CLAUDE.md |  | packages/kernel/test/with-tenant.test.ts | Tested |

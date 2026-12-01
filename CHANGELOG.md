@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Equipment and calibration — EQP part 1 (branches plugin/eqp-1, app/equipment; EQP-REQ-001..008)
+- New plugin `@qms/eqp`: equipment register (process, measuring instrument, utility, facility; range / accuracy /
+  traceability for instruments); calibration and maintenance intervals with due dates and reminders; signed calibration
+  records where an as-found out-of-tolerance result takes the equipment out of service and opens an impact assessment;
+  QA's signed assessment of the validity of previous results (7.6); preventive maintenance and breakdown log;
+  equipment status workflow (out of service, signed and gated return to service, retire); `equipmentStatus` for other
+  modules; colour-flagged register and history.
 ### User guide for Phase 2 (branch docs/guide-phase2)
 - The PDF user guide (49 pages) now covers the profile and every Phase 2 module (change control, policy and
   objectives, organisation and communication, suppliers, NCR, CAPA, internal audits, complaints and regulatory
