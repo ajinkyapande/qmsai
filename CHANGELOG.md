@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Lot status service — kernel (branch kernel/lot-status; KER-REQ-210..213)
+- One lot status model for all modules: lots start in quarantine; holds from any source with reference and reason;
+  release refused while on hold; append-only status history with the acting user and signature; `lotUsable` for
+  release, issue and dispatch interlocks; events `kernel.lot.hold_placed`, `kernel.lot.status_changed`.
+
 ### Validation — VAL part 1 (branches plugin/val-1, app/validation; VAL-REQ-001..008)
 - New plugin `@qms/val`: register of validated items (special processes, sterile barrier systems, sterilization
   processes, software with version, supplier, intended use and risk class); signed IQ / OQ / PQ (processes) or risk

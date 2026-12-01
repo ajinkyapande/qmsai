@@ -175,3 +175,17 @@ Sources: brief §5 (notifications, escalation), ARCHITECTURE §3 (due-scan), §5
 | KER-REQ-200 | Every plugin declares a manifest that is validated: id (short lower-case), semantic version, kernel API range, dependencies, ISO clauses, permissions, record types, workflows, events published/subscribed, gates provided/consumed, migrations folder | CLAUDE.md rule 3 |
 | KER-REQ-201 | A plugin may only declare permissions, record types, workflows and published events in its own namespace (`<id>.…`) | PLUGIN_CONTRACT §1, §4 |
 | KER-REQ-202 | The set of installed plugins is checked as a whole: plugin ids are unique, every hard dependency is present, and every migration file of a plugin starts with the plugin id (so migration names never collide) | PLUGIN_CONTRACT §3 |
+
+## 15. Lot status (KER-REQ-210…213)
+
+**Status:** Draft, 2026-12-01. Source: D2 change 4 (lot / product quality status lives in kernel master data, changed
+only through a kernel status service; plugins own the decisions), D1 §3.6 and rows 7.5.8, 8.2.6 (one status model as
+the basis for release and dispatch interlocks; identity of the releaser recorded). Callers (plugins) check permissions
+and signatures; the kernel keeps the state, the holds and the history.
+
+| ID | Requirement | Source |
+|---|---|---|
+| KER-REQ-210 | A lot (material or product) is registered with a lot number unique per tenant, item, optional quantity and unit, and the module that created it; it starts in quarantine | D2 change 4; 7.5.8 |
+| KER-REQ-211 | Any module can place a hold on a lot with its source, reference and reason, and lift it with a reason; holds are kept with who placed and lifted them | D2 change 4; D1 §3.6 |
+| KER-REQ-212 | A lot's status changes to released or rejected (or back to quarantine) only with a reason and the acting user; release is refused while a hold is active; every change is kept in an append-only history and the audit trail, with the signature id when the caller signed | 7.5.8, 8.2.6; D1 8.2.6 |
+| KER-REQ-213 | `lotUsable` answers whether a lot is released and has no active hold, for release, issue and dispatch interlocks | D2 change 4 |

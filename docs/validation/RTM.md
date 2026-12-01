@@ -3,7 +3,7 @@
 **Generated** by `pnpm rtm` from `docs/requirements/*.md` and the `@req(…)` tags in package tests. Do not edit by hand.
 A requirement is *tested* when at least one test carries its tag; the tests pass when `pnpm verify` is green.
 
-Requirements: 241 · tested: 238 · not yet built: 3 (of which must-have: DOC-REQ-023)
+Requirements: 245 · tested: 242 · not yet built: 3 (of which must-have: DOC-REQ-023)
 
 | Requirement | ISO / source | Priority | Test file(s) | Status |
 |---|---|---|---|---|
@@ -176,6 +176,10 @@ Requirements: 241 · tested: 238 · not yet built: 3 (of which must-have: DOC-RE
 | KER-REQ-200 Every plugin declares a manifest that is validated: id (short lower-case), semantic version, kernel API range, | CLAUDE.md rule 3 |  | packages/kernel/test/manifest.test.ts | Tested |
 | KER-REQ-201 A plugin may only declare permissions, record types, workflows and published events in its own namespace (<id> | PLUGIN_CONTRACT §1, §4 |  | packages/kernel/test/manifest.test.ts | Tested |
 | KER-REQ-202 The set of installed plugins is checked as a whole: plugin ids are unique, every hard dependency is present, a | PLUGIN_CONTRACT §3 |  | packages/kernel/test/manifest.test.ts | Tested |
+| KER-REQ-210 A lot (material or product) is registered with a lot number unique per tenant, item, optional quantity and uni | D2 change 4; 7.5.8 |  | packages/kernel/test/lots.test.ts | Tested |
+| KER-REQ-211 Any module can place a hold on a lot with its source, reference and reason, and lift it with a reason; | D2 change 4; D1 §3.6 |  | packages/kernel/test/lots.test.ts | Tested |
+| KER-REQ-212 A lot's status changes to released or rejected (or back to quarantine) only with a reason and the acting user; | 7.5.8, 8.2.6; D1 8.2.6 |  | packages/kernel/test/lots.test.ts | Tested |
+| KER-REQ-213 lotUsable answers whether a lot is released and has no active hold, for release, issue and dispatch interlocks | D2 change 4 |  | packages/kernel/test/lots.test.ts | Tested |
 | MGT-REQ-001 An MGT admin defines assessing functions (e.g. | 4.1.4; brief M-05; QM p46 | M | packages/plugins/mgt/test/change.test.ts | Tested |
 | MGT-REQ-002 A change initiator raises a change request: type, title, description, reason, impacted processes / ISO clauses | 4.1.4, 5.4.2; brief M-05 | M | packages/plugins/mgt/test/change.test.ts | Tested |
 | MGT-REQ-003 The change runs on a versioned workflow definition: Draft → Impact assessment → Implementation → Closed, or Re | 4.2.4, 4.2.5; CLAUDE.md rule 5 | M | packages/plugins/mgt/test/change.test.ts | Tested |
