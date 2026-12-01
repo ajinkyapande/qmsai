@@ -150,6 +150,7 @@ Sources: brief §5 (notifications, escalation), ARCHITECTURE §3 (due-scan), §5
 | KER-REQ-181 | An upload is confirmed only if the stored object exists with the declared size. The SHA-256 is recorded and the confirmation is audited | 4.2.4(g), 4.2.5 (integrity) |
 | KER-REQ-182 | A download URL (valid at most 5 minutes) is issued only for a stored file of the current tenant. Each download is audited | CLAUDE.md; DOC-REQ-093 |
 | KER-REQ-183 | File records cannot be deleted by the application; files are only removed through a later retention disposition | 4.2.4(g), 4.2.5 |
+| KER-REQ-184 | Files the system generates itself (e.g. approved PDFs) are written by the server, hashed (SHA-256), recorded under the tenant path and audited; reading one back checks the hash and refuses a changed file instead of serving it | 4.2.4(e)(g), 4.2.5 |
 
 ## 13. Form engine
 

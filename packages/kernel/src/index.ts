@@ -45,9 +45,11 @@ export {
 export { completeDueItem, runDueScan, scheduleDueItem, type DueItemInput, type DueScanSummary } from "./due/due-items";
 export {
   confirmUpload,
+  readStoredFile,
   requestDownload,
   requestUpload,
   SIGNED_URL_SECONDS,
+  storeGeneratedFile,
   type FilePolicy,
   type FileStore,
 } from "./files/files";

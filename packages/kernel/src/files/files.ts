@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import type pg from "pg";
 import { z } from "zod";
 import { appendAuditEvent } from "../audit/append";
@@ -8,6 +8,10 @@ export interface FileStore {
   signedUploadUrl(path: string, options: { contentType: string; size: number; expiresInSeconds: number }): Promise<string>;
   signedDownloadUrl(path: string, options: { expiresInSeconds: number }): Promise<string>;
   head(path: string): Promise<{ size: number } | null>;
+  /** Server-side write of a generated file (KER-REQ-184). */
+  put(path: string, bytes: Uint8Array, contentType: string): Promise<void>;
+  /** Server-side read; throws when the object does not exist. */
+  get(path: string): Promise<Uint8Array>;
 }
 
 export interface FilePolicy {
@@ -97,4 +101,51 @@ export async function requestDownload(
   const url = await store.signedDownloadUrl(file.path, { expiresInSeconds: SIGNED_URL_SECONDS });
   await appendAuditEvent(client, { action: "kernel.file.downloaded", recordType: "kernel.file", recordId: fileId });
   return { url, expiresInSeconds: SIGNED_URL_SECONDS, fileName: file.file_name };
+}
+
+const GeneratedFile = UploadRequest.omit({ size: true });
+
+/**
+ * Stores a file the system generated itself (e.g. an approved PDF): written by the server, hashed, recorded under the
+ * tenant path and audited (KER-REQ-184). Returns the file id and SHA-256.
+ */
+export async function storeGeneratedFile(
+  client: pg.ClientBase,
+  store: FileStore,
+  input: z.input<typeof GeneratedFile>,
+  bytes: Uint8Array,
+): Promise<{ fileId: string; sha256: string }> {
+  const r = GeneratedFile.parse(input);
+  if (bytes.length === 0) throw new Error("a generated file cannot be empty");
+  const tenant = await client.query<{ id: string }>(`SELECT kernel.current_tenant_id() AS id`);
+  const fileId = randomUUID();
+  const path = `t/${(tenant.rows as [{ id: string }])[0].id}/${r.plugin}/${r.recordType}/${r.recordId}/${fileId}`;
+  const sha256 = createHash("sha256").update(bytes).digest("hex");
+  await store.put(path, bytes, r.contentType);
+  await client.query(
+    `INSERT INTO kernel.file_object (tenant_id, id, path, plugin, record_type, record_id, file_name, content_type, size, sha256, status, stored_at, uploaded_by)
+     VALUES (kernel.current_tenant_id(), $1, $2, $3, $4, $5, $6, $7, $8, $9, 'stored', now(), NULLIF(current_setting('app.user_id', true), '')::uuid)`,
+    [fileId, path, r.plugin, r.recordType, r.recordId, r.fileName, r.contentType, bytes.length, sha256],
+  );
+  await appendAuditEvent(client, { action: "kernel.file.generated", recordType: "kernel.file", recordId: fileId, after: { path, size: bytes.length, sha256 } });
+  return { fileId, sha256 };
+}
+
+/**
+ * Reads a stored file of the current tenant and checks it against its recorded SHA-256, so a changed object is never
+ * served silently (KER-REQ-184). Audited.
+ */
+export async function readStoredFile(client: pg.ClientBase, store: FileStore, fileId: string): Promise<Uint8Array> {
+  const { rows } = await client.query<{ path: string; status: string; sha256: string | null }>(
+    `SELECT path, status, sha256 FROM kernel.file_object WHERE id = $1`,
+    [fileId],
+  );
+  const file = rows[0];
+  if (file === undefined) throw new Error(`unknown file ${fileId}`);
+  if (file.status !== "stored") throw new Error(`file ${fileId} is not stored yet`);
+  const bytes = await store.get(file.path);
+  const actual = createHash("sha256").update(bytes).digest("hex");
+  if (actual !== file.sha256) throw new Error(`integrity check failed for file ${fileId}: stored content was changed`);
+  await appendAuditEvent(client, { action: "kernel.file.read", recordType: "kernel.file", recordId: fileId });
+  return bytes;
 }
