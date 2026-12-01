@@ -14,6 +14,7 @@
  *  - internal audit (QEV): auditor role, QA Head audit permission, RGI-IA numbering
  *  - complaints (CUS): demo roles, numbering, demo screening questions and report types
  *  - advisory notices / recall (CUS): coordinator and approver demo roles, RGI-AN numbering
+ *  - management review (MGT): preparer and chair demo roles, RGI-MRM numbering
  *
  * Usage (from apps/web, after `vercel env pull .env.supabase.local`):
  *   SEED_TARGET_URL=$POSTGRES_URL_NON_POOLING npx tsx scripts/upgrade-remote.ts
@@ -34,7 +35,7 @@ import { peoManifest, peoSubscriber, reconcileAssignments } from "@qms/peo";
 import pg from "pg";
 import { configureReadAcknowledgement, storeApprovedPdf } from "@qms/doc";
 import { supabaseFileStore } from "@qms/storage";
-import { setupChangeControl, setupChangeControlRoles, setupComplaintRoles, setupComplaints, setupNotices, setupInternalAudit, setupQualityEvents, setupQualityRoles, setupSupplierRoles, setupSuppliers, setupFormsAndExternal, setupLayout, setupTraining } from "./seed";
+import { setupChangeControl, setupChangeControlRoles, setupManagementReview, setupComplaintRoles, setupComplaints, setupNotices, setupInternalAudit, setupQualityEvents, setupQualityRoles, setupSupplierRoles, setupSuppliers, setupFormsAndExternal, setupLayout, setupTraining } from "./seed";
 
 const TLS = "?uselibpqcompat=true&sslmode=require";
 const withTls = (u: string) => `${u.split("?")[0]}${TLS}`;
@@ -114,7 +115,7 @@ const created = await withTenant(app, { tenantId }, async (c) => {
   if ((await c.query(`SELECT 1 FROM kernel.user_role WHERE user_id = $1 AND role_key = 'training_admin'`, [controller.id])).rowCount === 0) {
     await assignRole(c, { userId: controller.id, roleKey: "training_admin", reason: "Demo upgrade" });
   }
-  if ((await c.query(`SELECT 1 FROM kernel.role WHERE key = 'org_admin'`)).rowCount === 0) {
+  if ((await c.query(`SELECT 1 FROM kernel.role WHERE key = 'review_chair'`)).rowCount === 0) {
     await setupChangeControlRoles(c);
     console.log("defined MGT roles (change control, policy, objectives) for the demo users");
   }
@@ -185,6 +186,10 @@ await withTenant(app, { tenantId, userId: created.controllerId }, async (c) => {
   if ((await c.query(`SELECT 1 FROM cus.settings WHERE notice_scheme IS NOT NULL`)).rowCount === 0) {
     await setupNotices(c);
     console.log("configured advisory notices (RGI-AN numbering)");
+  }
+  if ((await c.query(`SELECT 1 FROM mgt.settings WHERE review_scheme IS NOT NULL`)).rowCount === 0) {
+    await setupManagementReview(c);
+    console.log("configured management reviews (RGI-MRM numbering)");
   }
   if ((await c.query(`SELECT 1 FROM peo.settings`)).rowCount === 0) {
     await setupTraining(c);
