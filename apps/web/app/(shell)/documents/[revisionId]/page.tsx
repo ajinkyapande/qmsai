@@ -70,6 +70,9 @@ export default async function RevisionPage({
         )
       ).rows[0],
       isDocAdmin: await hasPermission(c, user.userId, "doc.admin"),
+      previousId: (
+        await c.query<{ id: string }>(`SELECT id FROM doc.revision WHERE document_id = $1 AND revision_no < $2 ORDER BY revision_no DESC LIMIT 1`, [rev.documentId, rev.revisionNo])
+      ).rows[0]?.id ?? null,
       activeUsers: (await c.query<{ id: string; name: string }>(`SELECT id, display_name AS name FROM kernel.app_user WHERE status = 'active' ORDER BY display_name`)).rows,
       history: await revisionHistory(c, rev.documentId),
       warnings: await linkWarnings(c, revisionId),
@@ -132,6 +135,9 @@ export default async function RevisionPage({
           <span className="head-actions">
             {rev.authoringMode === "structured" ? (
               <a className="btn ghost" href={`/documents/${rev.revisionId}/pdf`} target="_blank" rel="noopener">⇩ PDF</a>
+            ) : null}
+            {data.previousId ? (
+              <Link className="btn ghost" href={`/documents/${rev.revisionId}/compare?with=${data.previousId}`}>⇄ Compare with Rev {rev2(rev.revisionNo - 1)}</Link>
             ) : null}
             <StatusBadge status={rev.status} />
           </span>

@@ -165,6 +165,9 @@ async function main(): Promise<void> {
   const final = await approver.get(page);
   expect(final.includes("Approved for issue") && final.includes("Checked — reviewed for adequacy") && final.includes("Prepared"), "three e-signatures shown");
   expect(final.includes("New issuance"), "revision history generated");
+  // Search (DOC-REQ-091): the effective SOP is found by its procedure text.
+  const found = await checker.get(`/documents?q=${encodeURIComponent("\"three supplies\"")}`);
+  expect(found.includes(docNo) && found.includes("<mark>three</mark>"), "search finds the effective SOP by its text");
   const reviewerBrowser = new Browser("reviewer@qms-demo.example");
   await reviewerBrowser.signIn();
   expect((await reviewerBrowser.get("/notifications")).includes(`New effective revision: ${docNo} Rev 00`), "distribution list notified of the effective revision");
@@ -235,6 +238,9 @@ async function main(): Promise<void> {
   expect(reassigned.includes("Owner reassigned"), "document controller reassigned the owner");
   expect((await controller.get("/admin/document-access")).includes("Roles with document permissions"), "document controller opens document access");
   expect((await author.get("/admin/document-access")).includes("Only document controllers"), "others are refused document access settings");
+  // Compare (DOC-REQ-025): the "no change" revision differs from Rev 00 in no section.
+  const comparePage = (await author.get(`${reviewed.split("?")[0]}/compare?with=${page.split("/").pop()}`)).replace(/<!-- -->/g, "");
+  expect(comparePage.includes("Compare revisions") && comparePage.includes("0 sections changed"), "compare shows Rev 00 → Rev 01 with no changed section");
   const draftPdf = await pdfOf(author, reviewed.split("?")[0] as string);
   expect(draftPdf.status === 200 && isPdf(draftPdf.bytes), "draft revision opens as a (draft-marked) PDF");
   // Administration: only the admin manages users; locally, an invitation is followed through to a first sign-in.

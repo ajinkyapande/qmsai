@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Search and revision comparison (branches plugin/doc-10, app/search-compare; DOC-REQ-025, 091)
+- Documents page: full-text search over effective documents with highlighted matches.
+- "⇄ Compare with Rev NN" on a document: section-by-section comparison with line diff. Smoke test 59 checks.
+
+
 ### Distribution and read acknowledgement (branches plugin/doc-9, app/distribution; DOC-REQ-051, 052)
 - Distribution card on each document: roles and named people notified when a revision becomes effective; read-and-
   understood confirmation per tenant setting (demo: unless training is required, Q-059); who confirmed when.
