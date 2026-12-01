@@ -222,6 +222,14 @@ most once per user and dedupe key. · KER-REQ-176
 ### `listInbox`
 `listInbox(client, userId): Promise<InboxItem[]>` — newest first. · KER-REQ-176
 
+### `countUnread`
+`countUnread(client, userId): Promise<number>` — unread notifications of the signed-in user (bell badge). Throws for
+anyone else's id. · KER-REQ-179
+
+### `markNotificationsRead`
+`markNotificationsRead(client, userId, ids?): Promise<changed>` — marks the signed-in user's notifications read (the
+given ids, or all). Read ones stay in the inbox; other users' ids are ignored. · KER-REQ-179
+
 ### `deliverNotifications`
 `deliverNotifications(pool, tenantId, notifier, { maxAttempts = 3 }?): Promise<{ sent, failed }>` — sends undelivered
 notifications through the `Notifier` port with **title and link only**; records results and retries. · KER-REQ-176

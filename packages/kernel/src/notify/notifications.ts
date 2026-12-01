@@ -49,6 +49,33 @@ export async function listInbox(client: pg.ClientBase, userId: string): Promise<
   return rows.map((r) => ({ id: r.id, kind: r.kind, title: r.title, link: r.link, createdAt: r.created_at, readAt: r.read_at }));
 }
 
+/** Refuses unless the signed-in user is `userId`: notifications are private to their owner (KER-REQ-179). */
+async function requireSelf(client: pg.ClientBase, userId: string): Promise<void> {
+  const { rows } = await client.query<{ me: string | null }>(`SELECT NULLIF(current_setting('app.user_id', true), '') AS me`);
+  if ((rows as [{ me: string | null }])[0].me !== userId) throw new Error("only your own notifications can be read or marked");
+}
+
+/** Number of unread notifications of the signed-in user (the bell badge, KER-REQ-179). */
+export async function countUnread(client: pg.ClientBase, userId: string): Promise<number> {
+  await requireSelf(client, userId);
+  const { rows } = await client.query<{ n: number }>(`SELECT count(*)::int AS n FROM kernel.notification WHERE user_id = $1 AND read_at IS NULL`, [userId]);
+  return (rows as [{ n: number }])[0].n;
+}
+
+/**
+ * Marks the signed-in user's notifications read: the given ids, or all when none are given (KER-REQ-179).
+ * Read notifications stay in the inbox. Returns how many changed.
+ */
+export async function markNotificationsRead(client: pg.ClientBase, userId: string, ids?: string[]): Promise<number> {
+  await requireSelf(client, userId);
+  const result = await client.query(
+    `UPDATE kernel.notification SET read_at = now()
+     WHERE user_id = $1 AND read_at IS NULL AND ($2::uuid[] IS NULL OR id = ANY($2))`,
+    [userId, ids ?? null],
+  );
+  return result.rowCount as number;
+}
+
 /**
  * Sends one tenant's undelivered notifications through the Notifier (KER-REQ-176). Each result is
  * recorded in its own transaction; a failure is retried on later runs until `maxAttempts`.
