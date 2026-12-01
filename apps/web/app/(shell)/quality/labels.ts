@@ -20,5 +20,9 @@ export const TASK: Record<string, string> = {
   do_action: "Complete action",
   check_effectiveness: "Check effectiveness",
   close_capa: "Close CAPA",
+  conduct_audit: "Conduct audit",
+  close_audit: "Close audit",
 };
+export const AUDIT_STATUS: Record<string, string> = { planned: "Planned", in_progress: "In progress", reported: "Reported", closed: "Closed", cancelled: "Cancelled" };
+export const GRADE: Record<string, string> = { conforms: "Conforms", observation: "Observation", minor_nc: "Minor NC", major_nc: "Major NC" };
 export const statusBadge = (s: string) => (["closed"].includes(s) ? "rag-green" : ["cancelled"].includes(s) ? "draft" : "rag-amber");

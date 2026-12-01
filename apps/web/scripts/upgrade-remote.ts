@@ -11,6 +11,7 @@
  *  - organisation (MGT): HR/Admin, organisation approver and communication-log demo roles
  *  - supplier quality (SUP): demo roles, classes, scopes and evaluation criteria
  *  - nonconformance and CAPA (QEV): demo roles, numbering and severities
+ *  - internal audit (QEV): auditor role, QA Head audit permission, RGI-IA numbering
  *
  * Usage (from apps/web, after `vercel env pull .env.supabase.local`):
  *   SEED_TARGET_URL=$POSTGRES_URL_NON_POOLING npx tsx scripts/upgrade-remote.ts
@@ -30,7 +31,7 @@ import { peoManifest, peoSubscriber, reconcileAssignments } from "@qms/peo";
 import pg from "pg";
 import { configureReadAcknowledgement, storeApprovedPdf } from "@qms/doc";
 import { supabaseFileStore } from "@qms/storage";
-import { setupChangeControl, setupChangeControlRoles, setupQualityEvents, setupQualityRoles, setupSupplierRoles, setupSuppliers, setupFormsAndExternal, setupLayout, setupTraining } from "./seed";
+import { setupChangeControl, setupChangeControlRoles, setupInternalAudit, setupQualityEvents, setupQualityRoles, setupSupplierRoles, setupSuppliers, setupFormsAndExternal, setupLayout, setupTraining } from "./seed";
 
 const TLS = "?uselibpqcompat=true&sslmode=require";
 const withTls = (u: string) => `${u.split("?")[0]}${TLS}`;
@@ -118,9 +119,9 @@ const created = await withTenant(app, { tenantId }, async (c) => {
     await setupSupplierRoles(c);
     console.log("defined supplier-quality roles for the demo users");
   }
-  if ((await c.query(`SELECT 1 FROM kernel.role WHERE key = 'qa_quality'`)).rowCount === 0) {
+  if ((await c.query(`SELECT 1 FROM kernel.role WHERE key = 'internal_auditor'`)).rowCount === 0) {
     await setupQualityRoles(c);
-    console.log("defined NCR & CAPA roles for the demo users");
+    console.log("defined NCR, CAPA and internal-audit roles for the demo users");
   }
   return { made, controllerId: controller.id };
 });
@@ -165,6 +166,10 @@ await withTenant(app, { tenantId, userId: created.controllerId }, async (c) => {
   if ((await c.query(`SELECT 1 FROM qev.settings`)).rowCount === 0) {
     await setupQualityEvents(c);
     console.log("configured NCR & CAPA (demo severities, RGI-NCR / RGI-CAPA numbering)");
+  }
+  if ((await c.query(`SELECT 1 FROM qev.settings WHERE audit_scheme IS NOT NULL`)).rowCount === 0) {
+    await setupInternalAudit(c);
+    console.log("configured internal audits (RGI-IA numbering)");
   }
   if ((await c.query(`SELECT 1 FROM peo.settings`)).rowCount === 0) {
     await setupTraining(c);

@@ -9,7 +9,7 @@ import { createAuth, createAuthPool } from "@qms/auth";
 import { configureLayout, configurePeriodicReview, configureReadAcknowledgement, registerExternalDocument, defineDocTemplate, defineDocumentType, docManifest, installDoc, type TemplateSection } from "@qms/doc";
 import { defineChangeType, defineFunction, installMgt, mgtManifest } from "@qms/mgt";
 import { defineCriterion, defineScope, defineSupplierClass, installSup, supManifest } from "@qms/sup";
-import { defineSeverity, installQev, qevManifest } from "@qms/qev";
+import { configureAudits, defineSeverity, installQev, qevManifest } from "@qms/qev";
 import { configureTraining, installPeo, peoManifest, setMatrixRule } from "@qms/peo";
 import { assignRole, createUser, defineNumberingScheme, defineRole, KERNEL_MIGRATIONS_DIR, runMigrations, withTenant } from "@qms/kernel";
 import pg from "pg";
@@ -215,7 +215,9 @@ export async function setupSuppliers(c: pg.ClientBase): Promise<void> {
 export const QUALITY_ROLES = [
   { key: "qev_admin", name: "Quality events administrator", permissions: ["qev.admin"], users: ["controller@qms-demo.example"] },
   { key: "qa_quality", name: "QA (NCR & CAPA)", permissions: ["qev.nc.evaluate", "qev.nc.disposition", "qev.nc.close", "qev.capa.raise", "qev.capa.verify"], users: ["checker@qms-demo.example"] },
-  { key: "qa_head_quality", name: "QA Head (critical NCR, CAPA closure)", permissions: ["qev.nc.disposition", "qev.nc.disposition.critical", "qev.capa.raise", "qev.capa.close"], users: ["approver@qms-demo.example"] },
+  { key: "qa_head_quality", name: "QA Head (critical NCR, CAPA closure, audit programme)", permissions: ["qev.nc.disposition", "qev.nc.disposition.critical", "qev.capa.raise", "qev.capa.close", "qev.audit.manage"], users: ["approver@qms-demo.example"] },
+  // Internal audit (QEV part 2), DEMO: the reviewer is a qualified internal auditor.
+  { key: "internal_auditor", name: "Internal auditor (qualified)", permissions: ["qev.audit.perform"], users: ["reviewer@qms-demo.example"] },
   { key: "capa_owner", name: "CAPA owner", permissions: ["qev.capa.work"], users: ["author@qms-demo.example", "reviewer@qms-demo.example"] },
 ] as const;
 
@@ -242,6 +244,13 @@ export async function setupQualityEvents(c: pg.ClientBase): Promise<void> {
   await defineSeverity(c, { code: "MINOR", name: "Minor (demo)", dispositionPermission: "qev.nc.disposition", capaRequired: false });
   await defineSeverity(c, { code: "MAJOR", name: "Major (demo)", dispositionPermission: "qev.nc.disposition", capaRequired: true });
   await defineSeverity(c, { code: "CRITICAL", name: "Critical (demo)", dispositionPermission: "qev.nc.disposition.critical", capaRequired: true });
+  await setupInternalAudit(c);
+}
+
+/** Enables internal audits with RGI-IA numbering (audit frequency Q-024 is not enforced). */
+export async function setupInternalAudit(c: pg.ClientBase): Promise<void> {
+  await defineNumberingScheme(c, { key: "ia", pattern: "RGI-IA-{SEQ}", padding: 3 });
+  await configureAudits(c, { auditScheme: "ia" });
 }
 
 export async function setupFormsAndExternal(c: pg.ClientBase, ownerUserId: string): Promise<void> {
