@@ -6,6 +6,7 @@
  * Usage: pnpm --filter @qms/web smoke   (BASE_URL defaults to http://localhost:3000)
  */
 import { existsSync, readFileSync } from "node:fs";
+import { strToU8, zipSync } from "fflate";
 
 const BASE = process.env.BASE_URL ?? "http://localhost:3000";
 /** Locally, mails are written to apps/web/.mail-outbox.local, so invitation links can be followed. */
@@ -91,6 +92,19 @@ class Browser {
     if (!location) throw new Error(`POST ${path} did not redirect (status ${res.status})`);
     return decodeURIComponent(location);
   }
+}
+
+/** A synthetic SOP in the company's Word layout (no real content). */
+function sopDocx(docNumber: string): Blob {
+  const p = (xs: string[]) => xs.map((x) => `<w:p><w:r><w:t xml:space="preserve">${x.replace(/&/g, "&amp;")}</w:t></w:r></w:p>`).join("");
+  const w = (root: string, xs: string[]) =>
+    `<?xml version="1.0"?><w:${root} xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">${root === "document" ? `<w:body>${p(xs)}</w:body>` : p(xs)}</w:${root}>`;
+  const sections = ["PURPOSE:", "Smoke import.", "SCOPE:", "Smoke.", "DEFINITION:", "NA", "HEALTH & SAFETY:", "NA", "RESPONSIBILITY:", "QA.", "MATERIAL:", "NA",
+    "PROCEDURE:", "7.1.1 Do it.", "CALIBRATION:", "NA", "PROCESS MAP(S) OR FLOW CHART:", "NA", "REFERENCE:", "NA", "CROSS REFERENCE", "NA", "ANNEXURES:", "NA",
+    "REVISION HISTORY:", "Version No.", "Effective date", "Reason for Revision", "00", "01/06/2024", "New issuance"];
+  const header = ["SOP No.:", docNumber, "Revision No.:", "00", "Effective Date:", "01/06/2024", "Revision due on:", "31/05/2026", "TITLE: Smoke import"];
+  const zip = zipSync({ "word/document.xml": strToU8(w("document", sections)), "word/header1.xml": strToU8(w("hdr", header)) });
+  return new Blob([zip], { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
 }
 
 function expect(condition: boolean, message: string): void {
@@ -184,6 +198,26 @@ async function main(): Promise<void> {
   const registerReader = new Browser("controller@qms-demo.example");
   await registerReader.signIn();
   expect((await registerReader.get("/documents/external")).includes("ISO 11607-1"), "external documents register lists ISO 11607-1");
+
+  // Import (DOC-REQ-016, 096, 097): Word into a draft; a legacy SOP checked, then imported with accepted issues.
+  const importDraft = await author.submit("/documents", (f) => f.html.includes('name="parentDocumentId"'), { typeCode: "SOP", title: "Word import (smoke)", department: "QA", parentDocumentId: "" });
+  const filled = await author.submit(importDraft.split("?")[0] as string, (f) => f.html.includes('name="docx"'), { docx: sopDocx("IGNORED-1") });
+  expect(filled.includes("Filled 12 sections from Word"), "Word SOP filled the draft's sections");
+  const legacyNo = `SMK-SOP-QA-${String(Date.now()).slice(-6)}`;
+  const importer = new Browser("controller@qms-demo.example");
+  await importer.signIn();
+  const checked = await importer.submit("/admin/import", (f) => f.html.includes('name="accepted"'), { docx: sopDocx(legacyNo), typeCode: "SOP", intent: "check" });
+  expect(checked.includes("no_signed_copy") && checked.includes(legacyNo), "legacy import check lists the issues");
+  const codes = [...checked.matchAll(/^(\w+)(?: \(must be fixed\))?:/gm)].map((m) => m[1] as string);
+  const imported = await importer.submit("/admin/import", (f) => f.html.includes('name="accepted"'), {
+    docx: sopDocx(legacyNo),
+    typeCode: "SOP",
+    intent: "import",
+    accepted: codes.map((c) => `${c}: smoke test`).join("\n"),
+    reason: "Smoke test migration",
+    password: passwordOf("controller@qms-demo.example"),
+  });
+  expect(imported.includes(`Imported ${legacyNo} Rev 00 as effective`), "legacy SOP imported as effective by a signed record");
 
   // Search (DOC-REQ-091): the effective SOP is found by its procedure text.
   const found = await checker.get(`/documents?q=${encodeURIComponent("\"three supplies\"")}`);

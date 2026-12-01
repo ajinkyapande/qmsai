@@ -5,7 +5,7 @@ import { asUser, currentUser } from "../../../../lib/server";
 import { hasPermission } from "@qms/kernel";
 import { DistributionCard } from "./distribution-card";
 import { TrainingCard } from "./training-card";
-import { attachFileAction, reassignOwnerAction } from "../../../actions";
+import { attachFileAction, importDocxIntoDraftAction, reassignOwnerAction } from "../../../actions";
 import { periodicReviewAction, revisionAction, saveSectionAction, startRevisionAction } from "../../../actions";
 
 export const dynamic = "force-dynamic";
@@ -351,6 +351,14 @@ export default async function RevisionPage({
             <label className="field">Reason<input name="reason" required placeholder="e.g. previous owner left the company" /></label>
           </div>
           <button type="submit" className="ghost">Reassign owner</button>
+        </form>
+      ) : null}
+      {rev.authoringMode === "structured" && rev.status === "draft" ? (
+        <form action={importDocxIntoDraftAction} className="card form" encType="multipart/form-data">
+          <div className="card-head"><h2>Import from Word</h2><span className="muted small">fills the sections; check each before submitting</span></div>
+          <input type="hidden" name="revisionId" value={rev.revisionId} />
+          <label className="field">SOP in Word (.docx)<input type="file" name="docx" accept=".docx" required /></label>
+          <button type="submit" className="ghost">Import sections</button>
         </form>
       ) : null}
       {rev.authoringMode === "file" && rev.status === "draft" ? (

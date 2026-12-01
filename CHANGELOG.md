@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Importing existing documents (branches kernel/workflow-start-at, plugin/doc-13, app/import; KER-REQ-162, DOC-REQ-016, 096, 097)
+- "Import from Word" on a draft fills its sections from a company-template .docx for the author to check.
+- Administration → Import: check a legacy SOP (dates, duplicates, history vs header, annexures, sections, signed copy),
+  then import it with its history as migrated revisions and the current revision effective by a signed record; each
+  issue accepted with a reason. Verified locally on all nine company SOP files (not in the repository).
+- Smoke test 67 checks.
+
+
 ### Retention (branches plugin/doc-12, app/retention; DOC-REQ-080, 081)
 - Administration → Retention: signed, versioned rules per document type; keep-until date per old revision; revisions
   are never deleted; disposal after the period only with a signed record. No default periods (Q-008, Q-028).

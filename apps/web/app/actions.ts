@@ -1,6 +1,6 @@
 "use server";
 // PROTOTYPE server actions: parse forms, call tested packages, redirect with a message. No business rules here.
-import { acknowledgeRevision, actOnRevision, attachRevisionFile, disposeRevision, setRetentionClass, completePeriodicReview, createDocument, reassignOwner, recordExternalCheck, registerExternalDocument, saveSection, setDistribution, setRoleScope, startRevision, withdrawExternalDocument, type RevisionAction } from "@qms/doc";
+import { acknowledgeRevision, actOnRevision, attachRevisionFile, checkLegacyImport, disposeRevision, importDocxIntoDraft, importLegacyDocument, parseSopDocx, setRetentionClass, completePeriodicReview, createDocument, reassignOwner, recordExternalCheck, registerExternalDocument, saveSection, setDistribution, setRoleScope, startRevision, withdrawExternalDocument, type RevisionAction } from "@qms/doc";
 import { markNotificationsRead } from "@qms/kernel";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
@@ -503,6 +503,93 @@ export async function disposeRevisionAction(form: FormData): Promise<void> {
     target = withParam("/admin/retention", "ok", "Revision disposed (signed record kept).");
   } catch (e) {
     target = withParam("/admin/retention", "error", message(e));
+  }
+  redirect(target);
+}
+
+// ---------------------------------------------------------------- importing existing documents (DOC-REQ-016, 096, 097)
+
+const fileBytes = async (form: FormData, name: string): Promise<Uint8Array | null> => {
+  const f = form.get(name);
+  return f instanceof Blob && f.size > 0 ? new Uint8Array(await f.arrayBuffer()) : null;
+};
+
+export async function importDocxIntoDraftAction(form: FormData): Promise<void> {
+  const user = await currentUser();
+  const revisionId = text(form, "revisionId");
+  let target: string;
+  try {
+    const bytes = await fileBytes(form, "docx");
+    if (bytes === null) throw new Error("choose a Word (.docx) file");
+    const r = await asUser(user, (c) => importDocxIntoDraft(c, { revisionId, bytes }));
+    const notes = [
+      `Filled ${r.filled.length} section${r.filled.length === 1 ? "" : "s"} from Word. Check every section before submitting.`,
+      ...r.skipped.map((x) => `Skipped ${x.key}: ${x.error}`),
+      ...(r.unmatched.length > 0 ? [`Text not placed (${r.unmatched.length}): ${r.unmatched.slice(0, 3).join(" | ")}`] : []),
+    ];
+    target = withParam(`/documents/${revisionId}`, "ok", notes.join("\n"));
+  } catch (e) {
+    target = withParam(`/documents/${revisionId}`, "error", message(e));
+  }
+  redirect(target);
+}
+
+/** Accepted issues as lines "code: reason". */
+const acceptedLines = (raw: string) =>
+  Object.fromEntries(
+    raw
+      .split("\n")
+      .map((l) => l.trim())
+      .filter((l) => l.includes(":"))
+      .map((l) => [l.slice(0, l.indexOf(":")).trim(), l.slice(l.indexOf(":") + 1).trim()]),
+  );
+
+export async function legacyImportAction(form: FormData): Promise<void> {
+  const user = await currentUser();
+  let target: string;
+  try {
+    const docx = await fileBytes(form, "docx");
+    if (docx === null) throw new Error("choose the Word (.docx) file of the SOP");
+    const scan = await fileBytes(form, "scan");
+    const typeCode = text(form, "typeCode");
+    const result = await asUser(user, async (c) => {
+      const type = await c.query<{ template_key: string | null }>(`SELECT template_key FROM doc.document_type WHERE code = $1`, [typeCode]);
+      const tpl = await c.query<{ sections: Parameters<typeof parseSopDocx>[1] }>(`SELECT sections FROM doc.template WHERE key = $1 ORDER BY version DESC LIMIT 1`, [type.rows[0]?.template_key ?? ""]);
+      const parsed = parseSopDocx(docx, tpl.rows[0]?.sections ?? []);
+      const department = text(form, "department") || parsed.header.docNumber?.split("-")[2] || null;
+      const proposal = {
+        typeCode,
+        department,
+        title: text(form, "title") || parsed.header.title || "Untitled",
+        docNumber: text(form, "docNumber") || parsed.header.docNumber || "",
+        current: { revisionNo: parsed.header.revisionNo ?? 0, effectiveDate: parsed.header.effectiveDate, revisionDueDate: parsed.header.revisionDueDate },
+        history: parsed.history,
+        sections: parsed.sections,
+      };
+      if (proposal.docNumber === "") throw new Error("no document number found in the Word header; enter it");
+      if (text(form, "intent") === "check") {
+        const issues = await checkLegacyImport(c, proposal, { hasSignedCopy: scan !== null });
+        return { checked: issues, proposal, imported: null };
+      }
+      const imported = await importLegacyDocument(c, verifierFor(user), qms().files, {
+        ...proposal,
+        ...(scan === null ? {} : { legacyCopy: { fileName: `${proposal.docNumber} signed.pdf`, bytes: scan } }),
+        acceptedIssues: acceptedLines(text(form, "accepted")),
+        reason: text(form, "reason"),
+        credentials: { password: String(form.get("password") ?? "") },
+      });
+      return { checked: null, proposal, imported };
+    });
+    if (result.imported !== null) {
+      target = withParam(`/documents/${result.imported.revisionId}`, "ok", `Imported ${result.imported.docNumber} Rev ${String(result.proposal.current.revisionNo).padStart(2, "0")} as effective (migrated).`);
+    } else {
+      const p = result.proposal;
+      const summary = `${p.docNumber} · Rev ${p.current.revisionNo} · effective ${p.current.effectiveDate ?? "?"} · ${Object.keys(p.sections).length} sections · ${p.history.length} history rows`;
+      const issues = (result.checked ?? []).map((i) => `${i.code}${i.blocking ? " (must be fixed)" : ""}: ${i.message}`);
+      target = withParam("/admin/import", issues.length === 0 ? "ok" : "error", [summary, ...(issues.length === 0 ? ["No issues found."] : ["Issues to fix or accept (write one line per code: reason):", ...issues])].join("\n"));
+    }
+  } catch (e) {
+    target = withParam("/admin/import", "error", message(e));
   }
   redirect(target);
 }
