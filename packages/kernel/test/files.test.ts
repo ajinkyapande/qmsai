@@ -20,6 +20,9 @@ function memoryStore() {
       return `https://store.example/${path}?op=get&ttl=${o.expiresInSeconds}`;
     },
     head: async (path) => (objects.has(path) ? { size: objects.get(path) as number } : null),
+    // Server-side writes are covered in files-generated.test.ts.
+    put: async () => Promise.reject(new Error("not used here")),
+    get: async () => Promise.reject(new Error("not used here")),
   };
   return { store, objects, issued };
 }

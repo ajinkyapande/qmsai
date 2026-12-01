@@ -238,6 +238,9 @@ notifications through the `Notifier` port with **title and link only**; records 
 
 ## Files
 
+`FileStore` port: `signedUploadUrl`, `signedDownloadUrl`, `head`, and for server-side files `put(path, bytes, contentType)`
+and `get(path)`.
+
 ### `requestUpload`
 `requestUpload(client, store, { maxBytes, allowedContentTypes }, { plugin, recordType, recordId, fileName, contentType, size }): Promise<{ fileId, path, uploadUrl, expiresInSeconds }>`
 — checks type/size and path parts, creates a pending record under `t/<tenant>/…`, returns a signed URL valid ≤ 5 min.
@@ -250,6 +253,16 @@ records the SHA-256. Audited. · KER-REQ-181
 ### `requestDownload`
 `requestDownload(client, store, fileId): Promise<{ url, expiresInSeconds, fileName }>` — stored files of the current
 tenant only; audited. · KER-REQ-182
+
+### `storeGeneratedFile`
+`storeGeneratedFile(client, store, { plugin, recordType, recordId, fileName, contentType }, bytes): Promise<{ fileId, sha256 }>`
+— a file the system produced (e.g. an approved PDF): written through `store.put`, hashed (SHA-256), recorded as
+stored under `t/<tenant>/…`, audited `kernel.file.generated`. Refuses empty files. · KER-REQ-184
+
+### `readStoredFile`
+`readStoredFile(client, store, fileId): Promise<Uint8Array>` — reads a stored file of the current tenant through
+`store.get` and **throws if its SHA-256 no longer matches** (never serves a changed file silently). Audited
+`kernel.file.read`. · KER-REQ-184
 
 ### `SIGNED_URL_SECONDS`
 `300`: the maximum lifetime of signed URLs.
