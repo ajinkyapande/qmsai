@@ -41,7 +41,6 @@ export async function stepAction(form: FormData): Promise<void> {
   const values: Record<string, number> = {};
   for (const [k, v] of form.entries()) if (k.startsWith("v:")) values[k.slice(2)] = String(v).trim() === "" ? Number.NaN : Number(v);
   const notes = text(form, "notes");
-  let deviations = 0;
   let target: string;
   try {
     const r = await asUser(user, (c) =>
@@ -55,9 +54,8 @@ export async function stepAction(form: FormData): Promise<void> {
       }),
     );
     if (r.ok) {
-      deviations = r.deviations;
       await afterAction();
-      target = withParam(`/production/${batchId}`, deviations > 0 ? "error" : "ok", deviations > 0 ? `Step recorded with ${deviations} value(s) out of range: QA has been told.` : "Step recorded (signed).");
+      target = withParam(`/production/${batchId}`, r.deviations > 0 ? "error" : "ok", r.deviations > 0 ? `Step recorded with ${r.deviations} value(s) out of range: QA has been told.` : "Step recorded (signed).");
     } else target = withParam(`/production/${batchId}`, "error", r.message);
   } catch (e) {
     target = withParam(`/production/${batchId}`, "error", message(e));
