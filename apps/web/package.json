@@ -19,6 +19,7 @@
     "@qms/email": "workspace:*",
     "@qms/kernel": "workspace:*",
     "@qms/peo": "workspace:*",
+    "@qms/storage": "workspace:*",
     "better-auth": "1.7.25",
     "next": "16.4.6",
     "pg": "8.23.1",

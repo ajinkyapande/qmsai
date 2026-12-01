@@ -309,3 +309,4 @@ textarea { min-height: 96px; resize: vertical; line-height: 1.5; }
 .user-row details[open] { flex-basis: 100%; }
 .auth.single { grid-template-columns: 1fr; }
 .strong { font-weight: 700; }
+.head-actions { display: inline-flex; align-items: center; gap: 10px; }

@@ -10,7 +10,7 @@
  * Needs Google Chrome (CHROME_PATH overrides the macOS default location).
  */
 import { execFileSync } from "node:child_process";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { marked } from "marked";
 import puppeteer, { type Browser, type Page } from "puppeteer-core";
@@ -157,6 +157,18 @@ async function screens(): Promise<void> {
     await approver.setViewport({ width: 1280, height: 1100 });
     await shot(approver, "12-effective");
     await shot(approver, "13-signatures", "Approved for issue");
+    // The approved PDF (DOC-REQ-060): fetched with the approver's session, first page converted to an image.
+    const pdfBase64 = await approver.evaluate(async (url) => {
+      const bytes = new Uint8Array(await (await fetch(url)).arrayBuffer());
+      let bin = "";
+      for (const b of bytes) bin += String.fromCharCode(b);
+      return btoa(bin);
+    }, `${docUrl}/pdf`);
+    const pdfFile = path.join(SHOTS, "approved.pdf");
+    writeFileSync(pdfFile, Buffer.from(pdfBase64, "base64"));
+    execFileSync("pdftoppm", ["-r", "110", "-png", "-f", "1", "-l", "1", "-singlefile", pdfFile, path.join(SHOTS, "29-pdf")]);
+    rmSync(pdfFile);
+    console.log("  shot 29-pdf");
 
     // Training (PEO): the approval assigned training to everyone the training matrix names.
     const trainer = await signIn(browser, "trainer");

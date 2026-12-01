@@ -227,6 +227,24 @@ The document's **Training** card is the training record: trainee, status, attemp
 When a newer revision replaces this one, open training on the old revision is cancelled, and new training is
 assigned for the new revision. Completed training records are kept.
 
+### The approved PDF
+
+**⇩ PDF** at the top of a document opens it in the company layout:
+- the header with document number, revision, effective date, revision-due date and page numbers;
+- the sections in template order, with "Not applicable" printed;
+- the revision history;
+- the Prepared / Checked / Approved table with names, meanings and times;
+- the footer with the form number (e.g. RGI-SOP-QA-001-F01-00) and the confidentiality note.
+
+The approved PDF is created **once**, when the revision is approved. It is stored with a fingerprint (SHA-256, shown
+on the document page). Every copy is checked against that fingerprint before it is shown, so a changed file is never
+handed out.
+
+Every copy you open is stamped "UNCONTROLLED WHEN PRINTED" with the time and your name. Old copies show a large
+**SUPERSEDED** or **OBSOLETE** watermark. Drafts show "DRAFT — NOT APPROVED".
+
+![Approved PDF, first page](screenshots/29-pdf.png)
+
 ## 9. Periodic review (Reviewer)
 
 Every effective document must be reviewed before its **review-due date**. The owner gets reminders before the due date

@@ -161,6 +161,17 @@ async function main(): Promise<void> {
   expect(final.includes("Approved for issue") && final.includes("Checked — reviewed for adequacy") && final.includes("Prepared"), "three e-signatures shown");
   expect(final.includes("New issuance"), "revision history generated");
 
+  // PDF (DOC-REQ-060..062): the approved copy is stored once and handed out stamped.
+  const pdfOf = async (b: Browser, path: string) => {
+    const res = await fetch(`${BASE}${path}/pdf`, { headers: { cookie: b.cookieHeader } });
+    return { status: res.status, type: res.headers.get("content-type") ?? "", name: res.headers.get("content-disposition") ?? "", bytes: new Uint8Array(await res.arrayBuffer()) };
+  };
+  const approvedPdf = await pdfOf(approver, page);
+  const isPdf = (b: Uint8Array) => new TextDecoder().decode(b.slice(0, 5)) === "%PDF-";
+  expect(approvedPdf.status === 200 && approvedPdf.type === "application/pdf" && isPdf(approvedPdf.bytes), "approved SOP opens as PDF");
+  expect(approvedPdf.name.includes(`${docNo} Rev 00.pdf`), "PDF is named after the document and revision");
+  expect((await approver.get(page)).includes("Approved PDF stored"), "the approved PDF is stored with its SHA-256");
+
   // Training (PEO): approval assigned training to everyone; the trainer writes the assessment.
   const trainer = new Browser("trainer@qms-demo.example");
   await trainer.signIn();
@@ -206,6 +217,8 @@ async function main(): Promise<void> {
   expect(reviewed.includes("Periodic review recorded") && !reviewed.startsWith(page), "periodic review (no change) opened a new revision draft");
   const draft = await author.get(reviewed.split("?")[0] as string);
   expect(draft.includes("No change, periodic revision"), "draft carries the reason 'No change, periodic revision'");
+  const draftPdf = await pdfOf(author, reviewed.split("?")[0] as string);
+  expect(draftPdf.status === 200 && isPdf(draftPdf.bytes), "draft revision opens as a (draft-marked) PDF");
   // Administration: only the admin manages users; locally, an invitation is followed through to a first sign-in.
   expect((await author.get("/admin/users")).includes("Only administrators can manage users."), "non-admin is refused the user administration");
   const adminUser = new Browser("admin@qms-demo.example");

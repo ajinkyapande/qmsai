@@ -3,6 +3,7 @@
  * releases need, without touching existing users or passwords. Safe to run again: every step checks first.
  *  - periodic review: reviewer role/user, review settings
  *  - administration: admin role and user (invitations by e-mail)
+ *  - PDFs: layout settings, private Supabase Storage bucket, stored PDF for every approved revision
  *  - training (PEO): trainer/training-admin/staff roles, trainer user, everyone in "staff", training settings and
  *    matrix, then delivers past DOC events so existing approved/effective SOPs get their training assignments
  *
@@ -19,7 +20,9 @@ import { configurePeriodicReview, docManifest } from "@qms/doc";
 import { assignRole, createUser, defineRole, dispatchEvents, KERNEL_MIGRATIONS_DIR, runMigrations, withTenant } from "@qms/kernel";
 import { peoManifest, peoSubscriber, reconcileAssignments } from "@qms/peo";
 import pg from "pg";
-import { setupTraining } from "./seed";
+import { storeApprovedPdf } from "@qms/doc";
+import { supabaseFileStore } from "@qms/storage";
+import { setupLayout, setupTraining } from "./seed";
 
 const TLS = "?uselibpqcompat=true&sslmode=require";
 const withTls = (u: string) => `${u.split("?")[0]}${TLS}`;
@@ -110,11 +113,24 @@ await withTenant(app, { tenantId, userId: created.controllerId }, async (c) => {
     await configurePeriodicReview(c, { noChangeMode: "new_revision", reminderDays: [30, 15, 0], escalateAfterDays: 7, escalateToPermission: "doc.admin" });
     console.log("configured periodic review");
   }
+  if ((await c.query(`SELECT 1 FROM doc.settings WHERE company_name IS NOT NULL`)).rowCount === 0) {
+    await setupLayout(c);
+    console.log("configured PDF layout");
+  }
   if ((await c.query(`SELECT 1 FROM peo.settings`)).rowCount === 0) {
     await setupTraining(c);
     console.log("configured training (demo rules) and matrix");
   }
 });
+
+// PDFs (DOC-REQ-061): private bucket, then the stored PDF of every approved revision that has none yet.
+const files = supabaseFileStore({ url: need("SUPABASE_URL"), serviceKey: need("SUPABASE_SERVICE_ROLE_KEY"), bucket: "qms-files" });
+console.log(`bucket qms-files: ${await files.ensureBucket()}`);
+const missingPdfs = await withTenant(app, { tenantId }, (c) =>
+  c.query<{ id: string }>(`SELECT id FROM doc.revision WHERE status IN ('approved','effective','superseded','obsolete') AND pdf_file_id IS NULL`),
+);
+for (const { id } of missingPdfs.rows) await storeApprovedPdf(app, tenantId, files, id);
+console.log(`stored ${missingPdfs.rows.length} approved PDFs`);
 
 const events = await dispatchEvents(app, tenantId, [peoSubscriber]);
 const training = await reconcileAssignments(app, tenantId);
