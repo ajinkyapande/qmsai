@@ -1,7 +1,10 @@
 import { appendFileSync } from "node:fs";
 import { createAuth, createAuthPool, createUserAdmin, passwordVerifier, resolveAppUser, type UserMail } from "@qms/auth";
 import { composeEmail, consoleSender, notifierFor, resendSender, type SendEmail } from "@qms/email";
-import { deliverNotifications, dispatchEvents, GateRegistry, withTenant } from "@qms/kernel";
+import { storeApprovedPdf } from "@qms/doc";
+import { deliverNotifications, dispatchEvents, GateRegistry, withTenant, type FileStore, type Subscriber } from "@qms/kernel";
+import { supabaseFileStore } from "@qms/storage";
+import { localFileStore } from "./local-files";
 import { peoSubscriber, registerPeoGates } from "@qms/peo";
 import { nextCookies } from "better-auth/next-js";
 import { headers } from "next/headers";
@@ -26,6 +29,14 @@ function mailSender(): SendEmail {
     console.log(line);
     if (local) appendFileSync(".mail-outbox.local", `${JSON.stringify({ at: new Date().toISOString(), mail: line })}\n`);
   });
+}
+
+/** Supabase Storage (private bucket) when configured; otherwise a local folder for development. */
+export const FILES_BUCKET = "qms-files";
+function fileStore(): FileStore {
+  const url = process.env.SUPABASE_URL;
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  return url && serviceKey ? supabaseFileStore({ url, serviceKey, bucket: FILES_BUCKET }) : localFileStore();
 }
 
 /** Wording of invitation and password-reset mails (only a link; no record content). */
@@ -62,7 +73,17 @@ function create() {
     baseURL,
     sendMail: (m) => send(userMail(m)),
   });
-  return { appPool, authPool, auth, tenantId, gates, users, notifier: notifierFor(send, baseURL), mailMode: process.env.RESEND_API_KEY ? "resend" : "console" };
+  return {
+    appPool,
+    authPool,
+    auth,
+    tenantId,
+    gates,
+    users,
+    notifier: notifierFor(send, baseURL),
+    mailMode: process.env.RESEND_API_KEY ? "resend" : "console",
+    files: fileStore(),
+  };
 }
 
 /** One set of pools per server process (dev hot reload keeps them on globalThis). */
@@ -98,7 +119,16 @@ export function verifierFor(user: CurrentUser) {
 }
 
 /** Subscribers of the event bus in this app (plugins talk through events, CLAUDE.md rule 2). */
-export const SUBSCRIBERS = [peoSubscriber];
+const pdfSubscriber: Subscriber = {
+  name: "doc.pdf",
+  types: ["doc.revision.approved"],
+  // DOC-REQ-061: render and store the approved PDF once; retried by the dispatcher if it fails.
+  async handle(_client, event) {
+    const { appPool, tenantId, files } = qms();
+    await storeApprovedPdf(appPool, tenantId, files, (event.payload as { revisionId: string }).revisionId);
+  },
+};
+export const SUBSCRIBERS = [peoSubscriber, pdfSubscriber];
 
 /**
  * Delivers pending domain events right after an action, so e.g. training appears at once. The daily cron delivers

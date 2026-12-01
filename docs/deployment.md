@@ -22,6 +22,8 @@
 `CRON_SECRET` (Vercel sends it to `/api/cron/daily`, daily 00:30 UTC; without it the route refuses every call),
 `RESEND_API_KEY` (injected by the Resend Marketplace integration) and `EMAIL_FROM` (e.g. `QMS <noreply@your-domain>`).
 Without `RESEND_API_KEY` mails are only printed in the function log.
+`SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` (injected by the Supabase integration) select Supabase Storage for files
+(private bucket `qms-files`, created by `upgrade-remote.ts`); without them, files go to `apps/web/.files.local/`.
 
 ## E-mail (Resend)
 - Installed through the Vercel Marketplace (Resend integration), which injects `RESEND_API_KEY`.
@@ -43,7 +45,8 @@ The Supabase integration also injects `POSTGRES_*` / `SUPABASE_*` variables; the
 
 ## Upgrading the live demo (keeps users and passwords)
 `SEED_TARGET_URL=$POSTGRES_URL_NON_POOLING npx tsx apps/web/scripts/upgrade-remote.ts` applies pending migrations and
-adds what newer releases need (periodic reviewer role/user and review settings; training: trainer/training-admin/staff
+adds what newer releases need (PDF layout, private storage bucket and stored PDFs of approved revisions; periodic
+reviewer role/user and review settings; training: trainer/training-admin/staff
 roles, trainer user, demo training rules and matrix, delivery of past DOC events). Safe to run again.
 New logins are appended to `apps/web/.demo-credentials.vercel.local`. Then `vercel deploy --prod`.
 Note: review reminders exist only for revisions that became effective after the upgrade.

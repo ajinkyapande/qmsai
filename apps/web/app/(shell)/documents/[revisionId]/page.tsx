@@ -77,6 +77,7 @@ export default async function RevisionPage({
         )
       ).rows,
       canReview: await hasPermission(c, user.userId, "doc.revision.review"),
+      pdfSha256: (await c.query<{ pdf_sha256: string | null }>(`SELECT pdf_sha256 FROM doc.revision WHERE id = $1`, [revisionId])).rows[0]?.pdf_sha256 ?? null,
       openRevision: (
         await c.query(`SELECT 1 FROM doc.revision WHERE document_id = $1 AND status IN ('draft','in_review','pending_approval','approved')`, [
           rev.documentId,
@@ -105,7 +106,12 @@ export default async function RevisionPage({
             <div className="docnum">{rev.docNumber} · Rev {rev2(rev.revisionNo)}</div>
             <h1 style={{ marginTop: 4 }}>{rev.title}</h1>
           </div>
-          <StatusBadge status={rev.status} />
+          <span className="head-actions">
+            {rev.authoringMode === "structured" ? (
+              <a className="btn ghost" href={`/documents/${rev.revisionId}/pdf`} target="_blank" rel="noopener">⇩ PDF</a>
+            ) : null}
+            <StatusBadge status={rev.status} />
+          </span>
         </div>
         <div className="chips">
           <span className="chip">{rev.typeCode}{rev.department ? ` · ${rev.department}` : ""}</span>
@@ -113,6 +119,7 @@ export default async function RevisionPage({
           <span className="chip">Training: {rev.trainingRequired ? "required" : "not required"}</span>
           {rev.effectiveDate ? <span className="chip">Effective {rev.effectiveDate}</span> : null}
           {rev.revisionDueDate ? <span className="chip">Review due {rev.revisionDueDate}</span> : null}
+          {data.pdfSha256 ? <span className="chip" title={`SHA-256 ${data.pdfSha256}`}>Approved PDF stored · SHA-256 {data.pdfSha256.slice(0, 12)}…</span> : null}
         </div>
         {rev.reason ? <p className="muted small" style={{ marginBottom: 0 }}>Reason for revision: “{rev.reason}”</p> : null}
         {rev.status !== "withdrawn" ? (

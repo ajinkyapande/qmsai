@@ -38,3 +38,9 @@ call changes nothing.
 Invitation and password-reset e-mails link to Better Auth's `GET /api/auth/reset-password/<token>?callbackURL=…`,
 which checks the token and redirects to the app page `/reset-password?token=…` (AUTH-REQ-006, 007).
 
+## Document PDF
+
+| Method | Path | Result |
+|---|---|---|
+| GET | `/documents/<revisionId>/pdf` | signed-in users: `application/pdf` (inline, file name `<number> Rev NN.pdf`). Approved revisions: the stored approved copy (stored first if the approval job has not run yet), hash-checked; drafts: rendered fresh. Stamped "UNCONTROLLED WHEN PRINTED" with time and user; watermarked SUPERSEDED / OBSOLETE / WITHDRAWN. 409 with a message when no PDF can be given (e.g. file-based documents, failed integrity check). DOC-REQ-054, 060..062 |
+

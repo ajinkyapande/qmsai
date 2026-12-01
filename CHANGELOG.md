@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### SOP PDF in the company layout (branches kernel/files-generated, adapter/storage, plugin/doc-7, app/pdf)
+- "⇩ PDF" on every structured document: header block, numbered sections, revision history, Prepared / Checked /
+  Approved table from the e-signatures, footer with form number and confidentiality note (DOC-REQ-060).
+- The approved PDF is rendered once at approval and stored in Supabase Storage (private bucket, Mumbai) with its
+  SHA-256; every copy is hash-checked, stamped "Uncontrolled when printed" with time and user, and watermarked
+  SUPERSEDED / OBSOLETE (DOC-REQ-054, 061, 062; KER-REQ-184; STORAGE-REQ-001..003).
+- Smoke test 51 checks; user guide section "The approved PDF" with the rendered first page.
+
+
 ### E-mail, notification bell and user administration (branches kernel/notify-read … app/notify-admin)
 - E-mail through Resend (`@qms/email`): approval requests and decisions (DOC-REQ-100), training (PEO-REQ-041),
   reminders/escalations; mails carry only a title and a link. Without an API key, mails are printed.

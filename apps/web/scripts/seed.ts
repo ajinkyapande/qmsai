@@ -6,7 +6,7 @@ import { randomBytes } from "node:crypto";
 import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { createAuth, createAuthPool } from "@qms/auth";
-import { configurePeriodicReview, defineDocTemplate, defineDocumentType, docManifest, installDoc, type TemplateSection } from "@qms/doc";
+import { configureLayout, configurePeriodicReview, defineDocTemplate, defineDocumentType, docManifest, installDoc, type TemplateSection } from "@qms/doc";
 import { configureTraining, installPeo, peoManifest, setMatrixRule } from "@qms/peo";
 import { assignRole, createUser, defineNumberingScheme, defineRole, KERNEL_MIGRATIONS_DIR, runMigrations, withTenant } from "@qms/kernel";
 import pg from "pg";
@@ -111,6 +111,15 @@ async function prepareDatabase(appRolePassword: string, authRolePassword: string
   return { adminUrl, appUrl: poolerUrlFor(APP_ROLE, appRolePassword), authUrl: poolerUrlFor(AUTH_ROLE, authRolePassword) };
 }
 
+/** Demo PDF layout data (DOC-REQ-060): RGI's SOP template form number and a confidentiality note (tenant config). */
+export async function setupLayout(c: pg.ClientBase): Promise<void> {
+  await configureLayout(c, {
+    companyName: "Reach Global India Pvt. Ltd. (demo)",
+    confidentialityNote: "Confidential: property of the company. Do not copy or distribute without approval.",
+    formNumbers: { SOP: "RGI-SOP-QA-001-F01-00" },
+  });
+}
+
 /**
  * Demo training rules. Q-001 (pass mark, retakes) and Q-040 (training before/after effectivity) are open with the
  * Head of Quality: these are demo picks, not defaults. Effectivity is not blocked so the demo flow stays short.
@@ -195,6 +204,7 @@ async function main(): Promise<void> {
     });
     await defineDocumentType(c, { code: "QM", name: "Quality Manual", numberingScheme: "qm", usesDepartment: false, authoringMode: "file", reviewIntervalMonths: 24 });
     await setupTraining(c);
+    await setupLayout(c);
   });
   await app.end();
 
