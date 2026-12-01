@@ -160,3 +160,47 @@ and the ratings of the last six periods.
 ### Types
 `PolicyVersion`, `PublishPolicyResult`, `Measurement`, `ObjectiveFields`, `ObjectiveSettings`, `ObjectiveSummary`,
 `ObjectiveView`, `Rating` — see the source.
+
+## Organisation, responsibilities and communication (MGT-REQ-020..024)
+
+### `definePosition`
+`definePosition(client, { key, title, department?, reportsTo?, roleKeys[], holderIds[] })` — needs `mgt.org.manage`.
+Upsert. Refuses unknown roles or positions, inactive holders and reporting loops. Audited before/after.
+
+### `defineProcess`
+`defineProcess(client, { key, name })` — needs `mgt.org.manage`. A process (row) of the RACI matrix. Audited.
+
+### `setRaci`
+`setRaci(client, { processKey, letters: { positionKey: "R" | "A" | "C" | "I" } })` — needs `mgt.org.manage`.
+Replaces the letters of one process. Audited before/after.
+
+### `organisation`
+`organisation(client): Promise<Organisation>` — positions (with holders and, per holder, the position's roles they
+lack), processes and the RACI matrix.
+
+### `approveOrganisation`
+`approveOrganisation(client, verifier, { reason, credentials }): Promise<SignedResult<{ version }>>` — needs
+`mgt.org.approve`. Stores the current organisation as the next signed, read-only version.
+
+### `organisationVersions`
+`organisationVersions(client): Promise<OrgVersion[]>` — approved versions with their snapshots, newest first.
+
+### `appointManagementRepresentative`
+`appointManagementRepresentative(client, verifier, { userId, startDate, credentials })` — needs
+`mgt.policy.approve`; the appointee must be active. Signed "Management Representative appointed"; append-only.
+
+### `managementRepresentatives`
+`managementRepresentatives(client): Promise<MrAppointment[]>` — appointment history, newest start first; `current`
+marks the latest appointment that has started.
+
+### `recordCommunication`
+`recordCommunication(client, { occurredOn, kind: "meeting" | "notice" | "other", subject, participantIds[], summary, decisions?, correctsId?, correctionReason? }): Promise<string>`
+— needs `mgt.comm.log`. Append-only; a correction names the corrected entry and a reason. Audited.
+
+### `listCommunications`
+`listCommunications(client): Promise<CommunicationEntry[]>` — the log, newest first, with participant names and
+`correctedById` on corrected entries. Any signed-in user.
+
+### More types
+`CommunicationEntry`, `MrAppointment`, `Organisation`, `OrgVersion`, `PositionInput`, `PositionView`, `SignedResult` —
+see the source.

@@ -21,3 +21,22 @@ export {
   type ObjectiveView,
   type Rating,
 } from "./objectives";
+export {
+  appointManagementRepresentative,
+  approveOrganisation,
+  definePosition,
+  defineProcess,
+  listCommunications,
+  managementRepresentatives,
+  organisation,
+  organisationVersions,
+  recordCommunication,
+  setRaci,
+  type CommunicationEntry,
+  type MrAppointment,
+  type Organisation,
+  type OrgVersion,
+  type PositionInput,
+  type PositionView,
+  type SignedResult,
+} from "./organisation";

@@ -3,7 +3,7 @@
 **Generated** by `pnpm rtm` from `docs/requirements/*.md` and the `@req(…)` tags in package tests. Do not edit by hand.
 A requirement is *tested* when at least one test carries its tag; the tests pass when `pnpm verify` is green.
 
-Requirements: 172 · tested: 169 · not yet built: 3 (of which must-have: DOC-REQ-023)
+Requirements: 177 · tested: 174 · not yet built: 3 (of which must-have: DOC-REQ-023)
 
 | Requirement | ISO / source | Priority | Test file(s) | Status |
 |---|---|---|---|---|
@@ -163,6 +163,11 @@ Requirements: 172 · tested: 169 · not yet built: 3 (of which must-have: DOC-RE
 | MGT-REQ-013 The objective owner or the Management Representative records the actual value for a period; | 5.4.1, 4.2.5 | M | packages/plugins/mgt/test/policy-objectives.test.ts | Tested |
 | MGT-REQ-014 Each period is rated against the target: met (green) or not met (red); | brief M-04; D1 §4 (optional, Q-035) | S | packages/plugins/mgt/test/policy-objectives.test.ts | Tested |
 | MGT-REQ-015 Objectives dashboard: every active objective with its latest value, status and trend, and each objective's ful | 5.4.1; brief M-04 | M | packages/plugins/mgt/test/policy-objectives.test.ts | Tested |
+| MGT-REQ-020 HR/Admin (mgt.org.manage) maintains positions: title, department, reporting line (another position), holders ( | 5.5.1; brief M-06 | M | packages/plugins/mgt/test/organisation.test.ts | Tested |
+| MGT-REQ-021 HR/Admin maintains the processes and the RACI matrix (Responsible, Accountable, Consulted, Informed per proces | 5.5.1; brief M-06 | M | packages/plugins/mgt/test/organisation.test.ts | Tested |
+| MGT-REQ-022 The QA Head (mgt.org.approve) approves the current org chart and RACI matrix as a numbered, signed, read-only  | 5.5.1, 4.2.4; brief M-06 trigger | M | packages/plugins/mgt/test/organisation.test.ts | Tested |
+| MGT-REQ-023 Top management (mgt.policy.approve) appoints the Management Representative with an e-signature and a start dat | 5.5.2; brief M-06 | M | packages/plugins/mgt/test/organisation.test.ts | Tested |
+| MGT-REQ-024 Holders of mgt.comm.log record internal communications (meeting, notice, other): date, subject, participants,  | 5.5.3; brief M-06 | M | packages/plugins/mgt/test/organisation.test.ts | Tested |
 | PEO-REQ-001 A PEO admin configures training per tenant: when training is assigned (on **approval** or on **effectivity** o | 6.2; QM p47; Q-001, Q-040 | M | packages/plugins/peo/test/setup.test.ts | Tested |
 | PEO-REQ-002 Training matrix: for a document type and a department (or every department) the tenant lists the roles whose h | 6.2(a); QM p56; Q-060 | M | packages/plugins/peo/test/setup.test.ts | Tested |
 | PEO-REQ-010 When a revision that requires training reaches the configured point (approved or effective), every active user | 6.2(b), 6.2(e) | M | packages/plugins/peo/test/assign.test.ts | Tested |
