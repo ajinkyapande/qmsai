@@ -3,7 +3,7 @@
 **Generated** by `pnpm rtm` from `docs/requirements/*.md` and the `@req(…)` tags in package tests. Do not edit by hand.
 A requirement is *tested* when at least one test carries its tag; the tests pass when `pnpm verify` is green.
 
-Requirements: 177 · tested: 174 · not yet built: 3 (of which must-have: DOC-REQ-023)
+Requirements: 185 · tested: 182 · not yet built: 3 (of which must-have: DOC-REQ-023)
 
 | Requirement | ISO / source | Priority | Test file(s) | Status |
 |---|---|---|---|---|
@@ -75,7 +75,7 @@ Requirements: 177 · tested: 174 · not yet built: 3 (of which must-have: DOC-RE
 | KER-REQ-001 The repository is a pnpm + Turborepo monorepo with packages/kernel and packages/plugins/*. | 4.1.6; CLAUDE.md (reproducible builds) |  | packages/kernel/test/build-rules.test.ts | Tested |
 | KER-REQ-002 CI fails unless line, branch, function and statement coverage are each 100% for every package. | CLAUDE.md (coverage rule) |  | packages/kernel/test/build-rules.test.ts | Tested |
 | KER-REQ-003 A lint rule fails the build when the kernel imports from a plugin, or a plugin imports from another plugin | CLAUDE.md architecture rule 1 |  | packages/kernel/test/boundaries.test.ts | Tested |
-| KER-REQ-004 Every exported function and constant of every package is documented in docs/api/<package>.md; | User request 2026-11-30; 4.1.6 (validation evidence) |  | packages/adapters/auth/test/api-docs.test.ts<br>packages/adapters/email/test/api-docs.test.ts<br>packages/adapters/storage/test/api-docs.test.ts<br>packages/kernel/test/api-docs.test.ts<br>packages/plugins/doc/test/api-docs.test.ts<br>packages/plugins/mgt/test/api-docs.test.ts<br>packages/plugins/peo/test/api-docs.test.ts | Tested |
+| KER-REQ-004 Every exported function and constant of every package is documented in docs/api/<package>.md; | User request 2026-11-30; 4.1.6 (validation evidence) |  | packages/adapters/auth/test/api-docs.test.ts<br>packages/adapters/email/test/api-docs.test.ts<br>packages/adapters/storage/test/api-docs.test.ts<br>packages/kernel/test/api-docs.test.ts<br>packages/plugins/doc/test/api-docs.test.ts<br>packages/plugins/mgt/test/api-docs.test.ts<br>packages/plugins/peo/test/api-docs.test.ts<br>packages/plugins/sup/test/api-docs.test.ts | Tested |
 | KER-REQ-010 Every tenant-owned table has tenant_id uuid NOT NULL, Row-Level Security enabled **and forced**, and a tenant- | 4.2.5 (security, integrity); CLAUDE.md |  | packages/kernel/test/rls.test.ts | Tested |
 | KER-REQ-011 The runtime database role cannot bypass RLS, does not own the tables, and has no DDL rights | CLAUDE.md |  | packages/kernel/test/rls.test.ts | Tested |
 | KER-REQ-012 The tenant is set only per transaction (SET LOCAL semantics) by the kernel withTenant helper. | CLAUDE.md |  | packages/kernel/test/with-tenant.test.ts | Tested |
@@ -184,3 +184,11 @@ Requirements: 177 · tested: 174 · not yet built: 3 (of which must-have: DOC-RE
 | STORAGE-REQ-001 The server writes, reads and inspects objects in the store with a server-only key; | KER-REQ-181, 184 |  | packages/adapters/storage/test/storage.test.ts | Tested |
 | STORAGE-REQ-002 Browsers only receive signed download links valid for at most 5 minutes. | CLAUDE.md; KER-REQ-180, 182 |  | packages/adapters/storage/test/storage.test.ts | Tested |
 | STORAGE-REQ-003 The bucket is private: it is created private, and a public bucket is refused | CLAUDE.md (access only via signed URLs) |  | packages/adapters/storage/test/storage.test.ts | Tested |
+| SUP-REQ-001 An SUP admin defines supplier classes (e.g. | 7.4.1, 4.1.5; D1B §5.3; Q-004 | M | packages/plugins/sup/test/suppliers.test.ts | Tested |
+| SUP-REQ-002 Purchase/SCM (sup.supplier.manage) registers suppliers in the QMS: name, SAP Business Partner code (optional,  | 7.4.1; D1B §5.4 | M | packages/plugins/sup/test/suppliers.test.ts | Tested |
+| SUP-REQ-003 Approval is per supplier and scope and runs on a versioned workflow: pending → approved; | 7.4.1; D1B §5.2; CLAUDE.md rule 5 | M | packages/plugins/sup/test/suppliers.test.ts | Tested |
+| SUP-REQ-004 Approval is blocked until the supplier has a class, and, when its class requires an agreement, an effective qu | 4.1.5, 7.4.1; D1B §5.6 | M | packages/plugins/sup/test/suppliers.test.ts | Tested |
+| SUP-REQ-005 Quality agreements per supplier: title, reference (e.g. | 4.1.5, 7.4.2; D1B §5.3 | M | packages/plugins/sup/test/suppliers.test.ts | Tested |
+| SUP-REQ-006 Supplier evaluations: tenant-defined criteria with weights (Q-005), a score per criterion (0–100), weighted to | 7.4.1; brief M-14; D1B §5.3 | M | packages/plugins/sup/test/suppliers.test.ts | Tested |
+| SUP-REQ-007 Approved Vendor List: every supplier × scope with status, class, approval date, agreement status and review du | 7.4.1; brief M-14 (AVL with re-evaluation dates) | M | packages/plugins/sup/test/suppliers.test.ts | Tested |
+| SUP-REQ-008 Every SUP table is tenant-isolated; | 4.2.5; CLAUDE.md; D1B §5.5 | M | packages/plugins/sup/test/suppliers.test.ts | Tested |
