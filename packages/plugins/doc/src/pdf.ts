@@ -192,6 +192,12 @@ export async function storeApprovedPdf(
     if (row === undefined || !APPROVED_STATES.includes(row.status)) throw new Error("only approved revisions have a stored PDF");
     if (row.pdf_file_id !== null) return { fileId: row.pdf_file_id, sha256: row.pdf_sha256 as string, created: false };
     const rev = await getRevision(c, revisionId);
+    if (rev.authoringMode === "file") {
+      // DOC-REQ-013: the approved copy of a file-based document is its signed upload.
+      await c.query(`UPDATE doc.revision SET pdf_file_id = source_file_id, pdf_sha256 = source_sha256 WHERE id = $1`, [revisionId]);
+      await appendAuditEvent(c, { action: "doc.revision.pdf_stored", recordType: "doc.revision", recordId: revisionId, recordVersion: rev.revisionNo, after: { fileId: rev.sourceFileId, sha256: rev.sourceSha256 } });
+      return { fileId: rev.sourceFileId as string, sha256: rev.sourceSha256 as string, created: true };
+    }
     const bytes = await renderRevisionPdf(c, revisionId);
     const stored = await storeGeneratedFile(
       c,
@@ -225,18 +231,24 @@ export async function revisionPdfForDownload(
   if (APPROVED_STATES.includes(rev.status)) {
     if (fileId === null) throw new Error("the approved PDF is not stored yet; try again in a minute");
     source = await readStoredFile(client, store, fileId);
+  } else if (rev.authoringMode === "file") {
+    if (rev.sourceFileId === null) throw new Error("no file attached to this draft yet");
+    source = await readStoredFile(client, store, rev.sourceFileId);
   } else {
     source = await renderRevisionPdf(client, revisionId);
   }
   const pdf = await PDFDocument.load(source);
   const font = await pdf.embedFont(StandardFonts.HelveticaBold);
   const stamp = `UNCONTROLLED WHEN PRINTED — printed ${who.at.toISOString().slice(0, 16).replace("T", " ")} UTC by ${who.userName}`;
-  const mark = WATERMARK[rev.status];
+  // Structured drafts carry their DRAFT mark from rendering; uploaded drafts get it here.
+  const mark = WATERMARK[rev.status] ?? (rev.authoringMode === "file" && !APPROVED_STATES.includes(rev.status) ? "DRAFT — NOT APPROVED" : undefined);
   for (const page of pdf.getPages()) {
     const { width, height } = page.getSize();
     page.drawText(stamp, { x: 40, y: height - 20, size: 7.5, font, color: rgb(0.75, 0.1, 0.1) });
     if (mark !== undefined) {
-      page.drawText(mark, { x: width / 2 - 170, y: height / 2 - 120, size: 72, font, color: rgb(0.8, 0.1, 0.1), opacity: 0.22, rotate: degrees(35) });
+      // Diagonal, sized so the whole word fits on the page.
+      const size = Math.min(72, (width * 0.85) / (font.widthOfTextAtSize(mark, 1) * Math.cos(Math.PI / 5)));
+      page.drawText(mark, { x: width * 0.08, y: height * 0.3, size, font, color: rgb(0.8, 0.1, 0.1), opacity: 0.22, rotate: degrees(35) });
     }
   }
   await appendAuditEvent(client, {

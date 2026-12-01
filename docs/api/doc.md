@@ -132,6 +132,48 @@ again. Scopes are enforced when creating and editing documents, on workflow acti
 user (e.g. when the owner leaves); the open periodic review follows the document; signatures and history are not
 touched. Audited with before/after and reason. · DOC-REQ-095
 
+## File-based documents
+
+### `attachRevisionFile`
+`attachRevisionFile(client, store, { revisionId, fileName, contentType, bytes }): Promise<{ fileId, sha256 }>` — needs
+`doc.revision.author` for the document. Attaches (or replaces) the PDF of a **draft** revision of a file-based document
+type (drawings, external documents, legacy scans); stored through [`storeGeneratedFile`](kernel.md#storegeneratedfile)
+with its SHA-256. Only PDF (checked by content), at most 20 MB. Submitting a file-based draft needs a file; the
+e-signatures bind to its hash (`fileSha256` in the signed content); on approval the file becomes the stored approved
+copy and is handed out stamped like rendered SOPs; a new revision starts from the current file. Audited. · DOC-REQ-013
+
+### `MAX_DOCUMENT_FILE_BYTES`
+`20 * 1024 * 1024` — the largest file accepted. · DOC-REQ-013
+
+## Forms
+
+### `listForms`
+`listForms(client, documentId)` — the form templates of a document, by number. Forms are documents of a type defined
+with `formNumbering: true` ([`defineDocumentType`](#definedocumenttype)) and created with
+`createDocument(c, { typeCode, title, parentDocumentId })`: they take the number `<parent no.>-Fnn` (next free nn, in
+order) and the parent's department; a form cannot own forms; other types refuse a parent. `RevisionView.displayNumber`
+adds the revision computed by the system (e.g. `RGI-SOP-SCM-007-F01-00`). · DOC-REQ-003
+
+## External documents register
+
+### `registerExternalDocument`
+`registerExternalDocument(client, { identifier, title, edition, source, ownerUserId, distribution, checkIntervalMonths, lastChecked }): Promise<id>`
+— needs `doc.admin`. A standard or regulation the QMS relies on (e.g. ISO 11607-1, EN 868-5). Identifiers are unique;
+the owner must be active. Schedules a reminder to the owner ("Check … for a newer edition") on
+`lastChecked + checkIntervalMonths`. Audited. · DOC-REQ-070
+
+### `recordExternalCheck`
+`recordExternalCheck(client, { externalId, checkedOn, outcome: "current" | "newer_edition", newEdition?, note? })` — the
+owner or a document controller. Logs the check permanently; a newer edition updates the register; the next check date
+and reminder move. Refused for withdrawn entries. Audited. · DOC-REQ-070
+
+### `withdrawExternalDocument`
+`withdrawExternalDocument(client, { externalId, reason })` — needs `doc.admin`; stops the reminders. Audited. · DOC-REQ-070
+
+### `listExternalDocuments`
+`listExternalDocuments(client): Promise<ExternalDocument[]>` — the register with owner name, last check, next check
+due and `overdue`; active entries first. · DOC-REQ-070
+
 ## Search and comparison
 
 ### `searchDocuments`

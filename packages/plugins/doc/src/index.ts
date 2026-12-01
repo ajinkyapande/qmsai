@@ -6,7 +6,7 @@ export {
   type RevisionActionInput,
   type RevisionActionResult,
 } from "./actions";
-export { createDocument, getRevision, revisionHistory, revisionSignedContent, startRevision, type RevisionView } from "./documents";
+export { createDocument, getRevision, listForms, revisionHistory, revisionSignedContent, startRevision, type RevisionView } from "./documents";
 export { installDoc } from "./install";
 export { docManifest } from "./plugin.manifest";
 export { linkWarnings, saveSection, setRevisionLinks } from "./sections";
@@ -19,3 +19,5 @@ export { configureLayout, renderRevisionPdf, revisionPdfForDownload, storeApprov
 export { reassignOwner, setRoleScope, viewRevision } from "./access";
 export { acknowledgeRevision, acknowledgementRecord, configureReadAcknowledgement, getDistribution, listMyAcknowledgements, setDistribution } from "./distribution";
 export { compareRevisions, diffLines, searchDocuments, type SearchHit, type SectionComparison } from "./search";
+export { attachRevisionFile, MAX_DOCUMENT_FILE_BYTES } from "./files";
+export { listExternalDocuments, recordExternalCheck, registerExternalDocument, withdrawExternalDocument, type ExternalDocument } from "./external";

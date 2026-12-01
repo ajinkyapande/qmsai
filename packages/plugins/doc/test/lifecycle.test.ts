@@ -71,9 +71,11 @@ describe('@req("DOC-REQ-020") revision lifecycle runs on the workflow definition
     expect(result.missing).toEqual(["scope", "definition", "health_safety", "responsibility", "material", "procedure", "calibrations", "process_map", "reference", "cross_reference", "annexures"]);
   });
 
-  it("lets a file-based document be submitted without sections", async () => {
+  it("lets a file-based document be submitted without sections once its file is attached (DOC-REQ-013)", async () => {
     const s = await setupTenant(app, admin);
     const qm = await withTenant(app, { tenantId: s.tenantId, userId: s.author }, (c) => createDocument(c, { typeCode: "QM", title: "Quality Manual" }));
+    // The file is attached directly here; attaching through the store is covered in files.test.ts.
+    await admin.query(`UPDATE doc.revision SET source_file_id = gen_random_uuid(), source_sha256 = $2 WHERE id = $1`, [qm.revisionId, "c".repeat(64)]);
     expect(await act(s, s.author, { revisionId: qm.revisionId, action: "submit", signature })).toMatchObject({ ok: true, status: "in_review" });
   });
 });
