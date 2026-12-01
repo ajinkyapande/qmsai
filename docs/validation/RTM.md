@@ -157,3 +157,7 @@ cannot check, Checked, Approved for issue -> effective, signatures and generated
 | STORAGE-REQ-001 Server-side put/get/head with service key | 4.2.5 | packages/adapters/storage/test/storage.test.ts | Pass |
 | STORAGE-REQ-002 Signed downloads ≤ 5 min; browser uploads refused | 4.2.5 | packages/adapters/storage/test/storage.test.ts | Pass |
 | STORAGE-REQ-003 Private bucket | 4.2.5 | packages/adapters/storage/test/storage.test.ts | Pass |
+| DOC-REQ-054 Uncontrolled-when-printed stamp with time and user | 4.2.4(h) | packages/plugins/doc/test/pdf.test.ts | Pass |
+| DOC-REQ-060 PDF in the tenant layout | 4.2.4(e) | packages/plugins/doc/test/pdf.test.ts | Pass |
+| DOC-REQ-061 Approved PDF stored once with SHA-256; tamper detected | 4.2.4(e)(g) | packages/plugins/doc/test/pdf.test.ts | Pass |
+| DOC-REQ-062 SUPERSEDED / OBSOLETE watermark | 4.2.4(h) | packages/plugins/doc/test/pdf.test.ts | Pass |

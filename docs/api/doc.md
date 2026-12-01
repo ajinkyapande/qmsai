@@ -113,6 +113,31 @@ revision content, closes the review due item, then opens the next draft or renew
 `doc.periodic_review.completed`. Review items are scheduled automatically when a revision becomes effective and
 cancelled when it is superseded or withdrawn. · DOC-REQ-041…043
 
+## PDF (layout, stored approved copy, stamps)
+
+### `configureLayout`
+`configureLayout(client, { companyName, confidentialityNote, formNumbers: { [typeCode]: formNumber } })` — needs
+`doc.admin`. Tenant data printed in the PDF header/footer (e.g. RGI: form `RGI-SOP-QA-001-F01-00`). Empty strings clear
+a value; unknown type codes are refused. Audited. · DOC-REQ-060
+
+### `renderRevisionPdf`
+`renderRevisionPdf(client, revisionId): Promise<Uint8Array>` — structured revisions only. A4, @react-pdf/renderer
+(ADR-0005): header on every page (company, document no., revision, effective date, revision due, page x of y, title);
+template sections numbered, "Not applicable" printed; a generated "Revision history" section; Approval table
+(Prepared / Checked / Approved by: name, signature meaning, date/time from the e-signatures); footer with form number,
+confidentiality note and document reference. Not yet approved revisions carry "DRAFT — NOT APPROVED". · DOC-REQ-060
+
+### `storeApprovedPdf`
+`storeApprovedPdf(pool, tenantId, store, revisionId): Promise<{ fileId, sha256, created }>` — job: renders the approved
+revision once and stores it with [`storeGeneratedFile`](kernel.md#storegeneratedfile); records `pdf_file_id` and
+`pdf_sha256` (a database trigger forbids replacing them). Idempotent; refuses revisions that are not approved. · DOC-REQ-061
+
+### `revisionPdfForDownload`
+`revisionPdfForDownload(client, store, revisionId, { userName, at }): Promise<{ bytes, fileName }>` — the copy given
+out: the stored approved PDF read with a hash check (throws if changed or not stored yet) or a fresh draft render;
+every page stamped "UNCONTROLLED WHEN PRINTED — printed <UTC time> by <user>", plus a SUPERSEDED / OBSOLETE / WITHDRAWN
+watermark when applicable (pdf-lib). Audited `doc.revision.pdf_downloaded`. · DOC-REQ-054, 061, 062
+
 ## Lists and dashboard
 
 ### `listDocuments`

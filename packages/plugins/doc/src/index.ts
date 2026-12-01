@@ -15,3 +15,4 @@ export { DOC_REVISION_WORKFLOW } from "./workflow";
 export { listDocuments, type MasterListEntry } from "./master-list";
 export { documentStats, listMyTasks, type DocumentStats, type RevisionTask } from "./dashboard";
 export { completePeriodicReview, configurePeriodicReview, type PeriodicReviewResult } from "./periodic-review";
+export { configureLayout, renderRevisionPdf, revisionPdfForDownload, storeApprovedPdf } from "./pdf";
