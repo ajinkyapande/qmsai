@@ -10,7 +10,7 @@ import { configureLayout, configurePeriodicReview, configureReadAcknowledgement,
 import { defineChangeType, defineFunction, installMgt, mgtManifest } from "@qms/mgt";
 import { defineCriterion, defineScope, defineSupplierClass, installSup, supManifest } from "@qms/sup";
 import { configureAudits, defineSeverity, installQev, qevManifest } from "@qms/qev";
-import { cusManifest, defineReportType, defineScreeningQuestion, installCus } from "@qms/cus";
+import { configureNotices, cusManifest, defineReportType, defineScreeningQuestion, installCus } from "@qms/cus";
 import { configureTraining, installPeo, peoManifest, setMatrixRule } from "@qms/peo";
 import { assignRole, createUser, defineNumberingScheme, defineRole, KERNEL_MIGRATIONS_DIR, runMigrations, withTenant } from "@qms/kernel";
 import pg from "pg";
@@ -264,6 +264,9 @@ export const COMPLAINT_ROLES = [
   { key: "customer_service", name: "Customer service (complaint logging)", permissions: ["cus.complaint.log"], users: ["author@qms-demo.example"] },
   { key: "qa_complaints", name: "QA (complaint investigation and closure)", permissions: ["cus.complaint.investigate", "cus.complaint.close"], users: ["checker@qms-demo.example"] },
   { key: "regulatory_affairs", name: "Regulatory affairs (reportability, reports)", permissions: ["cus.reportability.decide", "cus.report.submit"], users: ["approver@qms-demo.example"] },
+  // Advisory notices / recall (CUS part 2), DEMO for Q-022: QA raises and follows up, the QA Head approves and issues.
+  { key: "notice_coordinator", name: "Advisory notice coordinator", permissions: ["cus.notice.raise"], users: ["checker@qms-demo.example"] },
+  { key: "notice_approver", name: "Advisory notice approver", permissions: ["cus.notice.approve"], users: ["approver@qms-demo.example"] },
 ] as const;
 
 export async function setupComplaintRoles(c: pg.ClientBase): Promise<void> {
@@ -285,6 +288,13 @@ export async function setupComplaints(c: pg.ClientBase): Promise<void> {
   await defineScreeningQuestion(c, { key: "recurrence", text: "Could the malfunction recur and lead to harm? (demo)", position: 2 });
   await defineReportType(c, { key: "demo_serious", jurisdiction: "Demo authority", name: "Serious incident (demo)", deadlineDays: 15 });
   await defineReportType(c, { key: "demo_other", jurisdiction: "Demo authority", name: "Other reportable event (demo)", deadlineDays: 30 });
+  await setupNotices(c);
+}
+
+/** Enables advisory notices / recall with RGI-AN numbering. */
+export async function setupNotices(c: pg.ClientBase): Promise<void> {
+  await defineNumberingScheme(c, { key: "an", pattern: "RGI-AN-{SEQ}", padding: 3 });
+  await configureNotices(c, { noticeScheme: "an" });
 }
 
 export async function setupFormsAndExternal(c: pg.ClientBase, ownerUserId: string): Promise<void> {

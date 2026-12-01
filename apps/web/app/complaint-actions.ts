@@ -1,6 +1,6 @@
 "use server";
 // PROTOTYPE server actions for complaints and regulatory reports (CUS): parse forms, call @qms/cus, redirect.
-import { actOnComplaint, actOnReport, decideReportability, logComplaint, recordCustomerResponse, recordFsca, type ComplaintActionInput, type ReportActionInput } from "@qms/cus";
+import { actOnComplaint, actOnNotice, actOnReport, addRecipient, decideReportability, logComplaint, raiseNotice, recordAcknowledgement, recordAuthorityNotification, recordCustomerResponse, recordFsca, removeRecipient, type ComplaintActionInput, type NoticeAction, type ReportActionInput } from "@qms/cus";
 import { redirect } from "next/navigation";
 import { afterAction, asUser, currentUser, qms, verifierFor } from "../lib/server";
 
@@ -125,5 +125,68 @@ export async function fscaAction(form: FormData): Promise<void> {
   await on(`/complaints/reports/${reportId}`, "Field safety corrective action recorded.", async () => {
     await asUser(user, (c) => recordFsca(c, { reportId, fsca: text(form, "fsca") }));
     return null;
+  });
+}
+
+export async function raiseNoticeAction(form: FormData): Promise<void> {
+  const user = await currentUser();
+  let target: string;
+  try {
+    const r = await asUser(user, (c) =>
+      raiseNotice(c, clean({
+        kind: text(form, "kind") as "recall",
+        reason: text(form, "reason"),
+        products: text(form, "products"),
+        lots: text(form, "lots").split(",").map((x) => x.trim()).filter(Boolean),
+        customerAction: text(form, "customerAction"),
+        complaintRef: opt(form, "complaintRef"),
+      })),
+    );
+    await afterAction();
+    target = withParam(`/notices/${r.noticeId}`, "ok", `Raised ${r.number}. Add the distribution list, then ask for approval.`);
+  } catch (e) {
+    target = withParam("/notices", "error", message(e));
+  }
+  redirect(target);
+}
+
+export async function recipientAction(form: FormData): Promise<void> {
+  const user = await currentUser();
+  const noticeId = text(form, "noticeId");
+  const remove = opt(form, "removeId");
+  await on(`/notices/${noticeId}`, remove ? "Recipient removed." : "Recipient added.", async () => {
+    if (remove) await asUser(user, (c) => removeRecipient(c, { recipientId: remove }));
+    else await asUser(user, (c) => addRecipient(c, clean({ noticeId, customer: text(form, "customer"), contact: text(form, "contact"), quantity: opt(form, "quantity") })));
+    return null;
+  });
+}
+
+export async function acknowledgementAction(form: FormData): Promise<void> {
+  const user = await currentUser();
+  const noticeId = text(form, "noticeId");
+  await on(`/notices/${noticeId}`, "Recorded.", async () => {
+    await asUser(user, (c) => recordAcknowledgement(c, clean({ recipientId: text(form, "recipientId"), acknowledgedOn: opt(form, "acknowledgedOn"), response: opt(form, "response"), justification: opt(form, "justification") })));
+    return null;
+  });
+}
+
+export async function authorityAction(form: FormData): Promise<void> {
+  const user = await currentUser();
+  const noticeId = text(form, "noticeId");
+  await on(`/notices/${noticeId}`, "Authority notification recorded.", async () => {
+    await asUser(user, (c) => recordAuthorityNotification(c, { noticeId, authority: text(form, "authority"), notifiedOn: text(form, "notifiedOn"), reference: text(form, "reference") }));
+    return null;
+  });
+}
+
+export async function noticeStepAction(form: FormData): Promise<void> {
+  const user = await currentUser();
+  const noticeId = text(form, "noticeId");
+  const action = text(form, "action") as NoticeAction;
+  await on(`/notices/${noticeId}`, { approve: "Notice approved.", issue: "Notice issued.", close: "Notice closed.", cancel: "Notice cancelled." }[action] ?? "Done.", async () => {
+    const r = await asUser(user, (c) =>
+      actOnNotice(c, { gates: qms().gates, verifier: verifierFor(user) }, clean({ noticeId, action, signature: action === "cancel" ? undefined : { credentials: credentials(form) }, reason: opt(form, "reason"), issuedOn: opt(form, "issuedOn"), effectiveness: opt(form, "effectiveness") })),
+    );
+    return r.ok ? null : r.message;
   });
 }

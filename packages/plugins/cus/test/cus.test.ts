@@ -26,7 +26,7 @@ describe('@req("CUS-REQ-001") setup', () => {
     await expect(as(app, s, s.admin, (c) => defineScreeningQuestion(c, { key: "x", text: " ", position: 1 }))).rejects.toThrow(/question/);
     await expect(as(app, s, s.admin, (c) => defineReportType(c, { key: "x", jurisdiction: "EU", name: "x", deadlineDays: -1 }))).rejects.toThrow();
     await as(app, s, s.admin, (c) => defineScreeningQuestion(c, { key: "q", text: "Old question", position: 1, active: false }));
-    expect(cusManifest.workflows).toEqual([CUS_COMPLAINT_WORKFLOW.key, CUS_REPORT_WORKFLOW.key]);
+    expect(cusManifest.workflows).toEqual([CUS_COMPLAINT_WORKFLOW.key, CUS_REPORT_WORKFLOW.key, "cus.notice"]);
     const audit = await admin.query(`SELECT action FROM kernel.audit_event WHERE tenant_id = $1 AND action LIKE 'cus.%'`, [s.tenantId]);
     expect(audit.rows.map((r) => r.action)).toEqual(["cus.configured", "cus.screening_question.defined"]);
   });

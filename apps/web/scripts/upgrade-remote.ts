@@ -13,6 +13,7 @@
  *  - nonconformance and CAPA (QEV): demo roles, numbering and severities
  *  - internal audit (QEV): auditor role, QA Head audit permission, RGI-IA numbering
  *  - complaints (CUS): demo roles, numbering, demo screening questions and report types
+ *  - advisory notices / recall (CUS): coordinator and approver demo roles, RGI-AN numbering
  *
  * Usage (from apps/web, after `vercel env pull .env.supabase.local`):
  *   SEED_TARGET_URL=$POSTGRES_URL_NON_POOLING npx tsx scripts/upgrade-remote.ts
@@ -33,7 +34,7 @@ import { peoManifest, peoSubscriber, reconcileAssignments } from "@qms/peo";
 import pg from "pg";
 import { configureReadAcknowledgement, storeApprovedPdf } from "@qms/doc";
 import { supabaseFileStore } from "@qms/storage";
-import { setupChangeControl, setupChangeControlRoles, setupComplaintRoles, setupComplaints, setupInternalAudit, setupQualityEvents, setupQualityRoles, setupSupplierRoles, setupSuppliers, setupFormsAndExternal, setupLayout, setupTraining } from "./seed";
+import { setupChangeControl, setupChangeControlRoles, setupComplaintRoles, setupComplaints, setupNotices, setupInternalAudit, setupQualityEvents, setupQualityRoles, setupSupplierRoles, setupSuppliers, setupFormsAndExternal, setupLayout, setupTraining } from "./seed";
 
 const TLS = "?uselibpqcompat=true&sslmode=require";
 const withTls = (u: string) => `${u.split("?")[0]}${TLS}`;
@@ -125,9 +126,9 @@ const created = await withTenant(app, { tenantId }, async (c) => {
     await setupQualityRoles(c);
     console.log("defined NCR, CAPA and internal-audit roles for the demo users");
   }
-  if ((await c.query(`SELECT 1 FROM kernel.role WHERE key = 'regulatory_affairs'`)).rowCount === 0) {
+  if ((await c.query(`SELECT 1 FROM kernel.role WHERE key = 'notice_approver'`)).rowCount === 0) {
     await setupComplaintRoles(c);
-    console.log("defined complaint roles for the demo users");
+    console.log("defined complaint and advisory-notice roles for the demo users");
   }
   return { made, controllerId: controller.id };
 });
@@ -180,6 +181,10 @@ await withTenant(app, { tenantId, userId: created.controllerId }, async (c) => {
   if ((await c.query(`SELECT 1 FROM cus.settings`)).rowCount === 0) {
     await setupComplaints(c);
     console.log("configured complaints (RGI-CMP / RGI-VIG numbering, demo questions and report types)");
+  }
+  if ((await c.query(`SELECT 1 FROM cus.settings WHERE notice_scheme IS NOT NULL`)).rowCount === 0) {
+    await setupNotices(c);
+    console.log("configured advisory notices (RGI-AN numbering)");
   }
   if ((await c.query(`SELECT 1 FROM peo.settings`)).rowCount === 0) {
     await setupTraining(c);

@@ -326,6 +326,26 @@ async function complaintsAndReporting(service: Browser, qa: Browser, ra: Browser
   expect((await qa.submit(page, (f) => f.fields.action === "close", { password: passwordOf("checker@qms-demo.example") })).includes("Complaint closed"), "QA closed the complaint (signed)");
 }
 
+/** Advisory notice / recall (CUS-REQ-010..014); notices are created locally only. */
+async function advisoryNotice(qa: Browser, head: Browser): Promise<void> {
+  expect((await qa.get("/notices")).includes("Raise a notice"), "QA opens advisory notices with the raise form");
+  if (!LOCAL) return;
+  const raised = await qa.submit("/notices", (f) => f.html.includes('name="customerAction"'), {
+    kind: "recall", products: "Sterilization pouch 100x200", lots: "L2612", reason: "Seal failure (smoke)", customerAction: "Quarantine and return affected pouches",
+  });
+  const page = raised.split("?")[0] as string;
+  expect(/^\/notices\/[0-9a-f-]{36}$/.test(page) && /RGI-AN-\d+/.test(raised), "QA raised a recall");
+  const pw = passwordOf("approver@qms-demo.example");
+  expect((await head.submit(page, (f) => f.fields.action === "approve", { password: pw })).includes("at least one recipient"), "approval refused without a distribution list");
+  expect((await qa.submit(page, (f) => f.html.includes('name="customer"'), { customer: "City Hospital", contact: "cssd@city.example", quantity: "200" })).includes("Recipient added"), "QA added a recipient");
+  expect((await head.submit(page, (f) => f.fields.action === "approve", { password: pw })).includes("Notice approved"), "QA Head approved the recall (signed)");
+  expect((await head.submit(page, (f) => f.fields.action === "issue", { issuedOn: "2026-12-01", password: pw })).includes("Notice issued"), "QA Head issued the recall (signed)");
+  expect((await qa.submit(page, (f) => f.html.includes('name="authority"'), { authority: "Competent authority (demo)", notifiedOn: "2026-12-01", reference: "FSCA-1" })).includes("Authority notification recorded"), "QA recorded the authority notification");
+  expect((await head.submit(page, (f) => f.fields.action === "close", { effectiveness: "x", password: pw })).includes("neither acknowledged"), "closure blocked until every recipient is answered");
+  expect((await qa.submit(page, (f) => f.fields.recipientId !== undefined, { acknowledgedOn: "2026-12-03", response: "200 quarantined" })).includes("Recorded"), "QA recorded the customer's acknowledgement");
+  expect((await head.submit(page, (f) => f.fields.action === "close", { effectiveness: "All stock traced and returned", password: pw })).includes("Notice closed"), "QA Head closed the recall (signed)");
+}
+
 async function main(): Promise<void> {
   const author = new Browser("author@qms-demo.example");
   const checker = new Browser("checker@qms-demo.example");
@@ -555,6 +575,7 @@ async function main(): Promise<void> {
   await nonconformanceAndCapa(author, checker, reviewerBrowser, approver);
   await internalAudit(approver, reviewerBrowser);
   await complaintsAndReporting(author, checker, approver);
+  await advisoryNotice(checker, approver);
   console.log("\nSmoke test passed.");
 }
 

@@ -3,7 +3,7 @@
 **Generated** by `pnpm rtm` from `docs/requirements/*.md` and the `@req(…)` tags in package tests. Do not edit by hand.
 A requirement is *tested* when at least one test carries its tag; the tests pass when `pnpm verify` is green.
 
-Requirements: 207 · tested: 204 · not yet built: 3 (of which must-have: DOC-REQ-023)
+Requirements: 212 · tested: 209 · not yet built: 3 (of which must-have: DOC-REQ-023)
 
 | Requirement | ISO / source | Priority | Test file(s) | Status |
 |---|---|---|---|---|
@@ -23,6 +23,11 @@ Requirements: 207 · tested: 204 · not yet built: 3 (of which must-have: DOC-RE
 | CUS-REQ-005 Regulatory reports run on a versioned workflow: draft → submitted (signed, submission date, authority referenc | 8.2.3; brief M-21 | M | packages/plugins/cus/test/cus.test.ts | Tested |
 | CUS-REQ-006 QA (cus.complaint.close) closes the complaint with a signature only when it was investigated (or justified), t | 8.2.2, 8.2.3; brief M-20 | M | packages/plugins/cus/test/cus.test.ts | Tested |
 | CUS-REQ-007 Complaint and report registers (by product, status, overdue), "my customer tasks", history per record, tenant  | 8.2.2, 8.4; brief M-20 | M | packages/plugins/cus/test/cus.test.ts | Tested |
+| CUS-REQ-010 Holders of cus.notice.raise raise a numbered notice at any time: type (advisory notice, recall, field safety n | 8.3.3, 7.2.3 d; D1 §3.7 | M | packages/plugins/cus/test/notices.test.ts | Tested |
+| CUS-REQ-011 The distribution list (customer, contact, quantity supplied) is kept on the notice while it is a draft; | 8.3.3; D1 §3.7 | M | packages/plugins/cus/test/notices.test.ts | Tested |
+| CUS-REQ-012 The notice is approved with an e-signature by a holder of cus.notice.approve (Q-022) and then issued with an e | 8.3.3, 4.2.5 | M | packages/plugins/cus/test/notices.test.ts | Tested |
+| CUS-REQ-013 After issue each recipient's acknowledgement (date and response) or a justification why none can be obtained i | 8.3.3, 8.2.3, 7.2.3 d; D1 §3.7 | M | packages/plugins/cus/test/notices.test.ts | Tested |
+| CUS-REQ-014 The notice is closed with an effectiveness summary and an e-signature only when every recipient is acknowledge | 8.3.3; D1 §3.7 | M | packages/plugins/cus/test/notices.test.ts | Tested |
 | DOC-REQ-001 A tenant admin can define document types (e.g. | 4.2.4 | M | packages/plugins/doc/test/setup.test.ts | Tested |
 | DOC-REQ-002 A document number is generated from the tenant's numbering scheme when the document is created (e.g. | 4.2.4(e) | M | packages/plugins/doc/test/documents.test.ts | Tested |
 | DOC-REQ-003 Form template numbers are derived from the parent document and a form sequence, plus the form revision (RGI: < | 4.2.4(c) | M | packages/plugins/doc/test/forms.test.ts | Tested |

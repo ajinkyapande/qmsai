@@ -1,10 +1,10 @@
 import type pg from "pg";
 
 export interface CustomerTask {
-  kind: "complaint" | "report";
+  kind: "complaint" | "report" | "notice";
   recordId: string;
   number: string;
-  task: "investigate" | "decide_reportability" | "respond" | "close" | "submit_report";
+  task: "investigate" | "decide_reportability" | "respond" | "close" | "submit_report" | "approve_notice" | "issue_notice" | "follow_up_notice";
   detail: string;
 }
 
@@ -28,6 +28,12 @@ export async function listMyCustomerTasks(client: pg.ClientBase, userId: string)
      UNION ALL
      SELECT 'report', r.id, r.number, 'submit_report', 'due ' || to_char(r.due_on, 'YYYY-MM-DD') FROM cus.report r
       WHERE r.status = 'draft' AND 'cus.report.submit' IN (SELECT permission FROM perms)
+     UNION ALL
+     SELECT 'notice', n.id, n.number, CASE n.status WHEN 'draft' THEN 'approve_notice' WHEN 'approved' THEN 'issue_notice' ELSE 'follow_up_notice' END, n.products
+       FROM cus.notice n
+      WHERE (n.status IN ('draft', 'approved') AND 'cus.notice.approve' IN (SELECT permission FROM perms)
+             AND EXISTS (SELECT 1 FROM cus.notice_recipient r WHERE r.notice_id = n.id))
+         OR (n.status = 'issued' AND 'cus.notice.raise' IN (SELECT permission FROM perms))
      ORDER BY 3, 4`,
     [userId],
   );
@@ -40,7 +46,8 @@ export async function customerHistory(client: pg.ClientBase, recordId: string): 
     `SELECT e.occurred_at AS at, u.display_name AS "actorName", e.action, e.reason
        FROM kernel.audit_event e LEFT JOIN kernel.app_user u ON u.id = e.actor_user_id
       WHERE e.record_id = $1::text
-         OR e.record_id IN (SELECT workflow_instance_id::text FROM cus.complaint WHERE id = $1::uuid UNION SELECT workflow_instance_id::text FROM cus.report WHERE id = $1::uuid)
+         OR e.record_id IN (SELECT workflow_instance_id::text FROM cus.complaint WHERE id = $1::uuid UNION SELECT workflow_instance_id::text FROM cus.report WHERE id = $1::uuid
+                            UNION SELECT workflow_instance_id::text FROM cus.notice WHERE id = $1::uuid)
       ORDER BY e.seq`,
     [recordId],
   );
