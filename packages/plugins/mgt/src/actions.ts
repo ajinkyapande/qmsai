@@ -2,6 +2,7 @@ import { appendAuditEvent, completeDueItem, hasPermission, type DomainEvent, typ
 import type pg from "pg";
 import { z } from "zod";
 import { getChange, insertAction, notifyApprovers } from "./changes";
+import { signedInUser } from "./people";
 import { requirePermission } from "./permissions";
 
 const NewAction = z.object({
@@ -13,20 +14,13 @@ const NewAction = z.object({
   docNumber: z.string().trim().min(1).optional(),
 });
 
-async function signedIn(client: pg.ClientBase): Promise<string> {
-  const me = await client.query<{ id: string | null }>(`SELECT NULLIF(current_setting('app.user_id', true), '') AS id`);
-  const userId = (me.rows as [{ id: string | null }])[0].id;
-  if (userId === null) throw new Error("permission denied: no signed-in user");
-  return userId;
-}
-
 async function mayManage(client: pg.ClientBase, userId: string, initiatorUserId: string): Promise<boolean> {
   return userId === initiatorUserId || (await hasPermission(client, userId, "mgt.change.approve"));
 }
 
 /** Adds an action to an approved change (MGT-REQ-005): by its initiator or a QA Head. A document number links it to DOC (MGT-REQ-006). */
 export async function addAction(client: pg.ClientBase, input: z.input<typeof NewAction>): Promise<string> {
-  const userId = await signedIn(client);
+  const userId = await signedInUser(client);
   const a = NewAction.parse(input);
   const c = await getChange(client, a.changeId);
   if (c.status !== "implementation") throw new Error("actions can be added only while the change is being implemented");
@@ -62,7 +56,7 @@ async function openAction(client: pg.ClientBase, actionId: string): Promise<{ ow
 
 /** Completes an action with evidence: its owner or a QA Head (MGT-REQ-005). Audited. */
 export async function completeAction(client: pg.ClientBase, input: { actionId: string; evidence: string }): Promise<void> {
-  const userId = await signedIn(client);
+  const userId = await signedInUser(client);
   const a = await openAction(client, input.actionId);
   if (a.owner_user_id !== userId && !(await hasPermission(client, userId, "mgt.change.approve"))) throw new Error("permission denied: only the owner or a QA Head can complete this action");
   const evidence = input.evidence.trim();

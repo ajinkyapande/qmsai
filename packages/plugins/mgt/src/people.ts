@@ -24,3 +24,11 @@ export async function holdersOf(client: pg.ClientBase, permission: string): Prom
   );
   return rows.map((r) => r.id);
 }
+
+/** The signed-in user, or an error when there is none. */
+export async function signedInUser(client: pg.ClientBase): Promise<string> {
+  const me = await client.query<{ id: string | null }>(`SELECT NULLIF(current_setting('app.user_id', true), '') AS id`);
+  const userId = (me.rows as [{ id: string | null }])[0].id;
+  if (userId === null) throw new Error("permission denied: no signed-in user");
+  return userId;
+}

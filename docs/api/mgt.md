@@ -103,3 +103,60 @@ approved before the event, with evidence "`<doc> Rev NN effective <date>`". · M
 `registerMgtGates(gates: GateRegistry)` — registers the mandatory checks `mgt.assessments_complete` (gate
 `mgt.change.disposition`) and `mgt.actions_finished` (gate `mgt.change.closure`). Every app that runs MGT
 transitions must call it. · MGT-REQ-004, 007
+
+## Quality policy (MGT-REQ-010, 011)
+
+### `publishQualityPolicy`
+`publishQualityPolicy(client, verifier, { statement, reviewDueDate?, credentials }): Promise<PublishPolicyResult>` —
+needs `mgt.policy.approve`. Adds the next policy version signed "Quality policy approved" (append-only), audits it and
+notifies every active user (`mgt.policy_published`, link `/policy`). Returns `{ ok: true, version }` or
+`{ ok: false, code: "signature_rejected" }`.
+
+### `qualityPolicyVersions`
+`qualityPolicyVersions(client): Promise<PolicyVersion[]>` — every version, newest (= current) first, with publisher
+and review-due date.
+
+### `acknowledgePolicy`
+`acknowledgePolicy(client, { version })` — the signed-in user confirms they have read and understood the current
+version. Idempotent; only the current version; audited once.
+
+### `policyAcknowledgements`
+`policyAcknowledgements(client)` — `{ version, confirmed[], pending[] }` over active users for the current version,
+or `null` when no policy is published.
+
+## Quality objectives (MGT-REQ-012..015)
+
+### `configureObjectives`
+`configureObjectives(client, { amberBandPercent | null, escalateAfterRedPeriods | null, escalateToPermission | null })`
+— needs `mgt.objective.manage`. Optional rating rules (Q-035): an amber band in percent of the target, and
+notification of the holders of a permission after N consecutive red periods (both or neither). Audited.
+
+### `defineObjective`
+`defineObjective(client, ObjectiveFields): Promise<string>` — needs `mgt.objective.manage`. Fields: `ref` (unique),
+`statement`, `metric`, `unit`, `direction` (`higher` / `lower` is better), `target`, `ownerUserId` (active),
+`department?`, `period` (`monthly` | `quarterly` | `half_yearly` | `yearly`), `startDate`, `endDate`. Audited.
+
+### `updateObjective`
+`updateObjective(client, { objectiveId, reason, active?, ...fields without ref })` — needs `mgt.objective.manage`;
+reason required; `active: false` retires it. Audited with before/after.
+
+### `recordMeasurement`
+`recordMeasurement(client, { objectiveId, periodStart, actual, comment?, reason? }): Promise<Rating>` — the owner or
+a holder of `mgt.objective.manage`; active objectives, period inside the timeline. A second value for the same period
+is a correction and needs `reason`; values are append-only. May notify (`mgt.objective_red`) per the settings.
+
+### `rate`
+`rate({ direction, target }, actual, amberBandPercent | null): Rating` — `green` when the target is met; otherwise
+`amber` within the band, else `red`.
+
+### `getObjective`
+`getObjective(client, objectiveId): Promise<ObjectiveView>` — the objective with every measurement (corrections
+flagged `current: false` on the replaced value) and its latest current value.
+
+### `objectivesDashboard`
+`objectivesDashboard(client): Promise<ObjectiveSummary[]>` — active objectives by reference with latest value, rating
+and the ratings of the last six periods.
+
+### Types
+`PolicyVersion`, `PublishPolicyResult`, `Measurement`, `ObjectiveFields`, `ObjectiveSettings`, `ObjectiveSummary`,
+`ObjectiveView`, `Rating` — see the source.

@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Quality policy and objectives — MGT part 2 (branches plugin/mgt-2, app/policy-objectives; MGT-REQ-010..015)
+- Quality policy published as signed, numbered versions; every active user is asked to confirm "read and understood";
+  confirmed / pending list for the current version.
+- Measurable quality objectives (KPI, unit, direction, target, owner, period, timeline); values recorded per period by
+  the owner, corrections with a reason (append-only); green/red against target, optional amber band and optional
+  escalation after N red periods (tenant settings, off by default; Q-035); dashboard with trend.
+
 ### Controlled form templates (branches plugin/doc-15, app/form-schema; DOC-REQ-071)
 - A form revision carries its field schema (text, textarea, number, date, yes/no, choice). It is signed with the
   revision, frozen on approval and copied into the next revision. DOC implements the kernel port
