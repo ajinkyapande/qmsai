@@ -75,6 +75,10 @@ Recomputes the current tenant's chain; detects changed content, broken links, ga
 `createUser(client, { email, displayName }): Promise<userId>` — creates an active user in the current tenant; e-mail
 unique per tenant ignoring case. Audited (`kernel.user.created`). · KER-REQ-100
 
+### `setDisplayName`
+`setDisplayName(client, { userId, displayName }): Promise<void>` — the signed-in user for themselves, or a holder of
+`kernel.user.admin` for anyone. Trimmed, not empty. Audited with before / after (`kernel.user.renamed`). · KER-REQ-103
+
 ### `setUserStatus`
 `setUserStatus(client, { userId, status: "active" | "disabled", reason }): Promise<void>` — reason required; disabled
 users hold no permissions. Audited. Throws `unknown user`. · KER-REQ-100, 101

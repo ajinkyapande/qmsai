@@ -46,6 +46,7 @@ describe("kernel public API", () => {
       "runDueScan",
       "runMigrations",
       "scheduleDueItem",
+      "setDisplayName",
       "setGateAbsentMode",
       "setPluginEnabled",
       "setUserStatus",

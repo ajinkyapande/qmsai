@@ -3,7 +3,7 @@
 **Generated** by `pnpm rtm` from `docs/requirements/*.md` and the `@req(…)` tags in package tests. Do not edit by hand.
 A requirement is *tested* when at least one test carries its tag; the tests pass when `pnpm verify` is green.
 
-Requirements: 218 · tested: 215 · not yet built: 3 (of which must-have: DOC-REQ-023)
+Requirements: 219 · tested: 216 · not yet built: 3 (of which must-have: DOC-REQ-023)
 
 | Requirement | ISO / source | Priority | Test file(s) | Status |
 |---|---|---|---|---|
@@ -105,6 +105,7 @@ Requirements: 218 · tested: 215 · not yet built: 3 (of which must-have: DOC-RE
 | KER-REQ-100 Each tenant has its own users. | 5.5.1; ARCHITECTURE §8.1 |  | packages/kernel/test/identity.test.ts | Tested |
 | KER-REQ-101 Roles and their permissions are defined per tenant. | 5.5.1 |  | packages/kernel/test/identity.test.ts | Tested |
 | KER-REQ-102 Assigning or removing a role needs a reason, is written to the audit trail, and publishes kernel.user.role_cha | 5.5.1, 4.2.5; PLUGIN_CONTRACT §4 |  | packages/kernel/test/identity.test.ts | Tested |
+| KER-REQ-103 A user can change their own display name; | 5.5.1, 4.2.5; user request 2026-12-01 | M | packages/kernel/test/identity.test.ts | Tested |
 | KER-REQ-110 A numbering scheme is defined per tenant as a pattern with exactly one {SEQ} token, other {TOKEN} placeholders | 4.2.4(e); CLAUDE.md (patterns per tenant) |  | packages/kernel/test/numbering.test.ts | Tested |
 | KER-REQ-111 Numbers are gap-free per tenant, scheme and token values (e.g. | 4.2.4(e); DOC-REQ-002 |  | packages/kernel/test/numbering.test.ts | Tested |
 | KER-REQ-112 Numbers are rendered with zero padding (RGI-SOP-SCM-007); | 4.2.4(e) |  | packages/kernel/test/numbering.test.ts | Tested |
