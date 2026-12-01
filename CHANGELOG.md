@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Document access (branches plugin/doc-8, app/access; DOC-REQ-050, 092, 095)
+- Superseded / obsolete / withdrawn revisions open only with `doc.revision.view_superseded` and show a "no longer
+  current" warning; drafts only for people in the approval workflow; PDFs follow the same rules.
+- Administration → Document access: limit a role to document types and departments (e.g. SOP/QA).
+- Document controllers reassign a document's owner (with reason); the open periodic review follows.
+- Pre-commit hook: `QMS_SKIP_GUIDE=1` skips the user guide rebuild. Smoke test 55 checks.
+
+
 ### SOP PDF in the company layout (branches kernel/files-generated, adapter/storage, plugin/doc-7, app/pdf)
 - "⇩ PDF" on every structured document: header block, numbered sections, revision history, Prepared / Checked /
   Approved table from the e-signatures, footer with form number and confidentiality note (DOC-REQ-060).

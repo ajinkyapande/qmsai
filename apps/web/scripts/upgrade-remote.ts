@@ -76,6 +76,15 @@ const created = await withTenant(app, { tenantId }, async (c) => {
       console.log(`defined role ${r.key}`);
     }
   }
+  // DOC-REQ-050: approvers and document controllers may open superseded revisions (demo choice).
+  for (const roleKey of ["approver", "doc_admin"]) {
+    const perms = (await c.query<{ permission: string }>(`SELECT permission FROM kernel.role_permission WHERE role_key = $1`, [roleKey])).rows.map((r) => r.permission);
+    const name = (await c.query<{ name: string }>(`SELECT name FROM kernel.role WHERE key = $1`, [roleKey])).rows[0]?.name;
+    if (name !== undefined && !perms.includes("doc.revision.view_superseded")) {
+      await defineRole(c, { key: roleKey, name, permissions: [...perms, "doc.revision.view_superseded"] });
+      console.log(`role ${roleKey}: may open superseded revisions`);
+    }
+  }
   const made: typeof NEW_USERS = [];
   for (const u of NEW_USERS) {
     if ((await c.query(`SELECT 1 FROM kernel.app_user WHERE email = $1`, [u.email])).rowCount !== 0) continue;

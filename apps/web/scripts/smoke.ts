@@ -217,6 +217,16 @@ async function main(): Promise<void> {
   expect(reviewed.includes("Periodic review recorded") && !reviewed.startsWith(page), "periodic review (no change) opened a new revision draft");
   const draft = await author.get(reviewed.split("?")[0] as string);
   expect(draft.includes("No change, periodic revision"), "draft carries the reason 'No change, periodic revision'");
+  // Access (DOC-REQ-050, 092, 095): drafts are closed to people outside the workflow; controllers reassign owners.
+  expect((await reviewer.get(reviewed.split("?")[0] as string)).includes("not effective yet"), "draft is closed to people outside its approval workflow");
+  const controller = new Browser("controller@qms-demo.example");
+  await controller.signIn();
+  const ownerPage = await controller.get(page);
+  const newOwner = /<option value="([0-9a-f-]{36})">Chetan Checker<\/option>/.exec(ownerPage)?.[1] as string;
+  const reassigned = await controller.submit(page, (f) => f.html.includes('name="newOwnerUserId"'), { newOwnerUserId: newOwner, reason: "Handover (smoke)" });
+  expect(reassigned.includes("Owner reassigned"), "document controller reassigned the owner");
+  expect((await controller.get("/admin/document-access")).includes("Roles with document permissions"), "document controller opens document access");
+  expect((await author.get("/admin/document-access")).includes("Only document controllers"), "others are refused document access settings");
   const draftPdf = await pdfOf(author, reviewed.split("?")[0] as string);
   expect(draftPdf.status === 200 && isPdf(draftPdf.bytes), "draft revision opens as a (draft-marked) PDF");
   // Administration: only the admin manages users; locally, an invitation is followed through to a first sign-in.

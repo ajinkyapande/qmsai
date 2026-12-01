@@ -1,6 +1,6 @@
 "use server";
 // PROTOTYPE server actions: parse forms, call tested packages, redirect with a message. No business rules here.
-import { actOnRevision, completePeriodicReview, createDocument, saveSection, startRevision, type RevisionAction } from "@qms/doc";
+import { actOnRevision, completePeriodicReview, createDocument, reassignOwner, saveSection, setRoleScope, startRevision, type RevisionAction } from "@qms/doc";
 import { markNotificationsRead } from "@qms/kernel";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
@@ -327,6 +327,43 @@ export async function resetPasswordAction(form: FormData): Promise<void> {
     } catch (e) {
       target = `/reset-password?token=${encodeURIComponent(token)}&error=${encodeURIComponent(message(e))}`;
     }
+  }
+  redirect(target);
+}
+
+// ---------------------------------------------------------------- document access (DOC-REQ-092, 095)
+
+export async function reassignOwnerAction(form: FormData): Promise<void> {
+  const user = await currentUser();
+  const revisionId = text(form, "revisionId");
+  let target: string;
+  try {
+    await asUser(user, (c) => reassignOwner(c, { documentId: text(form, "documentId"), newOwnerUserId: text(form, "newOwnerUserId"), reason: text(form, "reason") }));
+    target = withParam(`/documents/${revisionId}`, "ok", "Owner reassigned.");
+  } catch (e) {
+    target = withParam(`/documents/${revisionId}`, "error", message(e));
+  }
+  redirect(target);
+}
+
+// Scopes as text, one per line or comma-separated: "SOP/QA", "* / SCM" (any type), "SOP / *". Empty = all documents.
+export async function setRoleScopeAction(form: FormData): Promise<void> {
+  const user = await currentUser();
+  let target: string;
+  try {
+    const scopes = text(form, "scopes")
+      .split(/[\n,]+/)
+      .map((s) => s.trim())
+      .filter(Boolean)
+      .map((s) => {
+        const [typeCode, department] = s.split("/").map((p) => p.trim());
+        if (!typeCode || !department) throw new Error(`"${s}": write TYPE/DEPARTMENT, e.g. SOP/QA or */SCM`);
+        return { typeCode, department };
+      });
+    await asUser(user, (c) => setRoleScope(c, { roleKey: text(form, "roleKey"), scopes }));
+    target = withParam("/admin/document-access", "ok", "Scope saved.");
+  } catch (e) {
+    target = withParam("/admin/document-access", "error", message(e));
   }
   redirect(target);
 }

@@ -156,8 +156,8 @@ async function main(): Promise<void> {
   const ids = await withTenant(app, { tenantId }, async (c) => {
     await defineRole(c, { key: "author", name: "Author", permissions: ["doc.document.create", "doc.revision.author"] });
     await defineRole(c, { key: "checker", name: "Checker", permissions: ["doc.revision.check"] });
-    await defineRole(c, { key: "approver", name: "Approver", permissions: ["doc.revision.approve"] });
-    await defineRole(c, { key: "doc_admin", name: "Document controller", permissions: ["doc.admin"] });
+    await defineRole(c, { key: "approver", name: "Approver", permissions: ["doc.revision.approve", "doc.revision.view_superseded"] });
+    await defineRole(c, { key: "doc_admin", name: "Document controller", permissions: ["doc.admin", "doc.revision.view_superseded"] });
     await defineRole(c, { key: "admin", name: "Administrator", permissions: ["kernel.user.admin"] });
     await defineRole(c, { key: "reviewer", name: "Periodic reviewer", permissions: ["doc.revision.review"] });
     await defineRole(c, { key: "trainer", name: "Trainer", permissions: ["peo.assessment.author", "peo.training.verify"] });
