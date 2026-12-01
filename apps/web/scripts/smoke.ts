@@ -14,7 +14,8 @@ const LOCAL = /localhost|127\.0\.0\.1/.test(BASE);
 const OUTBOX = new URL("../.mail-outbox.local", import.meta.url);
 /** Logins come from the seed's credentials file: "<name> <email> <password> <description>". */
 const LOGINS = Object.fromEntries(
-  readFileSync(new URL("../.demo-credentials.local", import.meta.url), "utf8")
+  // SMOKE_CREDENTIALS (relative to scripts/) selects another logins file, e.g. the live demo's.
+  readFileSync(new URL(process.env.SMOKE_CREDENTIALS ?? "../.demo-credentials.local", import.meta.url), "utf8")
     .split("\n")
     .map((line) => /(\S+@\S+)\s+(\S+)/.exec(line))
     .filter((m): m is RegExpExecArray => m !== null)

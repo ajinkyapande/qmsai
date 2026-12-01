@@ -1,0 +1,12 @@
+#!/bin/sh
+# Commit messages follow https://cbea.ms/git-commit/ (project rule): subject ≤ 50 characters, capitalized,
+# no trailing period, blank line before the body.
+subject=$(sed -n '1p' "$1")
+second=$(sed -n '2p' "$1")
+case "$subject" in Merge*|Revert*|fixup!*|squash!*) exit 0 ;; esac
+fail() { echo "commit-msg: $1" >&2; echo "  subject: $subject" >&2; exit 1; }
+[ ${#subject} -le 50 ] || fail "subject is ${#subject} characters; keep it to 50"
+case "$subject" in [A-Z]*) ;; *) fail "start the subject with a capital letter (imperative mood)" ;; esac
+case "$subject" in *.) fail "no period at the end of the subject" ;; esac
+[ -z "$second" ] || fail "leave a blank line between subject and body"
+exit 0

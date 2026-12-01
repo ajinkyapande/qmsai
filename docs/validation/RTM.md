@@ -1,181 +1,167 @@
 # Requirements Traceability Matrix
 
-ISO clause → requirement → test → result. **Hand-maintained for now**; an RTM generator that reads `@req(...)` tags from the tests and fails CI on untested MVP requirements is planned (kernel plan).
-Last run: 2026-11-30, `packages/kernel`: 19 test files, 137 tests passed, coverage 100% statements/branches/functions/lines.
+**Generated** by `pnpm rtm` from `docs/requirements/*.md` and the `@req(…)` tags in package tests. Do not edit by hand.
+A requirement is *tested* when at least one test carries its tag; the tests pass when `pnpm verify` is green.
 
-| Requirement | ISO / source | Test file(s) | Result |
-|---|---|---|---|
-| KER-REQ-001 Pinned versions, lockfile | 4.1.6 | test/build-rules.test.ts | Pass |
-| KER-REQ-002 100% coverage gate | CLAUDE.md | test/build-rules.test.ts; vitest.config.ts thresholds | Pass |
-| KER-REQ-003 Import boundaries | CLAUDE.md rule 1 | test/boundaries.test.ts | Pass |
-| KER-REQ-004 Every export documented in docs/api | user request; 4.1.6 | test/api-docs.test.ts (kernel, doc, auth) | Pass |
-| KER-REQ-010 Tenant tables: tenant_id, forced RLS, policy | 4.2.5 | test/rls.test.ts | Pass |
-| KER-REQ-011 Runtime role cannot bypass RLS / no DDL | CLAUDE.md | test/rls.test.ts | Pass |
-| KER-REQ-012 withTenant (SET LOCAL, commit/rollback) | CLAUDE.md | test/with-tenant.test.ts | Pass |
-| KER-REQ-013 Fail closed without tenant | CLAUDE.md | test/rls.test.ts | Pass |
-| KER-REQ-014 Cross-tenant read/write isolation | CLAUDE.md | test/rls.test.ts | Pass |
-| KER-REQ-020 Append only via kernel function | 4.2.4, 4.2.5 | test/audit.test.ts | Pass |
-| KER-REQ-021 UPDATE/DELETE/TRUNCATE rejected for all roles | 4.2.5 | test/audit.test.ts | Pass |
-| KER-REQ-022 Gap-free sequence under concurrency | 4.2.5 | test/audit.test.ts | Pass |
-| KER-REQ-023 SHA-256 hash chain from genesis | CLAUDE.md | test/audit.test.ts | Pass |
-| KER-REQ-024 Chain verification (content, link, gap, tail) | ARCHITECTURE §7.1 | test/audit.test.ts | Pass |
-| KER-REQ-025 Event content (who/what/when/before/after/reason) | 4.2.5 | test/audit.test.ts | Pass |
-| KER-REQ-030 SQL migrations in order, once, checksummed | 4.1.6 | test/migrate.test.ts | Pass |
-| KER-REQ-031 Changed migration refused | 4.1.6 | test/migrate.test.ts | Pass |
-| KER-REQ-032 Configuration validated at start-up | engineering | test/config.test.ts | Pass |
-| KER-REQ-100 Users per tenant, e-mail unique ignoring case | 5.5.1 | test/identity.test.ts | Pass |
-| KER-REQ-101 Permissions only via roles of active users | 5.5.1 | test/identity.test.ts | Pass |
-| KER-REQ-102 Role changes audited and published | 5.5.1, 4.2.5 | test/identity.test.ts | Pass |
-| KER-REQ-110 Numbering scheme validation | 4.2.4(e) | test/numbering.test.ts | Pass |
-| KER-REQ-111 Gap-free numbers (scope, tenant, rollback, concurrency) | 4.2.4(e) | test/numbering.test.ts | Pass |
-| KER-REQ-112 Zero-padded rendering | 4.2.4(e) | test/numbering.test.ts | Pass |
-| KER-REQ-113 Invalid number requests fail clearly | 4.2.4(e) | test/numbering.test.ts | Pass |
-| KER-REQ-120 Events commit with the state change | ADR-0003 | test/events.test.ts | Pass |
-| KER-REQ-121 Event envelope | PLUGIN_CONTRACT §4 | test/events.test.ts | Pass |
-| KER-REQ-122 At-most-once successful delivery (incl. overlapping runs) | PLUGIN_CONTRACT §4 | test/events.test.ts | Pass |
-| KER-REQ-123 Retries and dead-letter | PLUGIN_CONTRACT §4 | test/events.test.ts | Pass |
-| KER-REQ-124 Dispatch per tenant | CLAUDE.md | test/events.test.ts | Pass |
-| KER-REQ-130 Gate aggregation | CLAUDE.md rule 7 | test/gates.test.ts | Pass |
-| KER-REQ-131 Absent-provider modes per tenant | PLUGIN_CONTRACT §6 | test/gates.test.ts | Pass |
-| KER-REQ-132 Mandatory and kernel checks always evaluated | PLUGIN_CONTRACT §6 | test/gates.test.ts | Pass |
-| KER-REQ-133 Check errors fail closed | CLAUDE.md rule 7 | test/gates.test.ts | Pass |
-| KER-REQ-134 Gate evaluations recorded | CLAUDE.md rule 7 | test/gates.test.ts | Pass |
-| KER-REQ-140 Signing needs the active, re-verified signed-in user | 4.2.4, 4.2.5 | test/esignature.test.ts | Pass |
-| KER-REQ-141 Signature content | ARCHITECTURE §7.2 | test/esignature.test.ts | Pass |
-| KER-REQ-142 Rejected attempts audited | 4.2.5 | test/esignature.test.ts | Pass |
-| KER-REQ-143 Signatures permanent | 4.2.5 | test/esignature.test.ts | Pass |
-| KER-REQ-144 Signature binding to content | ARCHITECTURE §7.2 | test/esignature.test.ts | Pass |
-| KER-REQ-145 Canonical content hash | ARCHITECTURE §7.2 | test/esignature.test.ts | Pass |
-| KER-REQ-150 Workflow definitions validated, versioned, immutable, audited | CLAUDE.md rule 5 | test/workflow.test.ts | Pass |
-| KER-REQ-151 Instances pinned to their definition version, one per record | ARCHITECTURE §6 | test/workflow.test.ts | Pass |
-| KER-REQ-152 Allowed actions per state; final states closed | CLAUDE.md rule 6 | test/workflow.test.ts | Pass |
-| KER-REQ-153 Signed-in active user with the permission | 5.5.1 | test/workflow.test.ts | Pass |
-| KER-REQ-154 Segregation of duties | 5.5.1, 4.2.4(a) | test/workflow.test.ts | Pass |
-| KER-REQ-155 Required reasons | 4.2.4, 4.2.5 | test/workflow.test.ts | Pass |
-| KER-REQ-156 Gates block and are linked to the step | CLAUDE.md rule 7 | test/workflow.test.ts | Pass |
-| KER-REQ-157 E-signature with defined meaning, bound to content | 4.2.4(a) | test/workflow.test.ts | Pass |
-| KER-REQ-158 Atomic transition: state, step, audit, events | CLAUDE.md rule 4 | test/workflow.test.ts | Pass |
-| KER-REQ-159 Concurrency: serialised, stale version refused | DOC-REQ-014 | test/workflow.test.ts | Pass |
-| KER-REQ-160 Refusals change nothing and are audited | 4.2.5 | test/workflow.test.ts | Pass |
-| KER-REQ-161 History steps permanent | 4.2.5 | test/workflow.test.ts | Pass |
-| KER-REQ-170 One open due item per kind + record; reschedule replaces | brief §5 | test/due.test.ts | Pass |
-| KER-REQ-171 Completing/cancelling stops reminders | brief §5 | test/due.test.ts | Pass |
-| KER-REQ-172 Reminders at offsets, once each (incl. due day, catch-up) | brief M-01 | test/due.test.ts | Pass |
-| KER-REQ-173 Overdue notice once | brief §5 | test/due.test.ts | Pass |
-| KER-REQ-174 Escalation once to permission holders | brief §5 | test/due.test.ts | Pass |
-| KER-REQ-175 Recipients: assigned user or active permission holders | 5.5.1 | test/due.test.ts | Pass |
-| KER-REQ-176 Inbox + Notifier port (title and link only), retries | ARCHITECTURE §10.2 | test/due.test.ts | Pass |
-| KER-REQ-177 Repeatable per-tenant due scan | ARCHITECTURE §3 | test/due.test.ts | Pass |
-| KER-REQ-178 Workflow states schedule/complete due items | ARCHITECTURE §6 | test/workflow-due.test.ts | Pass |
-| KER-REQ-180 Upload requests: limits, tenant path, 5-min URL | CLAUDE.md; ADR-0006 | test/files.test.ts | Pass |
-| KER-REQ-181 Upload confirmation: exists, size, SHA-256, audited | 4.2.4(g), 4.2.5 | test/files.test.ts | Pass |
-| KER-REQ-182 Downloads: own tenant, stored only, 5-min URL, audited | CLAUDE.md | test/files.test.ts | Pass |
-| KER-REQ-183 File records not deletable by the app | 4.2.5 | test/files.test.ts | Pass |
-| KER-REQ-190 Form schema validation | DOC-REQ-071 | test/forms.test.ts | Pass |
-| KER-REQ-191 Form data validation, all errors at once | 4.2.5 | test/forms.test.ts | Pass |
-| KER-REQ-192 Records reference controlled template version; audited | 4.2.4, 4.2.5 | test/forms.test.ts | Pass |
-| KER-REQ-193 Corrections are new versions with a reason | CLAUDE.md rule 6 | test/forms.test.ts | Pass |
-| KER-REQ-194 Health fields masked without permission | 4.2.5 | test/forms.test.ts | Pass |
-| KER-REQ-200 Plugin manifests validated | CLAUDE.md rule 3 | test/manifest.test.ts | Pass |
-| KER-REQ-201 Plugin namespaces enforced | PLUGIN_CONTRACT §1, §4 | test/manifest.test.ts | Pass |
-| KER-REQ-202 Installed set consistent (ids, dependencies, migration names) | PLUGIN_CONTRACT §3 | test/manifest.test.ts | Pass |
+Requirements: 158 · tested: 154 · not yet built: 4 (of which must-have: DOC-REQ-023, DOC-REQ-071)
 
-## DOC plugin (packages/plugins/doc)
-
-Last run: 2026-11-30, 4 test files, 34 tests passed, coverage 100% statements/branches/functions/lines.
-
-| Requirement | ISO / source | Test file(s) | Result |
-|---|---|---|---|
-| DOC-REQ-001 Document types are tenant configuration | 4.2.4 | setup.test.ts | Pass |
-| DOC-REQ-002 Numbers from the type's scheme, never reused | 4.2.4(e) | documents.test.ts | Pass |
-| DOC-REQ-004 No duplicate numbers or revisions | 4.2.4(e) | documents.test.ts | Pass |
-| DOC-REQ-005 Department tokens in numbers | 4.2.4(e) | documents.test.ts | Pass |
-| DOC-REQ-010 Structured sections from the template | 4.2.4(e) | sections.test.ts, setup.test.ts | Pass |
-| DOC-REQ-011 Explicit Not applicable; completeness before submit | 4.2.4(a) | sections.test.ts, lifecycle.test.ts | Pass |
-| DOC-REQ-012 Stable procedure step numbers | 4.2.4(c) | sections.test.ts | Pass |
-| DOC-REQ-014 One draft, optimistic locking, draft-only edits | 4.2.4(c) | sections.test.ts, lifecycle.test.ts | Pass |
-| DOC-REQ-015 Links to documents; withdrawn-target warnings | 4.2.4(c) | sections.test.ts | Pass |
-| DOC-REQ-020 Lifecycle on the workflow definition | 4.2.4(a)(b) | lifecycle.test.ts | Pass |
-| DOC-REQ-021 Signature meanings bound to revision content | 4.2.4(a) | lifecycle.test.ts | Pass |
-| DOC-REQ-022 Preparer, checker, approver different | 4.2.4(a), 5.5.1 | lifecycle.test.ts | Pass |
-| DOC-REQ-024 Reason for new revisions; generated history | 4.2.4(c) | lifecycle.test.ts | Pass |
-| DOC-REQ-026 Effective date today or later; future activation | 4.2.4(a)(d) | lifecycle.test.ts | Pass |
-| DOC-REQ-027 Training gate before effective | 4.2.4(d), 6.2 | lifecycle.test.ts | Pass |
-| DOC-REQ-028 One effective revision; previous superseded | 4.2.4(h) | lifecycle.test.ts | Pass |
-| DOC-REQ-029 Withdrawal makes effective revision obsolete | 4.2.4(h) | lifecycle.test.ts | Pass |
-| DOC-REQ-030 Retraining flag per change type | 6.2 | lifecycle.test.ts | Pass |
-| DOC-REQ-040 Revision-due date rule | 4.2.4(b) | lifecycle.test.ts | Pass |
-| DOC-REQ-094 DOC events published | PLUGIN_CONTRACT §4 | lifecycle.test.ts | Pass |
-| DOC-REQ-090 Master document list (register only; PDF/Excel export not yet) | 4.2.4(c) | master-list.test.ts | Partial: pass |
-
-## AUTH adapter (packages/adapters/auth)
-
-Last run: 2026-11-30, 1 test file, 3 tests passed, coverage 100%.
-
-| Requirement | ISO / source | Test file(s) | Result |
-|---|---|---|---|
-| AUTH-REQ-001 E-mail/password sign-in, identity in own DB (auth schema) | ADR-0002 | auth.test.ts | Pass |
-| AUTH-REQ-002 CredentialVerifier re-checks the password | KER-REQ-140 | auth.test.ts | Pass |
-| AUTH-REQ-003 Identity mapped to active tenant user | 5.5.1 | auth.test.ts | Pass |
-
-## Prototype UI (apps/web)
-
-Not under the coverage gate (user decision 2026-11-30). End-to-end smoke test `apps/web/scripts/smoke.ts`: 23 checks after the UI refresh (was 21)
-passed on 2026-11-30 (create SOP, refusal while incomplete, sections incl. NA, wrong-password refusal, Prepared, author
-cannot check, Checked, Approved for issue -> effective, signatures and generated history shown).
-| DOC-REQ-098 My tasks (with segregation of duties) | 5.5.1 | packages/plugins/doc/test/dashboard.test.ts | Pass |
-| DOC-REQ-044 Dashboard counts incl. reviews due/overdue | 4.2.4(b) | packages/plugins/doc/test/dashboard.test.ts | Pass |
-| AUTH-REQ-004 Sign-up can be closed (closed in the deployed app) | 5.5.1 | packages/adapters/auth/test/auth.test.ts | Pass |
-| AUTH-REQ-005 Works behind poolers (search_path on the login role) | ARCHITECTURE §5.1 | packages/adapters/auth/test/auth.test.ts | Pass |
-| DOC-REQ-041 Periodic review as a signed step on the effective revision | 4.2.4(b) | packages/plugins/doc/test/periodic-review.test.ts | Pass |
-| DOC-REQ-042 "No change" per tenant setting (new revision / renew due date) | 4.2.4(b) | packages/plugins/doc/test/periodic-review.test.ts | Pass |
-| DOC-REQ-043 Review reminders/escalation via due items, scheduled on effectivity | 4.2.4(b) | packages/plugins/doc/test/periodic-review.test.ts | Pass |
-| DOC-REQ-099 Approval event before effectivity | 6.2, 4.2.4 | packages/plugins/doc/test/lifecycle.test.ts | Pass |
-| PEO-REQ-001 Training settings per tenant (no defaults) | 6.2 | packages/plugins/peo/test/setup.test.ts | Pass |
-| PEO-REQ-002 Training matrix | 6.2 | packages/plugins/peo/test/setup.test.ts | Pass |
-| PEO-REQ-010 Assignment from DOC events, once per person | 6.2 | packages/plugins/peo/test/assign.test.ts | Pass |
-| PEO-REQ-011 Reconcile missing assignments | 6.2 | packages/plugins/peo/test/assign.test.ts | Pass |
-| PEO-REQ-012 Cancel on superseded/obsolete | 6.2 | packages/plugins/peo/test/assign.test.ts | Pass |
-| PEO-REQ-020 Question bank per revision | 6.2 | packages/plugins/peo/test/assessment.test.ts | Pass |
-| PEO-REQ-021 Signed, auto-graded, permanent attempts; hidden keys | 6.2 | packages/plugins/peo/test/assessment.test.ts | Pass |
-| PEO-REQ-022 Read and understood | 6.2 | packages/plugins/peo/test/assessment.test.ts | Pass |
-| PEO-REQ-023 Trainer verification (no self-verification) | 6.2 | packages/plugins/peo/test/assessment.test.ts, gate.test.ts | Pass |
-| PEO-REQ-030 Effectivity gate and training status port | 6.2 | packages/plugins/peo/test/gate.test.ts | Pass |
-| PEO-REQ-040 Training lists | 6.2 | packages/plugins/peo/test/lists.test.ts | Pass |
-| PEO-REQ-050 Permissions, audit, tenant isolation | 6.2 | packages/plugins/peo/test/setup.test.ts, assign.test.ts | Pass |
-| KER-REQ-179 Notification read state and unread count | 5.5.3 | packages/kernel/test/notify-read.test.ts | Pass |
-| EMAIL-REQ-001 Send through Resend; failures raise | 4.2.5 | packages/adapters/email/test/email.test.ts | Pass |
-| EMAIL-REQ-002 Title + absolute in-app link only; escaped | 4.2.5 | packages/adapters/email/test/email.test.ts | Pass |
-| EMAIL-REQ-003 Console sender for local development | 4.2.5 | packages/adapters/email/test/email.test.ts | Pass |
-| AUTH-REQ-006 Invitations by e-mail with roles | 5.5.1 | packages/adapters/auth/test/users.test.ts | Pass |
-| AUTH-REQ-007 Forgotten password reset; 12-character minimum | 5.5.1 | packages/adapters/auth/test/users.test.ts | Pass |
-| AUTH-REQ-008 Role changes with reason; no self-lockout | 5.5.1 | packages/adapters/auth/test/users.test.ts | Pass |
-| AUTH-REQ-009 Disable / re-enable users | 5.5.1 | packages/adapters/auth/test/users.test.ts | Pass |
-| DOC-REQ-100 Approval request / decision notifications | 5.5.3, 4.2.4 | packages/plugins/doc/test/notifications.test.ts | Pass |
-| PEO-REQ-041 Training notifications | 6.2, 5.5.3 | packages/plugins/peo/test/notifications.test.ts | Pass |
-| KER-REQ-184 Server-generated files, hash-checked reads | 4.2.4, 4.2.5 | packages/kernel/test/files-generated.test.ts | Pass |
-| STORAGE-REQ-001 Server-side put/get/head with service key | 4.2.5 | packages/adapters/storage/test/storage.test.ts | Pass |
-| STORAGE-REQ-002 Signed downloads ≤ 5 min; browser uploads refused | 4.2.5 | packages/adapters/storage/test/storage.test.ts | Pass |
-| STORAGE-REQ-003 Private bucket | 4.2.5 | packages/adapters/storage/test/storage.test.ts | Pass |
-| DOC-REQ-054 Uncontrolled-when-printed stamp with time and user | 4.2.4(h) | packages/plugins/doc/test/pdf.test.ts | Pass |
-| DOC-REQ-060 PDF in the tenant layout | 4.2.4(e) | packages/plugins/doc/test/pdf.test.ts | Pass |
-| DOC-REQ-061 Approved PDF stored once with SHA-256; tamper detected | 4.2.4(e)(g) | packages/plugins/doc/test/pdf.test.ts | Pass |
-| DOC-REQ-062 SUPERSEDED / OBSOLETE watermark | 4.2.4(h) | packages/plugins/doc/test/pdf.test.ts | Pass |
-| DOC-REQ-050 Only the effective revision is open to all; old revisions need a permission | 4.2.4(d)(h) | packages/plugins/doc/test/access.test.ts | Pass |
-| DOC-REQ-092 Permissions per document type and department | 5.5.1, 4.2.4 | packages/plugins/doc/test/access.test.ts | Pass |
-| DOC-REQ-095 Reassign document owner; open review follows; signatures untouched | 4.2.4 | packages/plugins/doc/test/access.test.ts | Pass |
-| DOC-REQ-051 Distribution list notified on new effective revision | 4.2.4(d) | packages/plugins/doc/test/distribution.test.ts | Pass |
-| DOC-REQ-052 Read-and-understood confirmations per tenant setting | 4.2.4(d), 6.2(d) | packages/plugins/doc/test/distribution.test.ts | Pass |
-| DOC-REQ-025 Compare two revisions section by section | 4.2.4 | packages/plugins/doc/test/search-compare.test.ts | Pass |
-| DOC-REQ-091 Full-text search over effective documents | 4.2.4(d) | packages/plugins/doc/test/search-compare.test.ts | Pass |
-| DOC-REQ-013 File-based documents: uploaded PDF with SHA-256, signed, approved copy | 4.2.4(e)(g) | packages/plugins/doc/test/files.test.ts | Pass |
-| DOC-REQ-070 External documents register with periodic edition checks | 4.2.4(f) | packages/plugins/doc/test/external.test.ts | Pass |
-| DOC-REQ-003 Form numbers from the parent document with system revision suffix | 4.2.4(c) | packages/plugins/doc/test/forms.test.ts | Pass |
-| DOC-REQ-080 Signed, versioned retention classes per document type | 4.2.4, 4.2.5 | packages/plugins/doc/test/retention.test.ts | Pass |
-| DOC-REQ-081 Keep-until dates; no deletion; signed disposition after the period | 4.2.4, 4.2.5 | packages/plugins/doc/test/retention.test.ts | Pass |
-| KER-REQ-162 Start a workflow instance in a declared state for migrated records | 4.2.4 | packages/kernel/test/workflow.test.ts | Pass |
-| DOC-REQ-016 Assisted import of a Word SOP into the template sections | 4.2.4 | packages/plugins/doc/test/legacy.test.ts | Pass |
-| DOC-REQ-096 Legacy import with migrated history and a signed migration record | 4.2.4, 4.2.5 | packages/plugins/doc/test/legacy.test.ts | Pass |
-| DOC-REQ-097 Data quality checks on import, accepted with reasons | 4.2.4 | packages/plugins/doc/test/legacy.test.ts | Pass |
-| DOC-REQ-072 QMS scope register, signed and versioned | 4.1.1, 4.2.2(a) | packages/plugins/doc/test/audit-scope.test.ts | Pass |
-| DOC-REQ-093 Every DOC change audited; audit view per document | 4.2.4, 4.2.5 | packages/plugins/doc/test/audit-scope.test.ts | Pass |
+| Requirement | ISO / source | Priority | Test file(s) | Status |
+|---|---|---|---|---|
+| AUTH-REQ-001 Users sign up and sign in with e-mail and password through Better Auth. | ADR-0002; 4.2.5 (security) |  | packages/adapters/auth/test/auth.test.ts | Tested |
+| AUTH-REQ-002 The kernel's CredentialVerifier port is implemented by re-checking the signed-in user's password against the s | KER-REQ-140; ARCHITECTURE §7.2 |  | packages/adapters/auth/test/auth.test.ts | Tested |
+| AUTH-REQ-004 Public sign-up can be switched off; | 5.5.1; ARCHITECTURE §11 |  | packages/adapters/auth/test/auth.test.ts | Tested |
+| AUTH-REQ-005 The adapter also works behind transaction-mode connection poolers, where the qms_auth schema is set on the dat | ARCHITECTURE §5.1 (poolers) |  | packages/adapters/auth/test/auth.test.ts | Tested |
+| AUTH-REQ-003 A signed-in identity is mapped to the tenant's user by e-mail (ignoring case). | 5.5.1; KER-REQ-100, 101 |  | packages/adapters/auth/test/auth.test.ts | Tested |
+| AUTH-REQ-006 An administrator (permission kernel.user.admin) invites an employee by e-mail with name and roles: the tenant  | 5.5.1, 6.2; user request 2026-12-01 |  | packages/adapters/auth/test/users.test.ts | Tested |
+| AUTH-REQ-007 Users who forgot their password request a reset link by e-mail (valid 1 hour, usable once); | ARCHITECTURE §11 |  | packages/adapters/auth/test/users.test.ts | Tested |
+| AUTH-REQ-008 The administrator sees all users with their roles and status and changes roles with a reason (audited); | 5.5.1; 4.2.5 |  | packages/adapters/auth/test/users.test.ts | Tested |
+| AUTH-REQ-009 The administrator disables a user (e.g. | 5.5.1; ARCHITECTURE §11 |  | packages/adapters/auth/test/users.test.ts | Tested |
+| DOC-REQ-001 A tenant admin can define document types (e.g. | 4.2.4 | M | packages/plugins/doc/test/setup.test.ts | Tested |
+| DOC-REQ-002 A document number is generated from the tenant's numbering scheme when the document is created (e.g. | 4.2.4(e) | M | packages/plugins/doc/test/documents.test.ts | Tested |
+| DOC-REQ-003 Form template numbers are derived from the parent document and a form sequence, plus the form revision (RGI: < | 4.2.4(c) | M | packages/plugins/doc/test/forms.test.ts | Tested |
+| DOC-REQ-004 The system rejects a second document with the same number, and a second revision with the same number and revi | 4.2.4(e) | M | packages/plugins/doc/test/documents.test.ts | Tested |
+| DOC-REQ-005 Numbering schemes support department tokens drawn from the tenant's department list; | 4.2.4(e) | M | packages/plugins/doc/test/documents.test.ts | Tested |
+| DOC-REQ-010 Structured documents are authored as sections defined by the tenant's document template (RGI SOP template RGI- | 4.2.4(e) | M | packages/plugins/doc/test/sections.test.ts | Tested |
+| DOC-REQ-011 A section may be marked "Not applicable" explicitly. | 4.2.4(a) | M | packages/plugins/doc/test/sections.test.ts | Tested |
+| DOC-REQ-012 Numbered procedure steps keep stable step numbers within a revision (e.g. | 4.2.4(c) | M | packages/plugins/doc/test/sections.test.ts | Tested |
+| DOC-REQ-013 File-based documents (drawings, external documents, legacy scans) are stored as uploaded files with metadata,  | 4.2.4(e)(g) | M | packages/plugins/doc/test/files.test.ts | Tested |
+| DOC-REQ-014 Only one open draft revision may exist per document. | 4.2.4(c) | M | packages/plugins/doc/test/sections.test.ts | Tested |
+| DOC-REQ-015 Links from a revision to annexures (forms), references and cross-referenced documents are stored as links, not | 4.2.4(c) | M | packages/plugins/doc/test/sections.test.ts | Tested |
+| DOC-REQ-016 Assisted import of an existing .docx SOP into the template sections, for the author to check and correct befor | 4.2.4 | S | packages/plugins/doc/test/legacy.test.ts | Tested |
+| DOC-REQ-020 Revision lifecycle runs on a versioned workflow definition. | 4.2.4(a)(b) | M | packages/plugins/doc/test/lifecycle.test.ts | Tested |
+| DOC-REQ-021 Each approval step is an e-signature with a meaning shown to the signer. | 4.2.4(a) | M | packages/plugins/doc/test/lifecycle.test.ts | Tested |
+| DOC-REQ-022 Segregation of duties: preparer, checker and approver of one revision are three different users. | 4.2.4(a), 5.5.1 | M | packages/plugins/doc/test/lifecycle.test.ts | Tested |
+| DOC-REQ-023 Changes to a document are approved by the same function that approved the original, or by a designated functio | 4.2.4 (para. "changes … reviewed and approved either by the original approving function or another designated function") | M | — | Not yet built |
+| DOC-REQ-024 A new revision requires a reason for change and the list of changed sections. | 4.2.4(c) | M | packages/plugins/doc/test/lifecycle.test.ts | Tested |
+| DOC-REQ-025 Users can compare two revisions section by section | 4.2.4(c) | S | packages/plugins/doc/test/search-compare.test.ts | Tested |
+| DOC-REQ-026 A revision cannot be approved without an effective date. | 4.2.4(a)(d) | M | packages/plugins/doc/test/lifecycle.test.ts | Tested |
+| DOC-REQ-027 Effectivity gate doc.revision.make_effective: if the tenant enables it, required training (PEO) must be comple | 4.2.4(d), 6.2 | M | packages/plugins/doc/test/lifecycle.test.ts | Tested |
+| DOC-REQ-028 When a revision becomes Effective, the previous Effective revision becomes Superseded in the same transaction. | 4.2.4(h) | M | packages/plugins/doc/test/lifecycle.test.ts | Tested |
+| DOC-REQ-029 A document can be withdrawn (made Obsolete without replacement) through a signed transition with a reason | 4.2.4(h) | M | packages/plugins/doc/test/lifecycle.test.ts | Tested |
+| DOC-REQ-030 Each revision records whether retraining is required. | 6.2 | M | packages/plugins/doc/test/lifecycle.test.ts | Tested |
+| DOC-REQ-040 The revision-due date is computed from the effective date by the document type's rule. | 4.2.4(b) | M | packages/plugins/doc/test/lifecycle.test.ts | Tested |
+| DOC-REQ-041 Periodic review is its own workflow on the Effective revision, with outcome "no change" or "revision needed",  | 4.2.4(b) | M | packages/plugins/doc/test/periodic-review.test.ts | Tested |
+| DOC-REQ-042 For a "no change" outcome, the tenant setting decides whether (a) a new revision number is issued with the gen | 4.2.4(b) | M | packages/plugins/doc/test/periodic-review.test.ts | Tested |
+| DOC-REQ-043 Reminders are sent before the revision-due date (default 30/15/0 days, configurable). | 4.2.4(b) | M | packages/plugins/doc/test/periodic-review.test.ts | Tested |
+| DOC-REQ-044 Reviews overdue at any time are visible on a dashboard and in the master document list | 4.2.4(b) | M | packages/plugins/doc/test/dashboard.test.ts | Tested |
+| DOC-REQ-050 By default users see and open only the current Effective revision. | 4.2.4(d)(h) | M | packages/plugins/doc/test/access.test.ts | Tested |
+| DOC-REQ-051 Each document has a distribution list (roles, departments, named users). | 4.2.4(d) | M | packages/plugins/doc/test/distribution.test.ts | Tested |
+| DOC-REQ-052 Read acknowledgement: users on the distribution list confirm "read and understood" with a timestamp. | 4.2.4(d), 6.2(d) | S | packages/plugins/doc/test/distribution.test.ts | Tested |
+| DOC-REQ-053 Optional printed controlled copies: issue register with copy number, issued to/by/on, and retrieval record whe | 4.2.4(d)(h) | S | — | Not yet built |
+| DOC-REQ-054 Every PDF printed or downloaded outside the controlled-copy process is stamped "Uncontrolled when printed" wit | 4.2.4(h) | M | packages/plugins/doc/test/pdf.test.ts | Tested |
+| DOC-REQ-060 Structured revisions render to PDF in the tenant layout. | 4.2.4(e) | M | packages/plugins/doc/test/pdf.test.ts | Tested |
+| DOC-REQ-061 The approved PDF of each revision is stored with its SHA-256 hash and is the copy shown to users. | 4.2.4(e)(g) | M | packages/plugins/doc/test/pdf.test.ts | Tested |
+| DOC-REQ-062 Superseded and obsolete PDFs are watermarked SUPERSEDED / OBSOLETE when displayed or printed | 4.2.4(h) | M | packages/plugins/doc/test/pdf.test.ts | Tested |
+| DOC-REQ-070 Register of external-origin documents (e.g. | 4.2.4(f) | M | packages/plugins/doc/test/external.test.ts | Tested |
+| DOC-REQ-071 Form templates are controlled documents: their field schema is versioned with the form revision. | 4.2.4, 4.2.5 | M | — | Not yet built |
+| DOC-REQ-072 QMS scope register: scope statement, regulatory roles per jurisdiction (manufacturer, importer, authorized rep | 4.1.1, 4.2.2(a) | S | packages/plugins/doc/test/audit-scope.test.ts | Tested |
+| DOC-REQ-073 Medical device file index per product family, organised by 4.2.3 a–f: links to documents and records with comp | 4.2.3 | L | — | Not yet built |
+| DOC-REQ-080 Tenant admins with QA permission maintain retention classes (record/document type, anchor such as approval dat | 4.2.4, 4.2.5 | M | packages/plugins/doc/test/retention.test.ts | Tested |
+| DOC-REQ-081 Superseded and obsolete revisions are kept at least until their computed retain-until date. | 4.2.4 (obsolete copy retention), 4.2.5 | M | packages/plugins/doc/test/retention.test.ts | Tested |
+| DOC-REQ-090 Master Document List: live register (doc no., title, type, department, revision, status, effective date, next  | 4.2.4(c) | M | packages/plugins/doc/test/master-list.test.ts | Tested |
+| DOC-REQ-091 Full-text search over Effective documents of the user's tenant (title, number, section text) | 4.2.4(d)(e) | M | packages/plugins/doc/test/search-compare.test.ts | Tested |
+| DOC-REQ-092 Permissions per document type and department: create/author, check, approve, view superseded, administer. | 5.5.1, 4.2.4 | M | packages/plugins/doc/test/access.test.ts | Tested |
+| DOC-REQ-093 Every create, edit, transition, signature, print/download and configuration change on DOC data is in the kerne | 4.2.4, 4.2.5 | M | packages/plugins/doc/test/audit-scope.test.ts | Tested |
+| DOC-REQ-094 Events published: doc.revision.effective, doc.revision.superseded, doc.revision.obsoleted, doc.periodic_review | — | M | packages/plugins/doc/test/lifecycle.test.ts | Tested |
+| DOC-REQ-095 Document ownership can be reassigned (e.g. | 4.2.4 | M | packages/plugins/doc/test/access.test.ts | Tested |
+| DOC-REQ-096 Legacy import: existing documents can be imported with their revision history as recorded (marked "migrated"), | 4.2.4, 4.2.5 | M | packages/plugins/doc/test/legacy.test.ts | Tested |
+| DOC-REQ-097 Data quality checks on import: missing effective date, duplicate number/revision, missing annexure targets and | 4.2.4 | M | packages/plugins/doc/test/legacy.test.ts | Tested |
+| DOC-REQ-098 "My tasks": each user sees the revisions waiting for an action they may perform (prepare/submit their drafts,  | 5.5.1; brief §5 (role-based dashboards) | S | packages/plugins/doc/test/dashboard.test.ts<br>packages/plugins/doc/test/periodic-review.test.ts | Tested |
+| DOC-REQ-099 When a revision is approved, doc.revision.approved is published with the facts other modules need (document, n | 6.2, 4.2.4 | M | packages/plugins/doc/test/lifecycle.test.ts | Tested |
+| DOC-REQ-100 Each successful revision action notifies the people concerned, in the app and by e-mail: submit → everyone who | 5.5.3, 4.2.4; user request 2026-12-01 | M | packages/plugins/doc/test/notifications.test.ts | Tested |
+| EMAIL-REQ-001 Mails are sent through the Resend HTTP API with the tenant/deployment's API key and sender address. | ARCHITECTURE §10; KER-REQ-176 |  | packages/adapters/email/test/email.test.ts | Tested |
+| EMAIL-REQ-002 A notification mail contains only the notification title and an absolute link into the application (no record  | KER-REQ-176; ARCHITECTURE §11 |  | packages/adapters/email/test/email.test.ts | Tested |
+| EMAIL-REQ-003 Without a configured provider (local development) mails are printed instead of sent | CLAUDE.md (local demo) |  | packages/adapters/email/test/email.test.ts | Tested |
+| KER-REQ-001 The repository is a pnpm + Turborepo monorepo with packages/kernel and packages/plugins/*. | 4.1.6; CLAUDE.md (reproducible builds) |  | packages/kernel/test/build-rules.test.ts | Tested |
+| KER-REQ-002 CI fails unless line, branch, function and statement coverage are each 100% for every package. | CLAUDE.md (coverage rule) |  | packages/kernel/test/build-rules.test.ts | Tested |
+| KER-REQ-003 A lint rule fails the build when the kernel imports from a plugin, or a plugin imports from another plugin | CLAUDE.md architecture rule 1 |  | packages/kernel/test/boundaries.test.ts | Tested |
+| KER-REQ-004 Every exported function and constant of every package is documented in docs/api/<package>.md; | User request 2026-11-30; 4.1.6 (validation evidence) |  | packages/adapters/auth/test/api-docs.test.ts<br>packages/adapters/email/test/api-docs.test.ts<br>packages/adapters/storage/test/api-docs.test.ts<br>packages/kernel/test/api-docs.test.ts<br>packages/plugins/doc/test/api-docs.test.ts<br>packages/plugins/peo/test/api-docs.test.ts | Tested |
+| KER-REQ-010 Every tenant-owned table has tenant_id uuid NOT NULL, Row-Level Security enabled **and forced**, and a tenant- | 4.2.5 (security, integrity); CLAUDE.md |  | packages/kernel/test/rls.test.ts | Tested |
+| KER-REQ-011 The runtime database role cannot bypass RLS, does not own the tables, and has no DDL rights | CLAUDE.md |  | packages/kernel/test/rls.test.ts | Tested |
+| KER-REQ-012 The tenant is set only per transaction (SET LOCAL semantics) by the kernel withTenant helper. | CLAUDE.md |  | packages/kernel/test/with-tenant.test.ts | Tested |
+| KER-REQ-013 Queries on tenant tables without a tenant context fail. | CLAUDE.md (fail closed) |  | packages/kernel/test/rls.test.ts | Tested |
+| KER-REQ-014 Inside tenant A's context, tenant B's rows cannot be read, inserted, updated or deleted | CLAUDE.md (isolation tests) |  | packages/kernel/test/rls.test.ts | Tested |
+| KER-REQ-020 Audit events are appended only through the kernel append function. | 4.2.4, 4.2.5; CLAUDE.md (append-only, no UPDATE/DELETE grants) |  | packages/kernel/test/audit.test.ts | Tested |
+| KER-REQ-021 UPDATE, DELETE and TRUNCATE on the audit table are rejected for every role, including the table owner | 4.2.5 (changes to records remain identifiable) |  | packages/kernel/test/audit.test.ts | Tested |
+| KER-REQ-022 Each tenant's audit events form a gap-free sequence (1, 2, 3…) that stays gap-free under concurrent appends | 4.2.5; ARCHITECTURE §7.1 |  | packages/kernel/test/audit.test.ts | Tested |
+| KER-REQ-023 Each event stores hash = SHA-256(prev_hash ‖ canonical event text); | CLAUDE.md (hash-chained rows) |  | packages/kernel/test/audit.test.ts | Tested |
+| KER-REQ-024 A verification function recomputes a tenant's chain and reports the first broken sequence number, or OK with t | ARCHITECTURE §7.1 |  | packages/kernel/test/audit.test.ts | Tested |
+| KER-REQ-025 An audit event records who (actor), what (action, record type, id, version), when (database clock, UTC), befor | 4.2.5; brief §5 |  | packages/kernel/test/audit.test.ts | Tested |
+| KER-REQ-030 Database migrations are plain SQL files applied in name order, each in its own transaction, and recorded with  | ADR-0001; 4.1.6 (controlled change) |  | packages/kernel/test/migrate.test.ts | Tested |
+| KER-REQ-031 The runner refuses to continue if an already applied migration file has changed (checksum mismatch) | 4.1.6 |  | packages/kernel/test/migrate.test.ts | Tested |
+| KER-REQ-032 Runtime configuration (database URL) is validated at start-up; | *(engineering)* |  | packages/kernel/test/config.test.ts | Tested |
+| KER-REQ-100 Each tenant has its own users. | 5.5.1; ARCHITECTURE §8.1 |  | packages/kernel/test/identity.test.ts | Tested |
+| KER-REQ-101 Roles and their permissions are defined per tenant. | 5.5.1 |  | packages/kernel/test/identity.test.ts | Tested |
+| KER-REQ-102 Assigning or removing a role needs a reason, is written to the audit trail, and publishes kernel.user.role_cha | 5.5.1, 4.2.5; PLUGIN_CONTRACT §4 |  | packages/kernel/test/identity.test.ts | Tested |
+| KER-REQ-110 A numbering scheme is defined per tenant as a pattern with exactly one {SEQ} token, other {TOKEN} placeholders | 4.2.4(e); CLAUDE.md (patterns per tenant) |  | packages/kernel/test/numbering.test.ts | Tested |
+| KER-REQ-111 Numbers are gap-free per tenant, scheme and token values (e.g. | 4.2.4(e); DOC-REQ-002 |  | packages/kernel/test/numbering.test.ts | Tested |
+| KER-REQ-112 Numbers are rendered with zero padding (RGI-SOP-SCM-007); | 4.2.4(e) |  | packages/kernel/test/numbering.test.ts | Tested |
+| KER-REQ-113 Requesting a number with a missing, unknown or malformed token value, or an unknown scheme, fails with a clear | 4.2.4(e) |  | packages/kernel/test/numbering.test.ts | Tested |
+| KER-REQ-120 Events are stored in the outbox in the same transaction as the state change; | ADR-0003 |  | packages/kernel/test/events.test.ts | Tested |
+| KER-REQ-121 Each event has a type <plugin>.<entity>.<verb>, a version ≥ 1, a JSON payload, the actor from the transaction  | PLUGIN_CONTRACT §4 |  | packages/kernel/test/events.test.ts | Tested |
+| KER-REQ-122 The dispatcher delivers each event to each subscriber of its type at most once successfully: the subscriber's  | PLUGIN_CONTRACT §4 (idempotency) |  | packages/kernel/test/events.test.ts | Tested |
+| KER-REQ-123 A failing subscriber is retried on later runs; | PLUGIN_CONTRACT §4 (dead-letter) |  | packages/kernel/test/events.test.ts | Tested |
+| KER-REQ-124 Dispatch runs per tenant: one tenant's run never delivers another tenant's events | CLAUDE.md (jobs isolation) |  | packages/kernel/test/events.test.ts | Tested |
+| KER-REQ-130 A gate passes only if every evaluated check passes. | CLAUDE.md rule 7; PLUGIN_CONTRACT §6 |  | packages/kernel/test/gates.test.ts | Tested |
+| KER-REQ-131 When the plugin providing a check is not enabled for the tenant, the tenant's setting for that check decides:  | PLUGIN_CONTRACT §6 |  | packages/kernel/test/gates.test.ts | Tested |
+| KER-REQ-132 Checks marked mandatory, and kernel checks, are always evaluated | PLUGIN_CONTRACT §6 |  | packages/kernel/test/gates.test.ts | Tested |
+| KER-REQ-133 A check that throws an error counts as failed (fail closed), with the error message as the reason | CLAUDE.md rule 7 |  | packages/kernel/test/gates.test.ts | Tested |
+| KER-REQ-134 Every gate evaluation is stored with gate name, context, outcome, per-check results, actor and time | CLAUDE.md rule 7 (audit-logged) |  | packages/kernel/test/gates.test.ts | Tested |
+| KER-REQ-140 A signature is created only for the signed-in user (the transaction's user), only if that user is active and t | 4.2.4, 4.2.5; ARCHITECTURE §7.2 |  | packages/kernel/test/esignature.test.ts | Tested |
+| KER-REQ-141 A signature stores signer, database time, meaning (required), optional reason, record type/id/version, the SHA | ARCHITECTURE §7.2 |  | packages/kernel/test/esignature.test.ts | Tested |
+| KER-REQ-142 A rejected signature attempt (wrong credentials, other user, inactive user) creates no signature but is writte | 4.2.5; ARCHITECTURE §11 |  | packages/kernel/test/esignature.test.ts | Tested |
+| KER-REQ-143 Signatures cannot be changed or deleted by any role | 4.2.5 |  | packages/kernel/test/esignature.test.ts | Tested |
+| KER-REQ-144 A signature can be checked against the record's current content: it still matches only if the content hash is  | ARCHITECTURE §7.2 (binding) |  | packages/kernel/test/esignature.test.ts | Tested |
+| KER-REQ-145 The content hash uses a canonical JSON form (sorted keys), so the same content always gives the same hash | ARCHITECTURE §7.2 |  | packages/kernel/test/esignature.test.ts | Tested |
+| KER-REQ-150 A workflow is defined as data (states, initial state, final states, transitions). | CLAUDE.md rule 5; 4.1.6 |  | packages/kernel/test/workflow.test.ts | Tested |
+| KER-REQ-151 A workflow instance is started for one record (one instance per record type + id) in the definition's initial  | ARCHITECTURE §6 (pinning) |  | packages/kernel/test/workflow.test.ts | Tested |
+| KER-REQ-152 An action is allowed only from the states its transition lists. | CLAUDE.md rule 6; 4.2.5 |  | packages/kernel/test/workflow.test.ts | Tested |
+| KER-REQ-153 Only a signed-in, active user holding the transition's permission may perform it | 5.5.1 |  | packages/kernel/test/workflow.test.ts | Tested |
+| KER-REQ-154 Segregation of duties: a transition can forbid the user who performed named earlier actions on the same instan | 5.5.1, 4.2.4(a); D1 §3.11 |  | packages/kernel/test/workflow.test.ts | Tested |
+| KER-REQ-155 A transition can require a reason | 4.2.4, 4.2.5 |  | packages/kernel/test/workflow.test.ts | Tested |
+| KER-REQ-156 A transition can name gates. | CLAUDE.md rule 7 |  | packages/kernel/test/workflow.test.ts | Tested |
+| KER-REQ-157 A transition can require an e-signature with the meaning fixed by the definition. | 4.2.4(a); ARCHITECTURE §7.2 |  | packages/kernel/test/workflow.test.ts | Tested |
+| KER-REQ-158 A successful transition changes the state, appends a step to the instance history (action, states, user, signa | CLAUDE.md rule 4 |  | packages/kernel/test/workflow.test.ts | Tested |
+| KER-REQ-159 Concurrent changes are safe: transitions on one instance are serialised, and a caller can pass the instance ve | DOC-REQ-014 (concurrent edits) |  | packages/kernel/test/workflow.test.ts | Tested |
+| KER-REQ-160 A refused attempt (not allowed, closed, no user, permission, segregation of duties, missing reason, gate failu | 4.2.5; ARCHITECTURE §11 |  | packages/kernel/test/workflow.test.ts | Tested |
+| KER-REQ-161 Instance history steps cannot be changed or deleted by any role | 4.2.5 |  | packages/kernel/test/workflow.test.ts | Tested |
+| KER-REQ-162 A workflow instance for a migrated record can start in a declared state (e.g. | 4.2.4, 4.2.5 (migration) |  | packages/kernel/test/workflow.test.ts | Tested |
+| KER-REQ-170 A due item ties a due date to a record (kind + record type + id). | brief §5 |  | packages/kernel/test/due.test.ts | Tested |
+| KER-REQ-171 Completing or cancelling a due item stops all its reminders and escalations | brief §5 |  | packages/kernel/test/due.test.ts | Tested |
+| KER-REQ-172 Reminders are sent at configured offsets before the due date (e.g. | brief M-01; DOC-REQ-043 |  | packages/kernel/test/due.test.ts | Tested |
+| KER-REQ-173 Once the due date has passed, an overdue notice is sent once | brief §5 |  | packages/kernel/test/due.test.ts | Tested |
+| KER-REQ-174 If an escalation date is set and passed, the item is escalated once to the users holding the escalation permis | brief §5 (auto-escalation) |  | packages/kernel/test/due.test.ts | Tested |
+| KER-REQ-175 Recipients are the assigned user, or else every active user holding the assigned permission | 5.5.1 |  | packages/kernel/test/due.test.ts | Tested |
+| KER-REQ-176 Each notification is stored in the user's in-app inbox and sent through a Notifier port with only a title and  | ARCHITECTURE §10.2, §11 |  | packages/kernel/test/due.test.ts | Tested |
+| KER-REQ-177 The due scan runs per tenant, can run any number of times without duplicating notifications, and catches up af | ARCHITECTURE §3 |  | packages/kernel/test/due.test.ts | Tested |
+| KER-REQ-178 A workflow state can define a due period, assigned permission and escalation. | ARCHITECTURE §6 (SLA) |  | packages/kernel/test/workflow-due.test.ts | Tested |
+| KER-REQ-179 Users see how many of their notifications are unread and mark their own notifications read (one or all); | 5.5.3 (internal communication) |  | packages/kernel/test/notify-read.test.ts | Tested |
+| KER-REQ-180 Uploads are requested first: content type and size are checked against allowed limits; | CLAUDE.md (tenant prefix, signed URLs); ADR-0006 |  | packages/kernel/test/files.test.ts | Tested |
+| KER-REQ-181 An upload is confirmed only if the stored object exists with the declared size. | 4.2.4(g), 4.2.5 (integrity) |  | packages/kernel/test/files.test.ts | Tested |
+| KER-REQ-182 A download URL (valid at most 5 minutes) is issued only for a stored file of the current tenant. | CLAUDE.md; DOC-REQ-093 |  | packages/kernel/test/files.test.ts | Tested |
+| KER-REQ-183 File records cannot be deleted by the application; | 4.2.4(g), 4.2.5 |  | packages/kernel/test/files.test.ts | Tested |
+| KER-REQ-184 Files the system generates itself (e.g. | 4.2.4(e)(g), 4.2.5 |  | packages/kernel/test/files-generated.test.ts | Tested |
+| KER-REQ-190 A form schema lists fields (key, label, type text / long text / number / date / yes-no / choice, required, lim | D2 change #5; DOC-REQ-071 |  | packages/kernel/test/forms.test.ts | Tested |
+| KER-REQ-191 Submitted data is validated against the schema: required fields, types, limits, allowed options; | 4.2.5 (records legible, complete) |  | packages/kernel/test/forms.test.ts | Tested |
+| KER-REQ-192 A form record stores the form number and template version supplied by the ControlledTemplateProvider port, and | 4.2.4, 4.2.5; PLUGIN_CONTRACT §5 |  | packages/kernel/test/forms.test.ts | Tested |
+| KER-REQ-193 Form records are never changed. | CLAUDE.md rule 6; 4.2.5 (changes identifiable) |  | packages/kernel/test/forms.test.ts | Tested |
+| KER-REQ-194 Fields classified as health information are masked when read by a user without the permission to view health d | 4.2.5 (confidential health information); Q-015 |  | packages/kernel/test/forms.test.ts | Tested |
+| KER-REQ-200 Every plugin declares a manifest that is validated: id (short lower-case), semantic version, kernel API range, | CLAUDE.md rule 3 |  | packages/kernel/test/manifest.test.ts | Tested |
+| KER-REQ-201 A plugin may only declare permissions, record types, workflows and published events in its own namespace (<id> | PLUGIN_CONTRACT §1, §4 |  | packages/kernel/test/manifest.test.ts | Tested |
+| KER-REQ-202 The set of installed plugins is checked as a whole: plugin ids are unique, every hard dependency is present, a | PLUGIN_CONTRACT §3 |  | packages/kernel/test/manifest.test.ts | Tested |
+| PEO-REQ-001 A PEO admin configures training per tenant: when training is assigned (on **approval** or on **effectivity** o | 6.2; QM p47; Q-001, Q-040 | M | packages/plugins/peo/test/setup.test.ts | Tested |
+| PEO-REQ-002 Training matrix: for a document type and a department (or every department) the tenant lists the roles whose h | 6.2(a); QM p56; Q-060 | M | packages/plugins/peo/test/setup.test.ts | Tested |
+| PEO-REQ-010 When a revision that requires training reaches the configured point (approved or effective), every active user | 6.2(b), 6.2(e) | M | packages/plugins/peo/test/assign.test.ts | Tested |
+| PEO-REQ-011 A reconcile job assigns training that is missing, e.g. | 6.2; brief M-08 (role change) | M | packages/plugins/peo/test/assign.test.ts | Tested |
+| PEO-REQ-012 When a revision is superseded or made obsolete, its open assignments are cancelled with their due items; | 6.2(e); 4.2.5 | M | packages/plugins/peo/test/assign.test.ts | Tested |
+| PEO-REQ-020 A trainer keeps a question bank per revision: true/false questions with their key, and fill-in questions with  | 6.2(c); QA-002-F03; D1B T-1, T-4 | M | packages/plugins/peo/test/assessment.test.ts | Tested |
+| PEO-REQ-021 A trainee takes the assessment of their own assignment and signs it ("Trained — assessment submitted"). | 6.2(c), 6.2(e); D1B T-3, T-5, T-6; Q-001, Q-039 | M | packages/plugins/peo/test/assessment.test.ts | Tested |
+| PEO-REQ-022 If a revision has no question bank, the trainee completes training with a signed "Read and understood" acknowl | 6.2(d); Q-059 | M | packages/plugins/peo/test/assessment.test.ts | Tested |
+| PEO-REQ-023 A trainer verifies a passed attempt (or an acknowledgement) with an e-signature ("Training verified"). | 6.2(e); QA-002-F03 (trainer signature); Q-061 | M | packages/plugins/peo/test/assessment.test.ts | Tested |
+| PEO-REQ-030 PEO checks the gate doc.revision.make_effective: when the tenant requires training before effectivity, the gat | 6.2; QM p47; DOC-REQ-027 | M | packages/plugins/peo/test/gate.test.ts | Tested |
+| PEO-REQ-040 Lists: a user's open training (with due dates and status), training waiting for verification (for trainers), a | 6.2(e) | M | packages/plugins/peo/test/lists.test.ts | Tested |
+| PEO-REQ-041 People are notified in the app and by e-mail: a trainee when training is assigned (with the due date) and when | 6.2; 5.5.3; user request 2026-12-01 | M | packages/plugins/peo/test/notifications.test.ts | Tested |
+| PEO-REQ-050 Every PEO table is tenant-isolated (RLS); | CLAUDE.md multi-tenancy; 4.2.5 | M | packages/plugins/peo/test/assign.test.ts<br>packages/plugins/peo/test/setup.test.ts | Tested |
+| STORAGE-REQ-001 The server writes, reads and inspects objects in the store with a server-only key; | KER-REQ-181, 184 |  | packages/adapters/storage/test/storage.test.ts | Tested |
+| STORAGE-REQ-002 Browsers only receive signed download links valid for at most 5 minutes. | CLAUDE.md; KER-REQ-180, 182 |  | packages/adapters/storage/test/storage.test.ts | Tested |
+| STORAGE-REQ-003 The bucket is private: it is created private, and a public bucket is refused | CLAUDE.md (access only via signed URLs) |  | packages/adapters/storage/test/storage.test.ts | Tested |

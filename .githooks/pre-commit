@@ -1,6 +1,9 @@
 #!/bin/sh
 # Rebuilds the PDF user guide (docs/user-guide/QMS-User-Guide.pdf) for every commit that changes the app, a package
 # or the guide, and adds it to the same commit. Enable once per clone: git config core.hooksPath .githooks
+# Never commit confidential company documents or secrets (project rule; see .gitignore).
+blocked=$(git diff --cached --name-only --diff-filter=ACMR | grep -E '^docs/(source|analysis)/|(^|/)\.env($|\.)|\.local$|\.demo-credentials|(^|/)\.vercel/|settings\.local\.json' | grep -v '\.env\.example$')
+if [ -n "$blocked" ]; then echo "pre-commit: refusing confidential or secret files:" >&2; echo "$blocked" | sed 's/^/  /' >&2; exit 1; fi
 # QMS_SKIP_GUIDE=1 skips the rebuild (the guide is then refreshed in a later commit).
 [ "${QMS_SKIP_GUIDE:-}" = "1" ] && { echo "pre-commit: user guide PDF not rebuilt (QMS_SKIP_GUIDE=1)" >&2; exit 0; }
 staged=$(git diff --cached --name-only --diff-filter=ACMRD)
