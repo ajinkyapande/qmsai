@@ -71,7 +71,7 @@ export async function setupTenant(
   const tenantId = rows[0]!.id;
   const users = await withTenant(app, { tenantId }, async (c) => {
     await defineRole(c, { key: "author", name: "Author", permissions: ["doc.document.create", "doc.revision.author"] });
-    await defineRole(c, { key: "checker", name: "Checker", permissions: ["doc.revision.check"] });
+    await defineRole(c, { key: "checker", name: "Checker", permissions: ["doc.revision.check", "doc.revision.view_superseded"] });
     await defineRole(c, { key: "approver", name: "Approver", permissions: ["doc.revision.approve"] });
     await defineRole(c, { key: "doc_admin", name: "Document controller", permissions: ["doc.admin"] });
     await defineRole(c, { key: "reviewer", name: "Periodic reviewer", permissions: ["doc.revision.review"] });

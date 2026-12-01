@@ -113,6 +113,25 @@ revision content, closes the review due item, then opens the next draft or renew
 `doc.periodic_review.completed`. Review items are scheduled automatically when a revision becomes effective and
 cancelled when it is superseded or withdrawn. · DOC-REQ-041…043
 
+## Access and ownership
+
+### `viewRevision`
+`viewRevision(client, revisionId): Promise<RevisionView>` — opens a revision for the signed-in user. The effective
+revision: everyone in the tenant. Revisions in the approval workflow (draft … approved): people who may author, check
+or approve that document. Superseded, obsolete and withdrawn revisions: only with `doc.revision.view_superseded`. All
+checks respect role scopes. Used by the document page and PDF downloads. · DOC-REQ-050
+
+### `setRoleScope`
+`setRoleScope(client, { roleKey, scopes: [{ typeCode | "*", department | "*" }] })` — needs `doc.admin`. Limits the
+DOC permissions of a role to document types and departments; an empty list makes the role apply to all documents
+again. Scopes are enforced when creating and editing documents, on workflow actions (refusal `permission_denied`), in
+"My tasks", periodic reviews, approval-request notifications and when opening old revisions. Audited. · DOC-REQ-092
+
+### `reassignOwner`
+`reassignOwner(client, { documentId, newOwnerUserId, reason })` — needs `doc.admin`. Hands a document to another active
+user (e.g. when the owner leaves); the open periodic review follows the document; signatures and history are not
+touched. Audited with before/after and reason. · DOC-REQ-095
+
 ## PDF (layout, stored approved copy, stamps)
 
 ### `configureLayout`
@@ -133,8 +152,8 @@ revision once and stores it with [`storeGeneratedFile`](kernel.md#storegenerated
 `pdf_sha256` (a database trigger forbids replacing them). Idempotent; refuses revisions that are not approved. · DOC-REQ-061
 
 ### `revisionPdfForDownload`
-`revisionPdfForDownload(client, store, revisionId, { userName, at }): Promise<{ bytes, fileName }>` — the copy given
-out: the stored approved PDF read with a hash check (throws if changed or not stored yet) or a fresh draft render;
+`revisionPdfForDownload(client, store, revisionId, { userName, at }): Promise<{ bytes, fileName }>` — same access rules
+as `viewRevision`. The copy given out: the stored approved PDF read with a hash check (throws if changed or not stored yet) or a fresh draft render;
 every page stamped "UNCONTROLLED WHEN PRINTED — printed <UTC time> by <user>", plus a SUPERSEDED / OBSOLETE / WITHDRAWN
 watermark when applicable (pdf-lib). Audited `doc.revision.pdf_downloaded`. · DOC-REQ-054, 061, 062
 

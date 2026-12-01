@@ -2,7 +2,7 @@ import { appendAuditEvent } from "@qms/kernel";
 import type pg from "pg";
 import { z } from "zod";
 import { getRevision, type RevisionView } from "./documents";
-import { requirePermission } from "./permissions";
+import { requireDocPermission } from "./permissions";
 
 const CONTENT = {
   text: { schema: z.string().trim().min(1), message: "expected text" },
@@ -26,8 +26,8 @@ export async function saveSection(
   client: pg.ClientBase,
   input: { revisionId: string; sectionKey: string; content?: unknown; notApplicable?: boolean; expectedLockVersion: number },
 ): Promise<number> {
-  await requirePermission(client, "doc.revision.author");
   const rev = await getRevision(client, input.revisionId, true);
+  await requireDocPermission(client, "doc.revision.author", { typeCode: rev.typeCode, department: rev.department });
   if (rev.authoringMode === "file") throw new Error("file-based documents have no sections");
   requireDraft(rev);
   if (rev.lockVersion !== input.expectedLockVersion) {
@@ -76,8 +76,9 @@ export async function setRevisionLinks(
   client: pg.ClientBase,
   input: { revisionId: string; links: { type: "annexure" | "reference" | "cross_reference"; targetDocumentId: string }[] },
 ): Promise<void> {
-  await requirePermission(client, "doc.revision.author");
-  requireDraft(await getRevision(client, input.revisionId, true));
+  const rev = await getRevision(client, input.revisionId, true);
+  await requireDocPermission(client, "doc.revision.author", { typeCode: rev.typeCode, department: rev.department });
+  requireDraft(rev);
   await client.query(`DELETE FROM doc.link WHERE revision_id = $1`, [input.revisionId]);
   for (const link of input.links) {
     await client.query(

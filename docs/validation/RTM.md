@@ -161,3 +161,6 @@ cannot check, Checked, Approved for issue -> effective, signatures and generated
 | DOC-REQ-060 PDF in the tenant layout | 4.2.4(e) | packages/plugins/doc/test/pdf.test.ts | Pass |
 | DOC-REQ-061 Approved PDF stored once with SHA-256; tamper detected | 4.2.4(e)(g) | packages/plugins/doc/test/pdf.test.ts | Pass |
 | DOC-REQ-062 SUPERSEDED / OBSOLETE watermark | 4.2.4(h) | packages/plugins/doc/test/pdf.test.ts | Pass |
+| DOC-REQ-050 Only the effective revision is open to all; old revisions need a permission | 4.2.4(d)(h) | packages/plugins/doc/test/access.test.ts | Pass |
+| DOC-REQ-092 Permissions per document type and department | 5.5.1, 4.2.4 | packages/plugins/doc/test/access.test.ts | Pass |
+| DOC-REQ-095 Reassign document owner; open review follows; signatures untouched | 4.2.4 | packages/plugins/doc/test/access.test.ts | Pass |

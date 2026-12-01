@@ -3,7 +3,7 @@ import type pg from "pg";
 import { z } from "zod";
 import { computeRevisionDueDate } from "./actions";
 import { getRevision, openRevision, revisionSignedContent } from "./documents";
-import { requirePermission } from "./permissions";
+import { requireDocPermission, requirePermission } from "./permissions";
 import { closeReview, reviewSettings, scheduleReview } from "./review-schedule";
 
 const Settings = z
@@ -44,10 +44,11 @@ export async function completePeriodicReview(
   verifier: CredentialVerifier,
   input: { revisionId: string; outcome: "no_change" | "revision_needed"; comment?: string; credentials: Credentials },
 ): Promise<PeriodicReviewResult> {
-  const userId = await requirePermission(client, "doc.revision.review");
+  await requirePermission(client, "doc.revision.review");
   const settings = await reviewSettings(client);
   if (settings === null) throw new Error("periodic review is not configured for this tenant (Q-036)");
   const rev = await getRevision(client, input.revisionId, true);
+  const userId = await requireDocPermission(client, "doc.revision.review", { typeCode: rev.typeCode, department: rev.department });
   if (rev.status !== "effective") return { ok: false, code: "not_effective", message: `revision is ${rev.status}, not effective` };
   const comment = input.comment?.trim() ?? "";
   if (input.outcome === "revision_needed" && comment === "") {

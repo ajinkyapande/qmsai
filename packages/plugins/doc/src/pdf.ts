@@ -4,6 +4,7 @@ import { degrees, PDFDocument, rgb, StandardFonts } from "pdf-lib";
 import type pg from "pg";
 import { createElement as h, type ReactElement } from "react";
 import { z } from "zod";
+import { viewRevision } from "./access";
 import { getRevision, revisionHistory, type RevisionView } from "./documents";
 import { requirePermission } from "./permissions";
 
@@ -217,7 +218,7 @@ export async function revisionPdfForDownload(
   revisionId: string,
   who: { userName: string; at: Date },
 ): Promise<{ bytes: Uint8Array; fileName: string }> {
-  const rev = await getRevision(client, revisionId);
+  const rev = await viewRevision(client, revisionId); // DOC-REQ-050: same access rules as the page
   const { rows } = await client.query<{ pdf_file_id: string | null }>(`SELECT pdf_file_id FROM doc.revision WHERE id = $1`, [revisionId]);
   const fileId = (rows as [{ pdf_file_id: string | null }])[0].pdf_file_id;
   let source: Uint8Array;

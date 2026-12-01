@@ -3,13 +3,12 @@ import type pg from "pg";
 import type { RevisionView } from "./documents";
 
 /** Active users holding a permission, minus the excluded ones. */
-async function holders(client: pg.ClientBase, permission: string, exclude: string[]): Promise<string[]> {
+async function holders(client: pg.ClientBase, permission: string, exclude: string[], rev: RevisionView): Promise<string[]> {
+  // Only people whose role covers this document's type and department (DOC-REQ-092).
   const { rows } = await client.query<{ id: string }>(
-    `SELECT DISTINCT u.id FROM kernel.app_user u
-       JOIN kernel.user_role ur ON ur.user_id = u.id
-       JOIN kernel.role_permission rp ON rp.role_key = ur.role_key AND rp.permission = $1
-      WHERE u.status = 'active' AND NOT (u.id = ANY($2::uuid[]))`,
-    [permission, exclude],
+    `SELECT u.id FROM kernel.app_user u
+      WHERE NOT (u.id = ANY($2::uuid[])) AND doc.user_may(u.id, $1, $3, $4)`,
+    [permission, exclude, rev.typeCode, rev.department],
   );
   return rows.map((r) => r.id);
 }
@@ -41,10 +40,10 @@ export async function notifyAfterAction(
   let title: string;
   let userIds: string[];
   if (action === "submit") {
-    [kind, title, userIds] = ["doc.approval_request", `Approval request: please check ${ref}`, await holders(client, "doc.revision.check", preparers)];
+    [kind, title, userIds] = ["doc.approval_request", `Approval request: please check ${ref}`, await holders(client, "doc.revision.check", preparers, rev)];
   } else if (action === "check") {
     const checkers = steps.rows.filter((st) => st.action === "check").map((st) => st.actor_user_id);
-    [kind, title, userIds] = ["doc.approval_request", `Approval request: please approve ${ref}`, await holders(client, "doc.revision.approve", [...preparers, ...checkers])];
+    [kind, title, userIds] = ["doc.approval_request", `Approval request: please approve ${ref}`, await holders(client, "doc.revision.approve", [...preparers, ...checkers], rev)];
   } else if (action === "approve") {
     [kind, title, userIds] = ["doc.approved", `Approved: ${ref}, effective ${effectiveDate}`, [preparer, last("check")].filter((u): u is string => u !== undefined)];
   } else {
