@@ -32,6 +32,7 @@ export default async function ShellLayout({ children }: { children: ReactNode })
           {isAdmin || isDocAdmin ? <span className="nav-label">Administration</span> : null}
           {isAdmin ? <NavLink href="/admin/users">☺ Users</NavLink> : null}
           {isDocAdmin ? <NavLink href="/admin/document-access">⚿ Document access</NavLink> : null}
+          {isDocAdmin ? <NavLink href="/admin/retention">⌛ Retention</NavLink> : null}
         </nav>
         <div className="sidebar-footer">
           <div className="who">

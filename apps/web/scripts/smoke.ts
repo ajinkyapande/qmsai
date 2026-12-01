@@ -258,6 +258,11 @@ async function main(): Promise<void> {
   expect(reassigned.includes("Owner reassigned"), "document controller reassigned the owner");
   expect((await controller.get("/admin/document-access")).includes("Roles with document permissions"), "document controller opens document access");
   expect((await author.get("/admin/document-access")).includes("Only document controllers"), "others are refused document access settings");
+  // Retention (DOC-REQ-080): rules need the controller's signature; no rule is changed here.
+  const retentionPage = await controller.get("/admin/retention");
+  expect(retentionPage.includes("Rules per document type") && retentionPage.includes("Old revisions"), "document controller opens retention");
+  const badRule = await controller.submit("/admin/retention", (f) => f.html.includes('name="periodYears"'), { typeCode: "SOP", periodYears: "5", anchor: "superseded", reason: "smoke", password: "wrong-password" });
+  expect(badRule.includes("e-signature rejected"), "retention rule refused without a valid signature");
   // Compare (DOC-REQ-025): the "no change" revision differs from Rev 00 in no section.
   const comparePage = (await author.get(`${reviewed.split("?")[0]}/compare?with=${page.split("/").pop()}`)).replace(/<!-- -->/g, "");
   expect(comparePage.includes("Compare revisions") && comparePage.includes("0 sections changed"), "compare shows Rev 00 → Rev 01 with no changed section");
