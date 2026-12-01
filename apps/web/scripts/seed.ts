@@ -9,6 +9,7 @@ import { createAuth, createAuthPool } from "@qms/auth";
 import { configureLayout, configurePeriodicReview, configureReadAcknowledgement, registerExternalDocument, defineDocTemplate, defineDocumentType, docManifest, installDoc, type TemplateSection } from "@qms/doc";
 import { defineChangeType, defineFunction, installMgt, mgtManifest } from "@qms/mgt";
 import { defineCriterion, defineScope, defineSupplierClass, installSup, supManifest } from "@qms/sup";
+import { defineSeverity, installQev, qevManifest } from "@qms/qev";
 import { configureTraining, installPeo, peoManifest, setMatrixRule } from "@qms/peo";
 import { assignRole, createUser, defineNumberingScheme, defineRole, KERNEL_MIGRATIONS_DIR, runMigrations, withTenant } from "@qms/kernel";
 import pg from "pg";
@@ -206,6 +207,43 @@ export async function setupSuppliers(c: pg.ClientBase): Promise<void> {
   }
 }
 
+/**
+ * Nonconformance and CAPA (QEV), DEMO roles and values. The severity matrix and the effectiveness-check delay are open
+ * (brief "severity/value matrix" without values; Q-023), so: Minor and Major dispositioned by QA, Critical by the QA
+ * Head; CAPA mandatory for Major and Critical; no fixed delay (QA sets the check date).
+ */
+export const QUALITY_ROLES = [
+  { key: "qev_admin", name: "Quality events administrator", permissions: ["qev.admin"], users: ["controller@qms-demo.example"] },
+  { key: "qa_quality", name: "QA (NCR & CAPA)", permissions: ["qev.nc.evaluate", "qev.nc.disposition", "qev.nc.close", "qev.capa.raise", "qev.capa.verify"], users: ["checker@qms-demo.example"] },
+  { key: "qa_head_quality", name: "QA Head (critical NCR, CAPA closure)", permissions: ["qev.nc.disposition", "qev.nc.disposition.critical", "qev.capa.raise", "qev.capa.close"], users: ["approver@qms-demo.example"] },
+  { key: "capa_owner", name: "CAPA owner", permissions: ["qev.capa.work"], users: ["author@qms-demo.example", "reviewer@qms-demo.example"] },
+] as const;
+
+/** Defines the demo quality roles; every active user may raise an NCR. */
+export async function setupQualityRoles(c: pg.ClientBase): Promise<void> {
+  await defineRole(c, { key: "nc_raiser", name: "May raise nonconformances", permissions: ["qev.nc.raise"] });
+  for (const u of (await c.query<{ id: string }>(`SELECT id FROM kernel.app_user WHERE status = 'active'`)).rows) {
+    await assignRole(c, { userId: u.id, roleKey: "nc_raiser", reason: "Demo seed: everyone may raise an NCR" });
+  }
+  for (const r of QUALITY_ROLES) {
+    await defineRole(c, { key: r.key, name: r.name, permissions: [...r.permissions] });
+    for (const email of r.users) {
+      const user = (await c.query<{ id: string }>(`SELECT id FROM kernel.app_user WHERE email = $1`, [email])).rows[0];
+      if (user !== undefined) await assignRole(c, { userId: user.id, roleKey: r.key, reason: "Demo seed: NCR & CAPA" });
+    }
+  }
+}
+
+/** Installs QEV with numbering and demo severities (runs as the QEV admin). */
+export async function setupQualityEvents(c: pg.ClientBase): Promise<void> {
+  await defineNumberingScheme(c, { key: "ncr", pattern: "RGI-NCR-{SEQ}", padding: 3 });
+  await defineNumberingScheme(c, { key: "capa", pattern: "RGI-CAPA-{SEQ}", padding: 3 });
+  await installQev(c, { ncScheme: "ncr", capaScheme: "capa", effectivenessDelayDays: null });
+  await defineSeverity(c, { code: "MINOR", name: "Minor (demo)", dispositionPermission: "qev.nc.disposition", capaRequired: false });
+  await defineSeverity(c, { code: "MAJOR", name: "Major (demo)", dispositionPermission: "qev.nc.disposition", capaRequired: true });
+  await defineSeverity(c, { code: "CRITICAL", name: "Critical (demo)", dispositionPermission: "qev.nc.disposition.critical", capaRequired: true });
+}
+
 export async function setupFormsAndExternal(c: pg.ClientBase, ownerUserId: string): Promise<void> {
   await defineDocumentType(c, { code: "FORM", name: "Form template", numberingScheme: "form", formNumbering: true, usesDepartment: false, authoringMode: "file", reviewIntervalMonths: 24 });
   for (const [identifier, title, edition] of [
@@ -243,7 +281,7 @@ async function main(): Promise<void> {
   const { adminUrl, appUrl: runtimeAppUrl, authUrl } = await prepareDatabase(appRolePassword, authRolePassword);
 
   const admin = new pg.Pool({ connectionString: adminUrl });
-  for (const dir of [KERNEL_MIGRATIONS_DIR, docManifest.migrationsDir, peoManifest.migrationsDir, mgtManifest.migrationsDir, supManifest.migrationsDir, AUTH_MIGRATIONS]) {
+  for (const dir of [KERNEL_MIGRATIONS_DIR, docManifest.migrationsDir, peoManifest.migrationsDir, mgtManifest.migrationsDir, supManifest.migrationsDir, qevManifest.migrationsDir, AUTH_MIGRATIONS]) {
     for (const name of await runMigrations(admin, dir)) console.log(`migrated ${name}`);
   }
   await admin.query(`GRANT qms_app_role TO ${APP_ROLE}`);
@@ -281,6 +319,7 @@ async function main(): Promise<void> {
     await assignRole(c, { userId: out.doc_admin as string, roleKey: "training_admin", reason: "Demo seed" });
     await setupChangeControlRoles(c);
     await setupSupplierRoles(c);
+    await setupQualityRoles(c);
     return out;
   });
   const controllerId = ids.doc_admin;
@@ -317,6 +356,7 @@ async function main(): Promise<void> {
     await setupFormsAndExternal(c, controllerId);
     await setupChangeControl(c);
     await setupSuppliers(c);
+    await setupQualityEvents(c);
   });
   await app.end();
 
