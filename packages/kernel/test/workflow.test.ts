@@ -464,3 +464,27 @@ describe('@req("KER-REQ-161") history is permanent', () => {
     await expect(admin.query(`DELETE FROM kernel.workflow_step WHERE instance_id = $1`, [inst.id])).rejects.toThrow(/append-only/);
   });
 });
+
+describe('@req("KER-REQ-162") an instance can start in a named state for migrated records', () => {
+  it("starts in the given state with a reason, audited; unknown states and missing reasons are refused", async () => {
+    const s = await setup();
+    const inst = await withTenant(app, { tenantId: s.tenantId }, (c) =>
+      startWorkflow(c, { workflowKey: "doc.revision", recordType: "doc.revision", recordId: "legacy-1", startAt: { state: "approved", reason: "Migrated legacy SOP" } }),
+    );
+    expect(inst.state).toBe("approved");
+    const audit = await admin.query(`SELECT after FROM kernel.audit_event WHERE tenant_id = $1 AND action = 'kernel.workflow.started' AND record_id = $2`, [s.tenantId, inst.id]);
+    expect(audit.rows[0].after).toMatchObject({ state: "approved", startedAt: "approved", reason: "Migrated legacy SOP" });
+    // The definition still governs what happens next.
+    expect(await act(s, s.author, { instanceId: inst.id, action: "submit", signature, content: {} })).toMatchObject({ ok: false });
+    await expect(
+      withTenant(app, { tenantId: s.tenantId }, (c) =>
+        startWorkflow(c, { workflowKey: "doc.revision", recordType: "doc.revision", recordId: "legacy-2", startAt: { state: "limbo", reason: "x" } }),
+      ),
+    ).rejects.toThrow(/unknown state "limbo"/);
+    await expect(
+      withTenant(app, { tenantId: s.tenantId }, (c) =>
+        startWorkflow(c, { workflowKey: "doc.revision", recordType: "doc.revision", recordId: "legacy-3", startAt: { state: "approved", reason: " " } }),
+      ),
+    ).rejects.toThrow(/reason/);
+  });
+});
