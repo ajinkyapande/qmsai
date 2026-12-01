@@ -7,6 +7,7 @@ import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { createAuth, createAuthPool } from "@qms/auth";
 import { configureLayout, configurePeriodicReview, configureReadAcknowledgement, registerExternalDocument, defineDocTemplate, defineDocumentType, docManifest, installDoc, type TemplateSection } from "@qms/doc";
+import { defineChangeType, defineFunction, installMgt, mgtManifest } from "@qms/mgt";
 import { configureTraining, installPeo, peoManifest, setMatrixRule } from "@qms/peo";
 import { assignRole, createUser, defineNumberingScheme, defineRole, KERNEL_MIGRATIONS_DIR, runMigrations, withTenant } from "@qms/kernel";
 import pg from "pg";
@@ -78,10 +79,10 @@ const SOP_SECTIONS: TemplateSection[] = [
 
 const USERS = [
   { email: "admin@qms-demo.example", name: "Adi Admin", role: "admin", does: "administrator: invites users, assigns roles" },
-  { email: "author@qms-demo.example", name: "Asha Author", role: "author", does: "creates SOPs, writes drafts, submits (Prepared)" },
-  { email: "checker@qms-demo.example", name: "Chetan Checker", role: "checker", does: "checks (Checked) or returns with a reason" },
-  { email: "approver@qms-demo.example", name: "Aarti Approver", role: "approver", does: "approves (Approved for issue), rejects, withdraws" },
-  { email: "reviewer@qms-demo.example", name: "Ravi Reviewer", role: "reviewer", does: "periodic reviews of effective documents" },
+  { email: "author@qms-demo.example", name: "Asha Author", role: "author", does: "creates SOPs, writes drafts, submits (Prepared); raises changes" },
+  { email: "checker@qms-demo.example", name: "Chetan Checker", role: "checker", does: "checks (Checked) or returns with a reason; QA impact assessor" },
+  { email: "approver@qms-demo.example", name: "Aarti Approver", role: "approver", does: "approves (Approved for issue), rejects, withdraws; QA Head for changes" },
+  { email: "reviewer@qms-demo.example", name: "Ravi Reviewer", role: "reviewer", does: "periodic reviews of effective documents; Production impact assessor" },
   { email: "trainer@qms-demo.example", name: "Tara Trainer", role: "trainer", does: "writes assessment questions, verifies training" },
   { email: "controller@qms-demo.example", name: "Dev Controller", role: "doc_admin", does: "document controller (setup)" },
 ] as const;
@@ -113,6 +114,49 @@ async function prepareDatabase(appRolePassword: string, authRolePassword: string
 
 /** Demo PDF layout data (DOC-REQ-060): RGI's SOP template form number and a confidentiality note (tenant config). */
 /** Demo: form type (DOC-REQ-003) and external standards named in the Quality Manual §2.3 (DOC-REQ-070). */
+/**
+ * Change control (MGT), DEMO choices: the sources (brief M-05, QM p46) name the change types and the functions
+ * (QA, Production, Regulatory, Engineering) but not who assesses which type or the action templates. The demo maps
+ * author → initiator, checker → QA assessor, reviewer → Production assessor, approver → QA Head, controller → MGT admin.
+ */
+export const CHANGE_ROLES = [
+  { key: "change_initiator", name: "Change initiator", permissions: ["mgt.change.raise"], user: "author@qms-demo.example" },
+  { key: "qa_assessor", name: "QA impact assessor", permissions: ["mgt.change.assess"], user: "checker@qms-demo.example" },
+  { key: "production_assessor", name: "Production impact assessor", permissions: ["mgt.change.assess"], user: "reviewer@qms-demo.example" },
+  { key: "qa_head", name: "QA Head (change disposition)", permissions: ["mgt.change.approve"], user: "approver@qms-demo.example" },
+  { key: "mgt_admin", name: "Change control administrator", permissions: ["mgt.admin"], user: "controller@qms-demo.example" },
+] as const;
+
+/** Defines the demo change-control roles and gives them to the demo users (runs without a signed-in user). */
+export async function setupChangeControlRoles(c: pg.ClientBase): Promise<void> {
+  for (const r of CHANGE_ROLES) {
+    await defineRole(c, { key: r.key, name: r.name, permissions: [...r.permissions] });
+    const user = (await c.query<{ id: string }>(`SELECT id FROM kernel.app_user WHERE email = $1`, [r.user])).rows[0];
+    if (user !== undefined) await assignRole(c, { userId: user.id, roleKey: r.key, reason: "Demo seed: change control" });
+  }
+}
+
+/** Installs change control with demo functions and the six change types of QM p46 (runs as the MGT admin). */
+export async function setupChangeControl(c: pg.ClientBase): Promise<void> {
+  await defineNumberingScheme(c, { key: "cc", pattern: "RGI-CC-{SEQ}", padding: 3 });
+  await installMgt(c, { numberingScheme: "cc" });
+  await defineFunction(c, { key: "qa", name: "Quality Assurance", roleKey: "qa_assessor" });
+  await defineFunction(c, { key: "production", name: "Production", roleKey: "production_assessor" });
+  const docs = { kind: "document", title: "Revise affected documents" } as const;
+  const train = { kind: "training", title: "Train affected staff" } as const;
+  const validate = { kind: "validation", title: "Validate or requalify as needed" } as const;
+  for (const [code, name, template] of [
+    ["DESIGN", "Design change", [docs, train, validate]],
+    ["ARTWORK", "Artwork change", [docs]],
+    ["PROCESS", "Process change", [docs, train, validate]],
+    ["TEST_METHOD", "Test method change", [docs, train, validate]],
+    ["EQUIPMENT_LOCATION", "Equipment location change", [docs, validate]],
+    ["FACILITY", "Facility change", [docs, train, validate]],
+  ] as const) {
+    await defineChangeType(c, { code, name, functions: ["qa", "production"], actionTemplate: [...template] });
+  }
+}
+
 export async function setupFormsAndExternal(c: pg.ClientBase, ownerUserId: string): Promise<void> {
   await defineDocumentType(c, { code: "FORM", name: "Form template", numberingScheme: "form", formNumbering: true, usesDepartment: false, authoringMode: "file", reviewIntervalMonths: 24 });
   for (const [identifier, title, edition] of [
@@ -150,7 +194,7 @@ async function main(): Promise<void> {
   const { adminUrl, appUrl: runtimeAppUrl, authUrl } = await prepareDatabase(appRolePassword, authRolePassword);
 
   const admin = new pg.Pool({ connectionString: adminUrl });
-  for (const dir of [KERNEL_MIGRATIONS_DIR, docManifest.migrationsDir, peoManifest.migrationsDir, AUTH_MIGRATIONS]) {
+  for (const dir of [KERNEL_MIGRATIONS_DIR, docManifest.migrationsDir, peoManifest.migrationsDir, mgtManifest.migrationsDir, AUTH_MIGRATIONS]) {
     for (const name of await runMigrations(admin, dir)) console.log(`migrated ${name}`);
   }
   await admin.query(`GRANT qms_app_role TO ${APP_ROLE}`);
@@ -186,6 +230,7 @@ async function main(): Promise<void> {
       out[u.role] = userId;
     }
     await assignRole(c, { userId: out.doc_admin as string, roleKey: "training_admin", reason: "Demo seed" });
+    await setupChangeControlRoles(c);
     return out;
   });
   const controllerId = ids.doc_admin;
@@ -220,6 +265,7 @@ async function main(): Promise<void> {
     await setupTraining(c);
     await setupLayout(c);
     await setupFormsAndExternal(c, controllerId);
+    await setupChangeControl(c);
   });
   await app.end();
 

@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Change control screens (branch app/change-control; MGT-REQ-002..008)
+- Menu "⇄ Changes": change register, "My change tasks" and "Raise a change". The change page shows workflow progress,
+  signed impact assessments per function, QA disposition, the action checklist (complete with evidence, cancel, add),
+  closure with evidence, and the audit trail. Dashboard card "Change control" lists the user's change tasks.
+- Demo setup (seed and live upgrade): numbering RGI-CC-NNN, functions QA (checker) and Production (reviewer), QA Head
+  (approver), initiator (author), the six change types of QM p46 with demo action templates.
+- Smoke test 86 checks (raise → submit → assessments → approve → actions → close, with gate and signature refusals).
+
 ### Change control — MGT plugin part 1 (branch plugin/mgt-1; MGT-REQ-001..008)
 - New plugin `@qms/mgt`: tenant-configured assessing functions and change types (with action templates); change
   requests numbered per tenant; versioned workflow draft → assessment → implementation → closed / rejected / cancelled
