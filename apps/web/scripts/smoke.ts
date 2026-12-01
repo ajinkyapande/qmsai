@@ -385,6 +385,25 @@ async function profile(user: Browser, email: string): Promise<void> {
   expect((await user.submit("/profile", (f) => f.html.includes('name="newPassword"'), { currentPassword: temp, newPassword: passwordOf(email), confirmPassword: passwordOf(email) })).includes("Password changed"), "password changed back (signed in with the new one)");
 }
 
+/** Equipment and calibration (EQP-REQ-002..007); equipment is created locally only. */
+async function equipmentAndCalibration(engineer: Browser, metrology: Browser, qa: Browser): Promise<void> {
+  expect((await engineer.get("/equipment")).includes("Register equipment"), "engineering opens the equipment register");
+  if (!LOCAL) return;
+  const metrologyId = /<option value="([0-9a-f-]{36})">Chetan Checker</.exec(await engineer.get("/equipment"))?.[1] as string;
+  const registered = await engineer.submit("/equipment", (f) => f.html.includes('name="accuracy"'), {
+    name: "Seal strength tester (smoke)", kind: "measuring", location: "QC lab", responsibleUserId: metrologyId, range: "0–50 N", accuracy: "±0.5 N", calibrationMonths: "12", calibrationDue: "2027-01-31",
+  });
+  const page = registered.split("?")[0] as string;
+  expect(/^\/equipment\/[0-9a-f-]{36}$/.test(page) && /RGI-EQ-\d+/.test(registered), "engineering registered a measuring instrument");
+  const calibrate = (asFoundOk: string, cert: string) =>
+    metrology.submit(page, (f) => f.html.includes('name="certificateRef"'), { performedOn: "2026-12-01", provider: "Universal Calibration", certificateRef: cert, asFoundOk, asLeft: "Within ±0.3 N", password: passwordOf("checker@qms-demo.example") });
+  expect((await calibrate("yes", "UC/2026/1")).includes("Next due 2027-12-01"), "metrology signed a calibration; next due set");
+  expect((await calibrate("no", "UC/2026/2")).includes("out of service"), "out-of-tolerance calibration takes the instrument out of service");
+  expect((await engineer.submit(page, (f) => f.fields.action === "return", { password: passwordOf("reviewer@qms-demo.example") })).includes("impact assessment"), "return to service blocked until QA assesses the impact");
+  expect((await qa.submit(page, (f) => f.html.includes('name="conclusion"'), { periodFrom: "2026-01-01", periodTo: "2026-12-01", affected: "Lots tested since the last calibration", conclusion: "Retained samples retested: all pass", password: passwordOf("approver@qms-demo.example") })).includes("Impact assessment signed"), "QA signed the impact assessment (validity of previous results)");
+  expect((await engineer.submit(page, (f) => f.fields.action === "return", { password: passwordOf("reviewer@qms-demo.example") })).includes("Returned to service"), "engineering returned the instrument to service (signed)");
+}
+
 async function main(): Promise<void> {
   const author = new Browser("author@qms-demo.example");
   const checker = new Browser("checker@qms-demo.example");
@@ -619,6 +638,7 @@ async function main(): Promise<void> {
   const profileUser = new Browser("trainer@qms-demo.example");
   await profileUser.signIn();
   await profile(profileUser, "trainer@qms-demo.example");
+  await equipmentAndCalibration(reviewerBrowser, checker, approver);
   console.log("\nSmoke test passed.");
 }
 

@@ -19,6 +19,7 @@
     "@qms/cus": "workspace:*",
     "@qms/doc": "workspace:*",
     "@qms/email": "workspace:*",
+    "@qms/eqp": "workspace:*",
     "@qms/kernel": "workspace:*",
     "@qms/mgt": "workspace:*",
     "@qms/peo": "workspace:*",

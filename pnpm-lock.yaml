@@ -221,6 +221,9 @@ importers:
       '@qms/email':
         specifier: workspace:*
         version: link:../../packages/adapters/email
+      '@qms/eqp':
+        specifier: workspace:*
+        version: link:../../packages/plugins/eqp
       '@qms/kernel':
         specifier: workspace:*
         version: link:../../packages/kernel
