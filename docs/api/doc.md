@@ -145,6 +145,34 @@ copy and is handed out stamped like rendered SOPs; a new revision starts from th
 ### `MAX_DOCUMENT_FILE_BYTES`
 `20 * 1024 * 1024` — the largest file accepted. · DOC-REQ-013
 
+## Importing existing documents
+
+### `parseSopDocx`
+`parseSopDocx(bytes, templateSections): ParsedSop` — reads a Word (.docx) SOP in the company template: header fields
+(SOP no., revision no., effective and revision-due dates in dd/mm/yyyy, title), sections matched to the template
+headings (ignoring case, punctuation and plural "s"; "NA" = not applicable; numbered procedure steps; list items), the
+revision-history table, and `unmatched` text for the author to place. Throws for files that are not .docx. · DOC-REQ-016
+
+### `importDocxIntoDraft`
+`importDocxIntoDraft(client, { revisionId, bytes })` — needs `doc.revision.author` for the document. Fills a draft's
+sections from a Word SOP for the author to check before review; returns `filled`, `skipped` (with the reason, e.g. "NA"
+where the template does not allow it) and `unmatched`. · DOC-REQ-016
+
+### `checkLegacyImport`
+`checkLegacyImport(client, proposal, { hasSignedCopy }): ImportIssue[]` — data quality checks before a legacy import:
+`missing_effective_date`, `duplicate_number` (blocking), `duplicate_revision`, `history_mismatch` (last history entry
+vs header), `missing_annexure` (forms named in Annexures that are not in the system), `missing_sections`,
+`no_signed_copy` (Q-047). · DOC-REQ-097
+
+### `importLegacyDocument`
+`importLegacyDocument(client, verifier, store, { typeCode, department?, title, docNumber, current, history, sections, legacyCopy?, acceptedIssues, reason, credentials })`
+— needs `doc.admin` and an e-signature ("Migrated — legacy approval evidence verified"). Every non-blocking issue must
+be accepted with a reason; blocking ones refuse. Creates the document with its own number, earlier revisions as
+"migrated" superseded revisions, and the current revision effective (workflow started in "approved", KER-REQ-162;
+training not required) with the signed legacy copy as its approved PDF. Keeps a permanent import record (accepted
+issues, reason, legacy file, signature); schedules the periodic review; audited. New documents never reuse an imported
+number. · DOC-REQ-096
+
 ## Retention
 
 ### `setRetentionClass`

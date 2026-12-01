@@ -22,3 +22,4 @@ export { compareRevisions, diffLines, searchDocuments, type SearchHit, type Sect
 export { attachRevisionFile, MAX_DOCUMENT_FILE_BYTES } from "./files";
 export { listExternalDocuments, recordExternalCheck, registerExternalDocument, withdrawExternalDocument, type ExternalDocument } from "./external";
 export { disposeRevision, listRetention, retentionClasses, setRetentionClass } from "./retention";
+export { checkLegacyImport, importDocxIntoDraft, importLegacyDocument, parseSopDocx, type ImportIssue, type LegacyImport, type ParsedSop } from "./legacy";

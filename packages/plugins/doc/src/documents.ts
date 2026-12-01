@@ -24,7 +24,7 @@ export interface RevisionView {
   authoringMode: "structured" | "file";
   revisionNo: number;
   status: string;
-  changeType: "new" | "substantive" | "periodic_no_change";
+  changeType: "new" | "substantive" | "periodic_no_change" | "migrated";
   reason: string | null;
   changedSections: string[];
   trainingRequired: boolean;
@@ -204,10 +204,14 @@ export async function createDocument(
   if (parent === null && type.uses_department && department === undefined) {
     throw new Error(`a department is required for document type ${input.typeCode}`);
   }
-  const docNumber =
+  let docNumber =
     parent === null
       ? await nextNumber(client, type.numbering_scheme, type.uses_department ? { DEPT: department as string } : {})
       : `${parent.doc_number}-F${String(parent.forms + 1).padStart(2, "0")}`;
+  // Imported legacy documents keep their own numbers (DOC-REQ-096): skip numbers already in use.
+  while (parent === null && ((await client.query(`SELECT 1 FROM doc.document WHERE doc_number = $1`, [docNumber])).rowCount as number) > 0) {
+    docNumber = await nextNumber(client, type.numbering_scheme, type.uses_department ? { DEPT: department as string } : {});
+  }
   const doc = await client.query<{ id: string }>(
     `INSERT INTO doc.document (tenant_id, doc_number, type_code, title, department, owner_user_id, parent_document_id)
      VALUES (kernel.current_tenant_id(), $1, $2, $3, $4, $5, $6) RETURNING id`,
