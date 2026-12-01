@@ -19,3 +19,4 @@ export { configureLayout, renderRevisionPdf, revisionPdfForDownload, storeApprov
 export { reassignOwner, setRoleScope, viewRevision } from "./access";
 export { acknowledgeRevision, acknowledgementRecord, configureReadAcknowledgement, getDistribution, listMyAcknowledgements, setDistribution } from "./distribution";
 export { compareRevisions, diffLines, searchDocuments, type SearchHit, type SectionComparison } from "./search";
+export { attachRevisionFile, MAX_DOCUMENT_FILE_BYTES } from "./files";

@@ -132,6 +132,19 @@ again. Scopes are enforced when creating and editing documents, on workflow acti
 user (e.g. when the owner leaves); the open periodic review follows the document; signatures and history are not
 touched. Audited with before/after and reason. · DOC-REQ-095
 
+## File-based documents
+
+### `attachRevisionFile`
+`attachRevisionFile(client, store, { revisionId, fileName, contentType, bytes }): Promise<{ fileId, sha256 }>` — needs
+`doc.revision.author` for the document. Attaches (or replaces) the PDF of a **draft** revision of a file-based document
+type (drawings, external documents, legacy scans); stored through [`storeGeneratedFile`](kernel.md#storegeneratedfile)
+with its SHA-256. Only PDF (checked by content), at most 20 MB. Submitting a file-based draft needs a file; the
+e-signatures bind to its hash (`fileSha256` in the signed content); on approval the file becomes the stored approved
+copy and is handed out stamped like rendered SOPs; a new revision starts from the current file. Audited. · DOC-REQ-013
+
+### `MAX_DOCUMENT_FILE_BYTES`
+`20 * 1024 * 1024` — the largest file accepted. · DOC-REQ-013
+
 ## Search and comparison
 
 ### `searchDocuments`

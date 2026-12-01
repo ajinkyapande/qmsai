@@ -130,7 +130,7 @@ export async function actOnRevision(
     }
   }
   if (input.action === "submit") {
-    const missing = rev.authoringMode === "structured" ? missingSections(rev) : [];
+    const missing = rev.authoringMode === "structured" ? missingSections(rev) : rev.sourceFileId === null ? ["file"] : [];
     if (missing.length > 0) return { ok: false, code: "incomplete", message: "required sections are missing", missing };
   }
   if (input.action === "approve") {

@@ -168,3 +168,4 @@ cannot check, Checked, Approved for issue -> effective, signatures and generated
 | DOC-REQ-052 Read-and-understood confirmations per tenant setting | 4.2.4(d), 6.2(d) | packages/plugins/doc/test/distribution.test.ts | Pass |
 | DOC-REQ-025 Compare two revisions section by section | 4.2.4 | packages/plugins/doc/test/search-compare.test.ts | Pass |
 | DOC-REQ-091 Full-text search over effective documents | 4.2.4(d) | packages/plugins/doc/test/search-compare.test.ts | Pass |
+| DOC-REQ-013 File-based documents: uploaded PDF with SHA-256, signed, approved copy | 4.2.4(e)(g) | packages/plugins/doc/test/files.test.ts | Pass |
