@@ -111,7 +111,7 @@ async function syncDueItem(client: pg.ClientBase, instance: WorkflowInstance, de
 /** Starts a workflow for a record on the latest published version of the definition (KER-REQ-151). */
 export async function startWorkflow(
   client: pg.ClientBase,
-  input: { workflowKey: string; recordType: string; recordId: string },
+  input: { workflowKey: string; recordType: string; recordId: string; startAt?: { state: string; reason: string } },
 ): Promise<WorkflowInstance> {
   const latest = await client.query<{ version: number; definition: WorkflowDefinition }>(
     `SELECT version, definition FROM kernel.workflow_definition WHERE key = $1 ORDER BY version DESC LIMIT 1`,
@@ -119,6 +119,10 @@ export async function startWorkflow(
   );
   const def = latest.rows[0];
   if (def === undefined) throw new Error(`unknown workflow "${input.workflowKey}"`);
+  // KER-REQ-162: migrated records (e.g. legacy approved documents) start in a declared state, with a reason.
+  const startState = input.startAt?.state ?? def.definition.initial;
+  if (!def.definition.states.some((st) => st.key === startState)) throw new Error(`unknown state "${startState}"`);
+  if (input.startAt !== undefined && input.startAt.reason.trim() === "") throw new Error("a reason is required to start in another state");
   const existing = await client.query(`SELECT 1 FROM kernel.workflow_instance WHERE record_type = $1 AND record_id = $2`, [
     input.recordType,
     input.recordId,
@@ -128,7 +132,7 @@ export async function startWorkflow(
   const { rows } = await client.query<InstanceRow>(
     `INSERT INTO kernel.workflow_instance (tenant_id, workflow_key, workflow_version, record_type, record_id, state)
      VALUES (kernel.current_tenant_id(), $1, $2, $3, $4, $5) RETURNING *`,
-    [input.workflowKey, def.version, input.recordType, input.recordId, def.definition.initial],
+    [input.workflowKey, def.version, input.recordType, input.recordId, startState],
   );
   const instance = toInstance((rows as [InstanceRow])[0]);
   await syncDueItem(client, instance, def.definition);
@@ -136,7 +140,12 @@ export async function startWorkflow(
     action: "kernel.workflow.started",
     recordType: "kernel.workflow_instance",
     recordId: instance.id,
-    after: { workflowKey: instance.workflowKey, workflowVersion: instance.workflowVersion, state: instance.state },
+    after: {
+      workflowKey: instance.workflowKey,
+      workflowVersion: instance.workflowVersion,
+      state: instance.state,
+      ...(input.startAt === undefined ? {} : { startedAt: input.startAt.state, reason: input.startAt.reason.trim() }),
+    },
   });
   await publishEvent(client, {
     type: "kernel.workflow.started",

@@ -173,3 +173,4 @@ cannot check, Checked, Approved for issue -> effective, signatures and generated
 | DOC-REQ-003 Form numbers from the parent document with system revision suffix | 4.2.4(c) | packages/plugins/doc/test/forms.test.ts | Pass |
 | DOC-REQ-080 Signed, versioned retention classes per document type | 4.2.4, 4.2.5 | packages/plugins/doc/test/retention.test.ts | Pass |
 | DOC-REQ-081 Keep-until dates; no deletion; signed disposition after the period | 4.2.4, 4.2.5 | packages/plugins/doc/test/retention.test.ts | Pass |
+| KER-REQ-162 Start a workflow instance in a declared state for migrated records | 4.2.4 | packages/kernel/test/workflow.test.ts | Pass |

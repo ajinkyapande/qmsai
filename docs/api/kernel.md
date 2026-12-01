@@ -187,6 +187,8 @@ Audited. · KER-REQ-150
 `startWorkflow(client, { workflowKey, recordType, recordId }): Promise<WorkflowInstance>` — one instance per record,
 pinned to the latest version; schedules a due item if the initial state has one. Audited, publishes
 `kernel.workflow.started`. · KER-REQ-151, 178
+Optional `startAt: { state, reason }` starts a migrated record (e.g. a legacy approved document) in a declared
+state instead of the initial one; the reason is required and audited (`startedAt`, `reason`). · KER-REQ-162
 
 ### `transition`
 `transition(client, { gates, verifier }, { instanceId, action, reason?, expectedVersion?, signature?, content?, recordVersion?, gateContext? }): Promise<TransitionResult>`

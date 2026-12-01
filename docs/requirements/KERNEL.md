@@ -119,6 +119,7 @@ Sources: CLAUDE.md architecture rules 4–7, ARCHITECTURE §6, §7.3, §8.2; DOC
 | KER-REQ-159 | Concurrent changes are safe: transitions on one instance are serialised, and a caller can pass the instance version it saw; a stale version is refused | DOC-REQ-014 (concurrent edits) |
 | KER-REQ-160 | A refused attempt (not allowed, closed, no user, permission, segregation of duties, missing reason, gate failure, signature missing or rejected, stale version) changes nothing, returns the reason code, and is written to the audit trail | 4.2.5; ARCHITECTURE §11 |
 | KER-REQ-161 | Instance history steps cannot be changed or deleted by any role | 4.2.5 |
+| KER-REQ-162 | A workflow instance for a migrated record can start in a declared state (e.g. "approved" for a legacy document) instead of the initial state; this needs a reason and is audited; the definition governs every later transition | 4.2.4, 4.2.5 (migration) |
 
 ---
 
