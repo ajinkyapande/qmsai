@@ -21,3 +21,30 @@ users fail. Method reported: `"password"`. · AUTH-REQ-002
 ### `resolveAppUser`
 `resolveAppUser(pool, tenantId, email): Promise<{ userId, displayName } | null>` — maps the session e-mail to the
 tenant's **active** user (ignoring case); `null` means no tenant access. · AUTH-REQ-003
+
+## User administration (invitations, passwords, roles)
+
+### `USER_ADMIN_PERMISSION`
+`"kernel.user.admin"` — the permission that allows inviting users and changing their roles and status.
+
+### `MIN_PASSWORD_LENGTH`
+`12` — minimum password length for every password set through Better Auth (sign-up, invitation, reset). · AUTH-REQ-007
+
+### `createUserAdmin`
+`createUserAdmin({ appPool, tenantId, authPool, secret, baseURL, sendMail }): UserAdmin` — user administration of one
+tenant. `sendMail(mail: UserMail)` receives `{ to, kind: "invitation" | "password_reset", name, url, invitedBy? }`; the
+app words and sends it (e.g. through `@qms/email`). Methods:
+
+| Method | Needs `kernel.user.admin` | What it does |
+|---|---|---|
+| `inviteUser(adminUserId, { email, name, roleKeys[] }): userId` | yes | Creates the tenant user and roles (audited), a login with an unusable random password, and mails an invitation link (valid 72 h) to choose a password. Refuses existing e-mails, unknown roles, empty names. · AUTH-REQ-006 |
+| `resendInvitation(adminUserId, userId)` | yes | Mails a new invitation link. · AUTH-REQ-006 |
+| `requestPasswordReset(email)` | no | "Forgot password": mails a reset link (valid 1 h) if the address has a login; never says whether it exists. · AUTH-REQ-007 |
+| `resetPassword(token, newPassword)` | no | Sets the password with a link's token (works once; at least 12 characters). · AUTH-REQ-006, 007 |
+| `listUsers(adminUserId): ListedUser[]` | yes | Users with e-mail, name, status, roles, created. · AUTH-REQ-008 |
+| `setUserRoles(adminUserId, { userId, roleKeys[], reason })` | yes | Adds/removes roles with the reason (audited). Refuses unknown roles and removing your own admin rights. · AUTH-REQ-008 |
+| `setUserActive(adminUserId, { userId, active, reason })` | yes | Disables (no tenant access) or re-enables a user; never yourself. · AUTH-REQ-009 |
+
+The links point to Better Auth's `/api/auth/reset-password/<token>?callbackURL=<baseURL>/reset-password`, which
+checks the token and opens the app's `/reset-password?token=…` page.
+
