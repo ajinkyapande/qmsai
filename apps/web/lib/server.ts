@@ -1,5 +1,6 @@
 import { createAuth, createAuthPool, passwordVerifier, resolveAppUser } from "@qms/auth";
-import { GateRegistry, withTenant } from "@qms/kernel";
+import { dispatchEvents, GateRegistry, withTenant } from "@qms/kernel";
+import { peoSubscriber, registerPeoGates } from "@qms/peo";
 import { nextCookies } from "better-auth/next-js";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
@@ -25,7 +26,9 @@ function create() {
     plugins: [nextCookies()],
     allowSignUp: false, // only provisioned users (AUTH-REQ-004)
   });
-  return { appPool, authPool, auth, tenantId: env("QMS_TENANT_ID"), gates: new GateRegistry() };
+  const gates = new GateRegistry();
+  registerPeoGates(gates); // PEO answers doc.revision.make_effective (QM p47, per tenant setting)
+  return { appPool, authPool, auth, tenantId: env("QMS_TENANT_ID"), gates };
 }
 
 /** One set of pools per server process (dev hot reload keeps them on globalThis). */
@@ -58,4 +61,20 @@ export async function asUser<T>(user: CurrentUser, fn: (c: pg.PoolClient) => Pro
 
 export function verifierFor(user: CurrentUser) {
   return passwordVerifier(qms().authPool, user.email);
+}
+
+/** Subscribers of the event bus in this app (plugins talk through events, CLAUDE.md rule 2). */
+export const SUBSCRIBERS = [peoSubscriber];
+
+/**
+ * Delivers pending domain events right after an action, so e.g. training appears at once. The daily cron delivers
+ * whatever is left (a failure here never undoes the committed action).
+ */
+export async function deliverEvents(): Promise<void> {
+  const { appPool, tenantId } = qms();
+  try {
+    await dispatchEvents(appPool, tenantId, SUBSCRIBERS);
+  } catch (e) {
+    console.error("event delivery failed; the daily job retries", e);
+  }
 }

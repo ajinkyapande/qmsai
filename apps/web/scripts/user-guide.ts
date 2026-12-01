@@ -67,6 +67,11 @@ async function submitForm(page: Page, marker: string, values: Record<string, str
   const form = await page.waitForSelector(`form:has(${marker})`);
   if (form === null) throw new Error(`no form with ${marker}`);
   for (const [name, value] of Object.entries(values)) {
+    const radios = await form.$$(`input[type="radio"][name="${name}"]`);
+    if (radios.length > 0) {
+      for (const r of radios) if ((await r.evaluate((el) => (el as HTMLInputElement).value)) === String(value)) await r.click();
+      continue;
+    }
     const field = await form.$(`[name="${name}"]`);
     if (field === null) throw new Error(`no field ${name} in form with ${marker}`);
     const tag = await field.evaluate((el) => `${el.tagName}:${(el as HTMLInputElement).type}`);
@@ -147,6 +152,41 @@ async function screens(): Promise<void> {
     await approver.setViewport({ width: 1280, height: 1100 });
     await shot(approver, "12-effective");
     await shot(approver, "13-signatures", "Approved for issue");
+
+    // Training (PEO): the approval assigned training to everyone the training matrix names.
+    const trainer = await signIn(browser, "trainer");
+    await trainer.setViewport({ width: 1280, height: 1000 });
+    await trainer.goto(docUrl, { waitUntil: "networkidle0" });
+    await submitForm(trainer, 'textarea[name="questions"]', {
+      questions: [
+        "TF | Jewellery is removed before gowning. | true | 2",
+        "TF | Shoe covers are put on first. | false | 2",
+        "FILL | Hands are washed and ____ before gowning. | dried | 2",
+      ].join("\n"),
+    });
+    await shot(trainer, "18-question-bank", "Assessment questions");
+    await author.goto(`${BASE}/training`, { waitUntil: "networkidle0" });
+    await shot(author, "19-my-training");
+    const startLink = await author.$eval('a[href^="/training/"]', (a) => (a as HTMLAnchorElement).href);
+    await author.goto(startLink, { waitUntil: "networkidle0" });
+    await author.setViewport({ width: 1280, height: 1150 });
+    const qIds = await author.$$eval('input[name^="q_"]', (els) => [...new Set(els.map((e) => (e as HTMLInputElement).name))]);
+    const answers: Record<string, string> = { [qIds[0] as string]: "true", [qIds[1] as string]: "false", [qIds[2] as string]: "Dried" };
+    for (const [name, value] of Object.entries(answers)) {
+      const radio = await author.$(`input[type="radio"][name="${name}"][value="${value}"]`);
+      if (radio !== null) await radio.click();
+      else await author.type(`input[name="${name}"]`, value);
+    }
+    await author.type('input[name="password"]', pw("author"));
+    await shot(author, "20-assessment");
+    await afterSubmit(author, author.url(), () => author.click('form:has(input[name="assignmentId"]) button[type="submit"]'));
+    await shot(author, "21-attempt-result");
+    await author.setViewport({ width: 1280, height: 860 });
+    await trainer.goto(`${BASE}/training`, { waitUntil: "networkidle0" });
+    await shot(trainer, "22-verify", "Waiting for my verification");
+    await submitForm(trainer, 'input[name="assignmentId"]', { password: pw("trainer") });
+    await trainer.goto(docUrl, { waitUntil: "networkidle0" });
+    await shot(trainer, "23-training-record", "Verified by");
 
     const reviewer = await signIn(browser, "reviewer");
     await reviewer.goto(docUrl, { waitUntil: "networkidle0" });

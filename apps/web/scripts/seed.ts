@@ -1,12 +1,13 @@
 /**
  * Local demo seed (PROTOTYPE). Recreates database qms_local with kernel, DOC and auth migrations, one demo tenant,
- * four demo users and an RGI-style SOP setup, then writes apps/web/.env.local. Demo data only; never use in production.
+ * demo users, an RGI-style SOP setup and training (PEO), then writes apps/web/.env.local. Demo data only; never use in production.
  */
 import { randomBytes } from "node:crypto";
 import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { createAuth, createAuthPool } from "@qms/auth";
 import { configurePeriodicReview, defineDocTemplate, defineDocumentType, docManifest, installDoc, type TemplateSection } from "@qms/doc";
+import { configureTraining, installPeo, peoManifest, setMatrixRule } from "@qms/peo";
 import { assignRole, createUser, defineNumberingScheme, defineRole, KERNEL_MIGRATIONS_DIR, runMigrations, withTenant } from "@qms/kernel";
 import pg from "pg";
 
@@ -80,6 +81,7 @@ const USERS = [
   { email: "checker@qms-demo.example", name: "Chetan Checker", role: "checker", does: "checks (Checked) or returns with a reason" },
   { email: "approver@qms-demo.example", name: "Aarti Approver", role: "approver", does: "approves (Approved for issue), rejects, withdraws" },
   { email: "reviewer@qms-demo.example", name: "Ravi Reviewer", role: "reviewer", does: "periodic reviews of effective documents" },
+  { email: "trainer@qms-demo.example", name: "Tara Trainer", role: "trainer", does: "writes assessment questions, verifies training" },
   { email: "controller@qms-demo.example", name: "Dev Controller", role: "doc_admin", does: "document controller (setup)" },
 ] as const;
 
@@ -108,13 +110,23 @@ async function prepareDatabase(appRolePassword: string, authRolePassword: string
   return { adminUrl, appUrl: poolerUrlFor(APP_ROLE, appRolePassword), authUrl: poolerUrlFor(AUTH_ROLE, authRolePassword) };
 }
 
+/**
+ * Demo training rules. Q-001 (pass mark, retakes) and Q-040 (training before/after effectivity) are open with the
+ * Head of Quality: these are demo picks, not defaults. Effectivity is not blocked so the demo flow stays short.
+ */
+export async function setupTraining(c: pg.ClientBase): Promise<void> {
+  await installPeo(c);
+  await configureTraining(c, { assignOn: "approved", effectivityRequiresTraining: false, passMarkPercent: 80, maxAttempts: 3, dueDays: 14, reminderDays: [7, 1, 0] });
+  await setMatrixRule(c, { documentTypeCode: "SOP", department: "*", roleKeys: ["staff"] });
+}
+
 async function main(): Promise<void> {
   const appRolePassword = randomBytes(24).toString("base64url");
   const authRolePassword = randomBytes(24).toString("base64url");
   const { adminUrl, appUrl: runtimeAppUrl, authUrl } = await prepareDatabase(appRolePassword, authRolePassword);
 
   const admin = new pg.Pool({ connectionString: adminUrl });
-  for (const dir of [KERNEL_MIGRATIONS_DIR, docManifest.migrationsDir, AUTH_MIGRATIONS]) {
+  for (const dir of [KERNEL_MIGRATIONS_DIR, docManifest.migrationsDir, peoManifest.migrationsDir, AUTH_MIGRATIONS]) {
     for (const name of await runMigrations(admin, dir)) console.log(`migrated ${name}`);
   }
   await admin.query(`GRANT qms_app_role TO ${APP_ROLE}`);
@@ -137,12 +149,18 @@ async function main(): Promise<void> {
     await defineRole(c, { key: "approver", name: "Approver", permissions: ["doc.revision.approve"] });
     await defineRole(c, { key: "doc_admin", name: "Document controller", permissions: ["doc.admin"] });
     await defineRole(c, { key: "reviewer", name: "Periodic reviewer", permissions: ["doc.revision.review"] });
+    await defineRole(c, { key: "trainer", name: "Trainer", permissions: ["peo.assessment.author", "peo.training.verify"] });
+    await defineRole(c, { key: "training_admin", name: "Training administrator", permissions: ["peo.admin"] });
+    // Training matrix role: everyone is trained on every SOP in this demo (Q-060 decides the real matrix).
+    await defineRole(c, { key: "staff", name: "Staff (trained on SOPs)", permissions: [] });
     const out: Record<string, string> = {};
     for (const u of USERS) {
       const userId = await createUser(c, { email: u.email, displayName: u.name });
       await assignRole(c, { userId, roleKey: u.role, reason: "Demo seed" });
+      await assignRole(c, { userId, roleKey: "staff", reason: "Demo seed" });
       out[u.role] = userId;
     }
+    await assignRole(c, { userId: out.doc_admin as string, roleKey: "training_admin", reason: "Demo seed" });
     return out;
   });
   const controllerId = ids.doc_admin;
@@ -174,6 +192,7 @@ async function main(): Promise<void> {
       reviewOffsetDays: 1,
     });
     await defineDocumentType(c, { code: "QM", name: "Quality Manual", numberingScheme: "qm", usesDepartment: false, authoringMode: "file", reviewIntervalMonths: 24 });
+    await setupTraining(c);
   });
   await app.end();
 
@@ -197,4 +216,4 @@ async function main(): Promise<void> {
   console.log(`\nDemo tenant ${tenantId} ready (${REMOTE ? "remote" : "local"}). Credentials written to apps/web/.demo-credentials.local`);
 }
 
-await main();
+if (process.argv[1]?.endsWith("seed.ts")) await main();

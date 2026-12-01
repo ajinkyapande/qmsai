@@ -1,7 +1,8 @@
 /**
  * End-to-end smoke test of the PROTOTYPE UI against a running dev server (pnpm dev) with seeded demo data.
  * Drives the real forms like a browser without JavaScript: create an SOP, fill sections, then
- * submit (author) -> check (checker) -> approve (approver) -> periodic review (reviewer), and checks the refusals in between.
+ * submit (author) -> check (checker) -> approve (approver) -> training (trainer, author) -> periodic review (reviewer),
+ * and checks the refusals in between.
  * Usage: pnpm --filter @qms/web smoke   (BASE_URL defaults to http://localhost:3000)
  */
 import { readFileSync } from "node:fs";
@@ -135,6 +136,40 @@ async function main(): Promise<void> {
   const final = await approver.get(page);
   expect(final.includes("Approved for issue") && final.includes("Checked — reviewed for adequacy") && final.includes("Prepared"), "three e-signatures shown");
   expect(final.includes("New issuance"), "revision history generated");
+
+  // Training (PEO): approval assigned training to everyone; the trainer writes the assessment.
+  const trainer = new Browser("trainer@qms-demo.example");
+  await trainer.signIn();
+  const bank = [
+    "TF | Gowning starts with removing jewellery. | true | 2",
+    "TF | Shoe covers are put on first. | false | 2",
+    "FILL | Hands are washed and ____ before gowning. | dried | 2",
+  ].join("\n");
+  expect((await trainer.submit(page, (f) => f.html.includes('name="questions"'), { questions: bank })).includes("Saved 3 assessment questions"), "trainer saved the question bank");
+  const myTraining = await author.get("/training");
+  const assignment = /href="\/training\/([0-9a-f-]{36})"/.exec(myTraining)?.[1];
+  expect(assignment !== undefined, "training assigned to the author on approval");
+  const assessmentPage = await author.get(`/training/${assignment}`);
+  expect(!assessmentPage.includes("dried") && !assessmentPage.includes("| true |"), "answer key not shown to the trainee");
+  const ids = [...assessmentPage.matchAll(/name="q_([0-9a-f-]{36})"/g)].map((m) => m[1] as string).filter((v, i, a) => a.indexOf(v) === i);
+  expect(ids.length === 3, "assessment shows 3 questions");
+  const isAssessment = (f: Form) => f.fields.assignmentId === assignment;
+  const answer = (correct: boolean) => ({
+    [`q_${ids[0]}`]: correct ? "true" : "false",
+    [`q_${ids[1]}`]: "false",
+    [`q_${ids[2]}`]: correct ? " Dried " : "wet",
+    password: pw.author,
+  });
+  const failed = await author.submit(`/training/${assignment}`, isAssessment, answer(false));
+  expect(failed.includes("not passed"), "first attempt graded: not passed (2/6)");
+  const passedAttempt = await author.submit(`/training/${assignment}`, isAssessment, answer(true));
+  expect(passedAttempt.includes("passed") && !passedAttempt.includes("not passed"), "second attempt passed (6/6)");
+  const queue = await trainer.get("/training");
+  expect(queue.includes("Asha Author"), "passed training waits for the trainer's verification");
+  const verified = await trainer.submit("/training", (f) => f.fields.assignmentId === assignment, { password: passwordOf("trainer@qms-demo.example") });
+  expect(verified.includes("Training verified"), "trainer verified the training (signed)");
+  const record = await author.get(page);
+  expect(record.includes("Trained") && record.includes("Tara Trainer"), "training record on the document shows trained + verifier");
 
   const reviewer = new Browser("reviewer@qms-demo.example");
   await reviewer.signIn();

@@ -2,9 +2,9 @@
 
 # QMS — User Guide
 
-**Document control: from a new SOP to approval, issue and periodic review**
+**Document control and training: from a new SOP to approval, training, issue and periodic review**
 
-ISO 13485:2016 §4.2.4 · paperless approval with electronic signatures
+ISO 13485:2016 §4.2.4 and §6.2 · paperless approval and training with electronic signatures
 
 <div class="meta">
 
@@ -27,6 +27,8 @@ this text on every commit that changes the app or the guide, so it always matche
 | Author (Asha Author) | Create documents, write drafts, **Submit** | "Prepared" |
 | Checker (Chetan Checker) | **Check**, or **Return** to the author with a reason | "Checked — reviewed for adequacy" |
 | Approver (Aarti Approver) | **Approve** with an effective date, **Reject**, **Withdraw** | "Approved for issue" |
+| Trainer (Tara Trainer) | Write assessment questions, **Verify** training | "Training verified" |
+| Every user (trainee) | Take the training assessment, or confirm "read and understood" | "Trained — assessment submitted" / "Read and understood" |
 | Periodic reviewer (Ravi Reviewer) | **Record review** of an effective document | "Reviewed — no change required" / "Reviewed — revision required" |
 | Document controller (Dev Controller) | Set up document types, templates, numbering and review rules | — |
 
@@ -54,7 +56,7 @@ created by the administrator. After 12 hours you are asked to sign in again.
 ## 3. The dashboard
 
 **My tasks** lists everything waiting for *you*, oldest first: drafts to submit, revisions to check or approve, and
-documents due for periodic review within 30 days. The tiles show document counts, and **Notifications** lists
+documents due for periodic review within 30 days. The **Training** card lists training to take or to verify. The tiles show document counts, and **Notifications** lists
 reminders and escalations from the daily check.
 
 ![Dashboard](screenshots/02-dashboard.png)
@@ -140,7 +142,62 @@ The document page shows all three e-signatures with names and times (below) and 
 
 ![Signatures and history](screenshots/13-signatures.png)
 
-## 7. Periodic review (Reviewer)
+## 7. Training on a new revision (Trainer and trainees)
+
+When a revision that requires training is **approved**, everyone the company's training matrix names gets a training
+task with a due date (14 days in the demo), plus reminders. In this demo, everyone is trained on every SOP. In real use
+the matrix is set per document type and department. The demo rules are open questions for the Head of Quality: pass
+mark 80%, 3 attempts, and the revision may become effective before training is complete. A company can switch on
+"effective only after training" (Quality Manual p47). The approved revision then waits until everyone is trained.
+
+### Step 1 — The trainer writes the assessment
+
+On the document page, the **Training** card lists who must be trained and how far they are. Trainers also see the
+question box. Write one question per line:
+
+- `TF | statement | true or false | marks`: a true/false question with its answer.
+- `FILL | sentence with ____ | answer; other accepted answer | marks`: fill in the blank.
+
+Questions without an answer and repeated questions are refused. The answers are never shown to trainees. Once
+someone has attempted the assessment, the questions are locked. For a new revision, **Copy questions from the
+previous revision** reuses the last bank. A revision without questions is trained with a signed "Read and
+understood" instead.
+
+![Question bank](screenshots/18-question-bank.png)
+
+### Step 2 — The trainee takes the assessment
+
+**Training** in the menu (and the dashboard) lists your open training, earliest due first. Read the document first,
+then click **Start**.
+
+![My training](screenshots/19-my-training.png)
+
+Answer every question and sign with your password. Marking is automatic. True/false must match. Fill-in answers
+ignore capitals and extra spaces. Every attempt is kept permanently, with the revision, attempt number, score, pass
+mark and result.
+
+![Assessment](screenshots/20-assessment.png)
+
+If you do not pass, read the SOP again and retry while attempts are left. When you pass, the trainer verifies it
+next.
+
+![Attempt result](screenshots/21-attempt-result.png)
+
+### Step 3 — The trainer verifies
+
+Trainers see passed training under **Waiting for my verification**. Signing "Training verified" completes the
+training. Nobody can verify their own training: another trainer must sign.
+
+![Verify training](screenshots/22-verify.png)
+
+The document's **Training** card is the training record: trainee, status, attempts, best score and who verified it.
+
+![Training record](screenshots/23-training-record.png)
+
+When a newer revision replaces this one, open training on the old revision is cancelled, and new training is
+assigned for the new revision. Completed training records are kept.
+
+## 8. Periodic review (Reviewer)
 
 Every effective document must be reviewed before its **review-due date**. The owner gets reminders before the due date
 (30, 15 and 0 days in the demo). If the review is overdue, it escalates to the document controller after 7 days.
@@ -156,11 +213,11 @@ Open the document and use **Periodic review**:
 
 ![Periodic review](screenshots/14-periodic-review.png)
 
-The new draft opened by the review then follows steps 4–6.
+The new draft opened by the review then follows chapters 4–7.
 
 ![Draft opened by the periodic review](screenshots/15-periodic-draft.png)
 
-## 8. Other actions
+## 9. Other actions
 
 - **Start revision** (on an effective document with no open draft): substantive change or periodic revision without
   change. A reason is required.
@@ -169,7 +226,7 @@ The new draft opened by the review then follows steps 4–6.
 - **Actions you are not allowed to do** may be shown with the permission they need. The system refuses them when you
   try, and nothing changes.
 
-## 9. Appearance: dark mode and phones
+## 10. Appearance: dark mode and phones
 
 The app follows your device's light or dark setting. The theme button at the bottom of the menu switches between
 **Auto**, **Light** and **Dark**.
@@ -180,8 +237,8 @@ On a phone, the menu moves to the top and tables become cards.
 
 ![Phone view (mobile)](screenshots/17-mobile.png)
 
-## 10. Questions and limits of this prototype
+## 11. Questions and limits of this prototype
 
 - Demo data only. User administration, password reset and multi-factor sign-in screens are not built yet.
-- Training assignment after a new revision (PEO module) comes in a later release.
+- Training-matrix and training-rule settings have no screens yet; they are set up by the administrator.
 - Report problems with a screenshot and the time they happened. Every action is in the audit trail.
