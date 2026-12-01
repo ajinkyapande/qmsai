@@ -10,6 +10,7 @@ import { configureLayout, configurePeriodicReview, configureReadAcknowledgement,
 import { configureReviews, defineChangeType, defineFunction, installMgt, mgtManifest } from "@qms/mgt";
 import { defineCriterion, defineScope, defineSupplierClass, installSup, supManifest } from "@qms/sup";
 import { configureAudits, defineSeverity, installQev, qevManifest } from "@qms/qev";
+import { installEqp, eqpManifest } from "@qms/eqp";
 import { configureNotices, cusManifest, defineReportType, defineScreeningQuestion, installCus } from "@qms/cus";
 import { configureTraining, installPeo, peoManifest, setMatrixRule } from "@qms/peo";
 import { assignRole, createUser, defineNumberingScheme, defineRole, KERNEL_MIGRATIONS_DIR, runMigrations, withTenant } from "@qms/kernel";
@@ -306,6 +307,29 @@ export async function setupManagementReview(c: pg.ClientBase): Promise<void> {
   await configureReviews(c, { reviewScheme: "mrm", intervalMonths: null });
 }
 
+/** Equipment and calibration (EQP), DEMO roles; reminders 30/15/0 days from brief M-09; no equipment seeded. */
+export const EQUIPMENT_ROLES = [
+  { key: "eqp_admin", name: "Equipment administrator", permissions: ["eqp.admin"], users: ["controller@qms-demo.example"] },
+  { key: "engineering", name: "Engineering / maintenance", permissions: ["eqp.equipment.manage", "eqp.maintain"], users: ["reviewer@qms-demo.example"] },
+  { key: "metrology", name: "QC / metrology (calibration)", permissions: ["eqp.calibrate"], users: ["checker@qms-demo.example"] },
+  { key: "qa_equipment", name: "QA (equipment impact assessment)", permissions: ["eqp.impact.assess"], users: ["approver@qms-demo.example"] },
+] as const;
+
+export async function setupEquipmentRoles(c: pg.ClientBase): Promise<void> {
+  for (const r of EQUIPMENT_ROLES) {
+    await defineRole(c, { key: r.key, name: r.name, permissions: [...r.permissions] });
+    for (const email of r.users) {
+      const user = (await c.query<{ id: string }>(`SELECT id FROM kernel.app_user WHERE email = $1`, [email])).rows[0];
+      if (user !== undefined) await assignRole(c, { userId: user.id, roleKey: r.key, reason: "Demo seed: equipment" });
+    }
+  }
+}
+
+export async function setupEquipment(c: pg.ClientBase): Promise<void> {
+  await defineNumberingScheme(c, { key: "eq", pattern: "RGI-EQ-{SEQ}", padding: 3 });
+  await installEqp(c, { scheme: "eq", reminderDays: [30, 15, 0] });
+}
+
 export async function setupFormsAndExternal(c: pg.ClientBase, ownerUserId: string): Promise<void> {
   await defineDocumentType(c, { code: "FORM", name: "Form template", numberingScheme: "form", formNumbering: true, usesDepartment: false, authoringMode: "file", reviewIntervalMonths: 24 });
   for (const [identifier, title, edition] of [
@@ -343,7 +367,7 @@ async function main(): Promise<void> {
   const { adminUrl, appUrl: runtimeAppUrl, authUrl } = await prepareDatabase(appRolePassword, authRolePassword);
 
   const admin = new pg.Pool({ connectionString: adminUrl });
-  for (const dir of [KERNEL_MIGRATIONS_DIR, docManifest.migrationsDir, peoManifest.migrationsDir, mgtManifest.migrationsDir, supManifest.migrationsDir, qevManifest.migrationsDir, cusManifest.migrationsDir, AUTH_MIGRATIONS]) {
+  for (const dir of [KERNEL_MIGRATIONS_DIR, docManifest.migrationsDir, peoManifest.migrationsDir, mgtManifest.migrationsDir, supManifest.migrationsDir, qevManifest.migrationsDir, cusManifest.migrationsDir, eqpManifest.migrationsDir, AUTH_MIGRATIONS]) {
     for (const name of await runMigrations(admin, dir)) console.log(`migrated ${name}`);
   }
   await admin.query(`GRANT qms_app_role TO ${APP_ROLE}`);
@@ -383,6 +407,7 @@ async function main(): Promise<void> {
     await setupSupplierRoles(c);
     await setupQualityRoles(c);
     await setupComplaintRoles(c);
+    await setupEquipmentRoles(c);
     return out;
   });
   const controllerId = ids.doc_admin;
@@ -422,6 +447,7 @@ async function main(): Promise<void> {
     await setupSuppliers(c);
     await setupQualityEvents(c);
     await setupComplaints(c);
+    await setupEquipment(c);
   });
   await app.end();
 

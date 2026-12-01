@@ -21,7 +21,7 @@ export default async function ShellLayout({ children }: { children: ReactNode })
         <div className="brand">
           <span className="brand-mark">Q</span>
           <span>
-            QMS<small>ISO 13485 · documents, training &amp; change</small>
+            QMS<small>ISO 13485 quality management</small>
           </span>
         </div>
         <nav className="nav" aria-label="Main">
@@ -35,6 +35,7 @@ export default async function ShellLayout({ children }: { children: ReactNode })
           <NavLink href="/complaints">☎ Complaints</NavLink>
           <NavLink href="/notices">⚑ Notices &amp; recall</NavLink>
           <NavLink href="/suppliers">⛟ Suppliers</NavLink>
+          <NavLink href="/equipment">⚙ Equipment</NavLink>
           <NavLink href="/objectives">◔ Objectives</NavLink>
           <NavLink href="/policy">❖ Quality policy</NavLink>
           <NavLink href="/organisation">⌘ Organisation</NavLink>
