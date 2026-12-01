@@ -57,14 +57,14 @@ class Browser {
   }
   constructor(private readonly who: string) {}
 
-  async signIn(): Promise<void> {
+  async signIn(password = passwordOf(this.who)): Promise<void> {
     let res: Response;
     // Better Auth rate-limits sign-ins per client address in production (HTTP 429): wait and retry like a person would.
     for (let attempt = 0; ; attempt++) {
       res = await fetch(`${BASE}/api/auth/sign-in/email`, {
         method: "POST",
         headers: { "Content-Type": "application/json", Origin: BASE },
-        body: JSON.stringify({ email: this.who, password: passwordOf(this.who) }),
+        body: JSON.stringify({ email: this.who, password }),
       });
       if (res.status !== 429 || attempt >= 5) break;
       await new Promise((resolve) => setTimeout(resolve, 5_000));
@@ -366,6 +366,25 @@ async function managementReview(mr: Browser, chair: Browser): Promise<void> {
   expect((await mr.submit(page, (f) => f.fields.action === "close", {})).includes("Review closed"), "review closed");
 }
 
+/** Profile (KER-REQ-103): rename, password checks; locally also a real password change and back. */
+async function profile(user: Browser, email: string): Promise<void> {
+  expect((await user.get("/profile")).includes("My roles"), "user opens their profile");
+  const mismatch = await user.submit("/profile", (f) => f.html.includes('name="newPassword"'), { currentPassword: passwordOf(email), newPassword: "a-long-new-password-1", confirmPassword: "different-password-2" });
+  expect(mismatch.includes("do not match"), "password change refused when the repeat differs");
+  const wrong = await user.submit("/profile", (f) => f.html.includes('name="newPassword"'), { currentPassword: "wrong-password", newPassword: "a-long-new-password-1", confirmPassword: "a-long-new-password-1" });
+  expect(wrong.includes("error="), "password change refused with a wrong current password");
+  if (!LOCAL) return;
+  const tag = /<input[^>]*name="displayName"[^>]*>/.exec(await user.get("/profile"))?.[0] ?? "";
+  const name = /value="([^"]*)"/.exec(tag)?.[1] as string;
+  expect((await user.submit("/profile", (f) => f.html.includes('name="displayName"'), { displayName: `${name} (smoke)` })).includes("Name updated"), "user renamed themselves");
+  expect((await user.get("/profile")).includes(`${name} (smoke)`), "new name shown");
+  await user.submit("/profile", (f) => f.html.includes('name="displayName"'), { displayName: name });
+  const temp = "smoke-temporary-password-123";
+  expect((await user.submit("/profile", (f) => f.html.includes('name="newPassword"'), { currentPassword: passwordOf(email), newPassword: temp, confirmPassword: temp })).includes("Password changed"), "user changed their password");
+  await user.signIn(temp); // the old session token was replaced by the change
+  expect((await user.submit("/profile", (f) => f.html.includes('name="newPassword"'), { currentPassword: temp, newPassword: passwordOf(email), confirmPassword: passwordOf(email) })).includes("Password changed"), "password changed back (signed in with the new one)");
+}
+
 async function main(): Promise<void> {
   const author = new Browser("author@qms-demo.example");
   const checker = new Browser("checker@qms-demo.example");
@@ -597,6 +616,9 @@ async function main(): Promise<void> {
   await complaintsAndReporting(author, checker, approver);
   await advisoryNotice(checker, approver);
   await managementReview(mr, approver);
+  const profileUser = new Browser("trainer@qms-demo.example");
+  await profileUser.signIn();
+  await profile(profileUser, "trainer@qms-demo.example");
   console.log("\nSmoke test passed.");
 }
 
