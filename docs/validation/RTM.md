@@ -3,7 +3,7 @@
 **Generated** by `pnpm rtm` from `docs/requirements/*.md` and the `@req(…)` tags in package tests. Do not edit by hand.
 A requirement is *tested* when at least one test carries its tag; the tests pass when `pnpm verify` is green.
 
-Requirements: 166 · tested: 162 · not yet built: 4 (of which must-have: DOC-REQ-023, DOC-REQ-071)
+Requirements: 166 · tested: 163 · not yet built: 3 (of which must-have: DOC-REQ-023)
 
 | Requirement | ISO / source | Priority | Test file(s) | Status |
 |---|---|---|---|---|
@@ -53,7 +53,7 @@ Requirements: 166 · tested: 162 · not yet built: 4 (of which must-have: DOC-RE
 | DOC-REQ-061 The approved PDF of each revision is stored with its SHA-256 hash and is the copy shown to users. | 4.2.4(e)(g) | M | packages/plugins/doc/test/pdf.test.ts | Tested |
 | DOC-REQ-062 Superseded and obsolete PDFs are watermarked SUPERSEDED / OBSOLETE when displayed or printed | 4.2.4(h) | M | packages/plugins/doc/test/pdf.test.ts | Tested |
 | DOC-REQ-070 Register of external-origin documents (e.g. | 4.2.4(f) | M | packages/plugins/doc/test/external.test.ts | Tested |
-| DOC-REQ-071 Form templates are controlled documents: their field schema is versioned with the form revision. | 4.2.4, 4.2.5 | M | — | Not yet built |
+| DOC-REQ-071 Form templates are controlled documents: their field schema is versioned with the form revision. | 4.2.4, 4.2.5 | M | packages/plugins/doc/test/forms.test.ts | Tested |
 | DOC-REQ-072 QMS scope register: scope statement, regulatory roles per jurisdiction (manufacturer, importer, authorized rep | 4.1.1, 4.2.2(a) | S | packages/plugins/doc/test/audit-scope.test.ts | Tested |
 | DOC-REQ-073 Medical device file index per product family, organised by 4.2.3 a–f: links to documents and records with comp | 4.2.3 | L | — | Not yet built |
 | DOC-REQ-080 Tenant admins with QA permission maintain retention classes (record/document type, anchor such as approval dat | 4.2.4, 4.2.5 | M | packages/plugins/doc/test/retention.test.ts | Tested |
