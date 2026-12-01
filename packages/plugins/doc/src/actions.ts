@@ -2,6 +2,7 @@ import { appendAuditEvent, publishEvent, transition, withTenant, type GateRegist
 import type { Credentials } from "@qms/kernel";
 import type pg from "pg";
 import { getRevision, revisionSignedContent, type RevisionView } from "./documents";
+import { notifyAfterAction } from "./notify";
 import { closeReview, scheduleReview } from "./review-schedule";
 import { missingSections } from "./sections";
 
@@ -136,6 +137,8 @@ export async function actOnRevision(
     gateContext: { revisionId: rev.revisionId, documentId: rev.documentId },
   });
   if (!result.ok) return { ok: false, code: result.code, message: result.message };
+  const actor = await client.query<{ id: string }>(`SELECT current_setting('app.user_id') AS id`);
+  await notifyAfterAction(client, rev, input.action, (actor.rows as [{ id: string }])[0].id, input.effectiveDate);
 
   const state = result.instance.state;
   if (state === "withdrawn") {
