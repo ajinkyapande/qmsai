@@ -11,6 +11,7 @@ import { configureReviews, defineChangeType, defineFunction, installMgt, mgtMani
 import { defineCriterion, defineScope, defineSupplierClass, installSup, supManifest } from "@qms/sup";
 import { configureAudits, defineSeverity, installQev, qevManifest } from "@qms/qev";
 import { defineArea, defineParameter, installEqp, eqpManifest } from "@qms/eqp";
+import { installVal, valManifest } from "@qms/val";
 import { configureNotices, cusManifest, defineReportType, defineScreeningQuestion, installCus } from "@qms/cus";
 import { configureTraining, installPeo, peoManifest, setMatrixRule } from "@qms/peo";
 import { assignRole, createUser, defineNumberingScheme, defineRole, KERNEL_MIGRATIONS_DIR, runMigrations, withTenant } from "@qms/kernel";
@@ -346,6 +347,28 @@ export async function setupEnvironment(c: pg.ClientBase): Promise<void> {
   await p("cr1_particles", "Particles ≥0.5 µm (alert demo)", "/m³", null, 300000, null, 352000);
 }
 
+/** Validation (VAL), DEMO roles; nothing registered (which processes and software are in scope is Q-012 / Q-014). */
+export const VALIDATION_ROLES = [
+  { key: "val_admin", name: "Validation administrator", permissions: ["val.admin"], users: ["controller@qms-demo.example"] },
+  { key: "validation_engineer", name: "Validation / engineering", permissions: ["val.manage", "val.execute"], users: ["reviewer@qms-demo.example"] },
+  { key: "validation_approver", name: "QA (validation approval)", permissions: ["val.approve"], users: ["approver@qms-demo.example"] },
+] as const;
+
+export async function setupValidationRoles(c: pg.ClientBase): Promise<void> {
+  for (const r of VALIDATION_ROLES) {
+    await defineRole(c, { key: r.key, name: r.name, permissions: [...r.permissions] });
+    for (const email of r.users) {
+      const user = (await c.query<{ id: string }>(`SELECT id FROM kernel.app_user WHERE email = $1`, [email])).rows[0];
+      if (user !== undefined) await assignRole(c, { userId: user.id, roleKey: r.key, reason: "Demo seed: validation" });
+    }
+  }
+}
+
+export async function setupValidation(c: pg.ClientBase): Promise<void> {
+  await defineNumberingScheme(c, { key: "vp", pattern: "RGI-VP-{SEQ}", padding: 3 });
+  await installVal(c, { scheme: "vp", reminderDays: [30, 15, 0] });
+}
+
 export async function setupFormsAndExternal(c: pg.ClientBase, ownerUserId: string): Promise<void> {
   await defineDocumentType(c, { code: "FORM", name: "Form template", numberingScheme: "form", formNumbering: true, usesDepartment: false, authoringMode: "file", reviewIntervalMonths: 24 });
   for (const [identifier, title, edition] of [
@@ -383,7 +406,7 @@ async function main(): Promise<void> {
   const { adminUrl, appUrl: runtimeAppUrl, authUrl } = await prepareDatabase(appRolePassword, authRolePassword);
 
   const admin = new pg.Pool({ connectionString: adminUrl });
-  for (const dir of [KERNEL_MIGRATIONS_DIR, docManifest.migrationsDir, peoManifest.migrationsDir, mgtManifest.migrationsDir, supManifest.migrationsDir, qevManifest.migrationsDir, cusManifest.migrationsDir, eqpManifest.migrationsDir, AUTH_MIGRATIONS]) {
+  for (const dir of [KERNEL_MIGRATIONS_DIR, docManifest.migrationsDir, peoManifest.migrationsDir, mgtManifest.migrationsDir, supManifest.migrationsDir, qevManifest.migrationsDir, cusManifest.migrationsDir, eqpManifest.migrationsDir, valManifest.migrationsDir, AUTH_MIGRATIONS]) {
     for (const name of await runMigrations(admin, dir)) console.log(`migrated ${name}`);
   }
   await admin.query(`GRANT qms_app_role TO ${APP_ROLE}`);
@@ -424,6 +447,7 @@ async function main(): Promise<void> {
     await setupQualityRoles(c);
     await setupComplaintRoles(c);
     await setupEquipmentRoles(c);
+    await setupValidationRoles(c);
     return out;
   });
   const controllerId = ids.doc_admin;
@@ -464,6 +488,7 @@ async function main(): Promise<void> {
     await setupQualityEvents(c);
     await setupComplaints(c);
     await setupEquipment(c);
+    await setupValidation(c);
   });
   await app.end();
 

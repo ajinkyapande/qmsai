@@ -17,6 +17,7 @@
  *  - management review (MGT): preparer and chair demo roles, RGI-MRM numbering
  *  - equipment (EQP): demo roles, RGI-EQ numbering, reminders 30/15/0
  *  - environment (EQP): monitoring and disposition roles, demo cleanroom with demo limits
+ *  - validation (VAL): demo roles, RGI-VP numbering
  *
  * Usage (from apps/web, after `vercel env pull .env.supabase.local`):
  *   SEED_TARGET_URL=$POSTGRES_URL_NON_POOLING npx tsx scripts/upgrade-remote.ts
@@ -34,11 +35,12 @@ import { supManifest } from "@qms/sup";
 import { qevManifest } from "@qms/qev";
 import { cusManifest } from "@qms/cus";
 import { eqpManifest } from "@qms/eqp";
+import { valManifest } from "@qms/val";
 import { peoManifest, peoSubscriber, reconcileAssignments } from "@qms/peo";
 import pg from "pg";
 import { configureReadAcknowledgement, storeApprovedPdf } from "@qms/doc";
 import { supabaseFileStore } from "@qms/storage";
-import { setupChangeControl, setupChangeControlRoles, setupEnvironment, setupEquipment, setupEquipmentRoles, setupManagementReview, setupComplaintRoles, setupComplaints, setupNotices, setupInternalAudit, setupQualityEvents, setupQualityRoles, setupSupplierRoles, setupSuppliers, setupFormsAndExternal, setupLayout, setupTraining } from "./seed";
+import { setupChangeControl, setupChangeControlRoles, setupEnvironment, setupValidation, setupValidationRoles, setupEquipment, setupEquipmentRoles, setupManagementReview, setupComplaintRoles, setupComplaints, setupNotices, setupInternalAudit, setupQualityEvents, setupQualityRoles, setupSupplierRoles, setupSuppliers, setupFormsAndExternal, setupLayout, setupTraining } from "./seed";
 
 const TLS = "?uselibpqcompat=true&sslmode=require";
 const withTls = (u: string) => `${u.split("?")[0]}${TLS}`;
@@ -66,7 +68,7 @@ function strongPassword(): string {
 }
 
 const admin = new pg.Pool({ connectionString: withTls(target) });
-for (const dir of [KERNEL_MIGRATIONS_DIR, docManifest.migrationsDir, peoManifest.migrationsDir, mgtManifest.migrationsDir, supManifest.migrationsDir, qevManifest.migrationsDir, cusManifest.migrationsDir, eqpManifest.migrationsDir, AUTH_MIGRATIONS]) {
+for (const dir of [KERNEL_MIGRATIONS_DIR, docManifest.migrationsDir, peoManifest.migrationsDir, mgtManifest.migrationsDir, supManifest.migrationsDir, qevManifest.migrationsDir, cusManifest.migrationsDir, eqpManifest.migrationsDir, valManifest.migrationsDir, AUTH_MIGRATIONS]) {
   for (const name of await runMigrations(admin, dir)) console.log(`migrated ${name}`);
 }
 await admin.end();
@@ -138,6 +140,10 @@ const created = await withTenant(app, { tenantId }, async (c) => {
     await setupEquipmentRoles(c);
     console.log("defined equipment roles for the demo users");
   }
+  if ((await c.query(`SELECT 1 FROM kernel.role WHERE key = 'validation_approver'`)).rowCount === 0) {
+    await setupValidationRoles(c);
+    console.log("defined validation roles for the demo users");
+  }
   return { made, controllerId: controller.id };
 });
 
@@ -205,6 +211,10 @@ await withTenant(app, { tenantId, userId: created.controllerId }, async (c) => {
   if ((await c.query(`SELECT 1 FROM eqp.area`)).rowCount === 0) {
     await setupEnvironment(c);
     console.log("defined demo cleanroom monitoring (Q-029 limits marked demo)");
+  }
+  if ((await c.query(`SELECT 1 FROM val.settings`)).rowCount === 0) {
+    await setupValidation(c);
+    console.log("configured validation (RGI-VP numbering)");
   }
   if ((await c.query(`SELECT 1 FROM peo.settings`)).rowCount === 0) {
     await setupTraining(c);
