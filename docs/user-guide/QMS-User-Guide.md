@@ -2,9 +2,9 @@
 
 # QMS — User Guide
 
-**Document control and training: from a new SOP to approval, training, issue and periodic review**
+**Document control, training, change control, quality events, suppliers, complaints and management review**
 
-ISO 13485:2016 §4.2.4 and §6.2 · paperless approval and training with electronic signatures
+ISO 13485:2016 §4–§8 · paperless quality management with electronic signatures
 
 <div class="meta">
 
@@ -16,7 +16,8 @@ Build: {{BUILD}}
 
 ## 1. About this guide
 
-This guide walks through every step of the document-control workflow as it appears on screen. All screenshots come
+This guide walks through every step of the document-control workflow as it appears on screen (chapters 2–12), then
+through your profile and each management, quality-event, supplier and customer module (chapters 13–24). All screenshots come
 from the real application, captured automatically by `pnpm --filter @qms/web guide:screens`. The PDF is rebuilt from
 this text on every commit that changes the app or the guide, so it always matches the code in the same commit.
 
@@ -31,7 +32,19 @@ this text on every commit that changes the app or the guide, so it always matche
 | Every user (trainee) | Take the training assessment, or confirm "read and understood" | "Trained — assessment submitted" / "Read and understood" |
 | Periodic reviewer (Ravi Reviewer) | **Record review** of an effective document | "Reviewed — no change required" / "Reviewed — revision required" |
 | Document controller (Dev Controller) | Set up document types, templates, numbering and review rules | — |
-| Administrator (Adi Admin) | Invite employees by e-mail, assign roles, disable users who leave | — |
+| Administrator (Adi Admin) | Invite employees by e-mail, assign roles, disable users who leave; HR/Admin for the org chart | — |
+
+In the other modules the same demo users take these roles (all are **demo choices**: the real assignment is a decision
+for the company and is made by the administrator):
+
+| Module | Asha Author | Chetan Checker | Ravi Reviewer | Aarti Approver | Dev Controller |
+|---|---|---|---|---|---|
+| Change control | Initiator | QA assessor | Production assessor | QA Head (approve, close) | Administrator |
+| Policy & objectives | — | — | — | Top management (publishes policy) | Management Representative |
+| Suppliers | Purchase / SCM | Evaluator | — | QA approval | Administrator |
+| NCR & CAPA | Raises NCRs, CAPA owner | QA (evaluate, disposition, approve plans) | CAPA owner, internal auditor | QA Head (critical NCRs, CAPA closure, audit programme) | Administrator |
+| Complaints & notices | Customer service | QA (investigate, close; raises notices) | — | Regulatory affairs, notice approver | Administrator |
+| Management review | — | — | — | Chair (signs minutes) | Management Representative |
 
 **Separation of duties** is enforced by the system: the checker cannot be the author, and the approver can be neither
 the author nor the checker of the same revision.
@@ -303,8 +316,192 @@ On a phone, the menu moves to the top and tables become cards.
 
 ![Phone view (mobile)](screenshots/17-mobile.png)
 
-## 13. Questions and limits of this prototype
+## 13. My profile
+
+Click your name at the bottom of the menu to open **My profile**. Here you can:
+
+- change your **display name**. It is shown on tasks, records and signatures; earlier signatures keep your user id,
+  so history stays attributable. The change is written to the audit trail;
+- change your **password**. You need the current one; the new one must have at least 12 characters, and you are
+  signed out on your other devices. This password is also your **e-signature** password;
+- see your **roles** and what each one allows. Roles are assigned by an administrator.
+
+Your e-mail address is your sign-in name; only an administrator can change it.
+
+![My profile](screenshots/30-profile.png)
+
+The **dashboard** lists everything waiting for you across all modules: documents, training, changes, quality events,
+complaints and notices.
+
+![Dashboard with tasks from every module](screenshots/31-dashboard-phase2.png)
+
+## 14. Change control (ISO 13485 4.1.4, 5.4.2)
+
+**Changes** holds every planned change: process, design, artwork, test method, equipment location or facility.
+
+![Change register](screenshots/32-changes.png)
+
+1. **Raise** (initiator): type, description, reason, impacted processes and clauses, risk assessment, target date,
+   resources. The change is numbered (e.g. RGI-CC-001). **Submit** it with your signature.
+2. **Impact assessment**: each function the change type requires (e.g. QA, Production) signs its assessment of the
+   impact on the QMS and on the device, and says whether an authority must be told.
+3. **QA disposition** (QA Head): approval is possible only when every function has assessed. Approval creates the
+   action checklist of the change type (revise documents, train, validate). An action can name a document number: it
+   completes itself when a new revision of that document becomes effective.
+4. **Close** (QA Head): only when every action is done or cancelled, with closure evidence and a signature. A closed
+   change can no longer be changed.
+
+![A change with its assessments and actions](screenshots/33-change.png)
+
+## 15. Quality policy and objectives (ISO 13485 5.3, 5.4.1)
+
+**Quality policy.** Top management publishes the policy as a signed, numbered version. Everyone is notified and
+confirms *I have read and understood the quality policy*; the page shows who has and has not confirmed.
+
+![Quality policy](screenshots/34-policy.png)
+
+**Quality objectives.** The Management Representative defines each objective with its KPI, unit, whether higher or
+lower is better, the target, the owner, the measurement period and the timeline. Owners record a value per period; a
+second value for the same period is a correction and needs a reason (the earlier value stays visible). Each period is
+rated against the target. An amber band and an alert after several red periods are optional rules.
+
+![Objectives dashboard](screenshots/36-objectives.png)
+
+![One objective with its values](screenshots/35-objective.png)
+
+## 16. Organisation and internal communication (ISO 13485 5.5)
+
+**Organisation** shows the org chart (positions, reporting lines, holders) and the RACI matrix. A holder who lacks a
+system role the position needs is flagged. The QA Head approves the org chart and RACI as a signed version (after an
+organisation change or at the annual review); top management appoints the **Management Representative** with a
+signature.
+
+![Organisation](screenshots/37-organisation.png)
+
+**Communication** is the log of internal meetings and notices with their decisions. Entries cannot be edited; a
+correction is a new entry that names the corrected one and gives a reason.
+
+![Communication log](screenshots/38-communications.png)
+
+## 17. Suppliers (ISO 13485 4.1.5, 7.4)
+
+SAP stays the vendor master; the QMS keeps the quality view, linked by the SAP Business Partner code.
+
+![Approved Vendor List](screenshots/39-suppliers.png)
+
+- **Register** (Purchase / SCM): name, SAP code, contact, class with a written reason.
+- **Approval per scope**: a supplier is approved for a material category or an outsourced process (e.g. EtO
+  sterilization), not globally. QA approves, makes conditional, suspends, releases, disqualifies or discontinues, each
+  with a signature and, except approval, a reason. Approval is blocked until the supplier has a class and, when the
+  class requires one, an effective quality agreement covers that scope.
+- **Quality agreements**: drafted by SCM, made effective, reviewed and terminated by QA with signatures; the review
+  date comes from the class.
+- **Evaluations**: a 0–100 score per criterion, weighted total, signed; the next evaluation is scheduled from the
+  class.
+
+![A supplier](screenshots/40-supplier.png)
+
+## 18. Nonconformance (ISO 13485 8.3)
+
+**NCR & CAPA** shows your quality tasks, the NCR register and the CAPA register.
+
+![NCR & CAPA](screenshots/41-quality.png)
+
+1. **Raise** (anyone): what is wrong, stage, product, lot, quantity, severity. QA is notified.
+2. **Evaluate** (QA, signed): investigation needed (justify if not), external party to notify; for problems found
+   after delivery, the customer-notification and field-action assessment is mandatory.
+3. **Disposition** (signed, by whoever the severity requires): use as is (concession, with justification and
+   confirmation that regulatory requirements are met), rework (with the approved procedure), reject, or return to
+   supplier.
+4. **Rework re-verification** against the original acceptance criteria, when reworked.
+5. **Close** (QA, signed): blocked until a CAPA exists when the severity requires one and any rework has passed.
+
+![A nonconformance](screenshots/42-ncr.png)
+
+## 19. CAPA (ISO 13485 8.5.2, 8.5.3)
+
+1. **Raise** from an NCR (button on the NCR page) or from a complaint, audit, data analysis or other source, with an
+   owner.
+2. **Investigation** (owner): root-cause method and cause, and the planned actions. **Submit plan** is refused
+   without both.
+3. **Plan review** (QA, signed): approve, or return to investigation with a reason.
+4. **Implementation**: owners complete actions with evidence; reminders on the due dates. **Implementation complete**
+   schedules the effectiveness check.
+5. **Effectiveness check** (QA, signed): not possible before its date. *Not effective* re-opens the CAPA and tells the
+   owner.
+6. **Close** (QA Head, signed).
+
+![A CAPA](screenshots/43-capa.png)
+
+## 20. Internal audits (ISO 13485 8.2.4)
+
+**Internal audits** shows the programme for a year with overdue audits, findings by grade and open CAPAs.
+
+![Audit programme](screenshots/44-audits.png)
+
+- **Plan** (QA Head): scope, ISO clauses, date, auditor and auditees. The auditor must be qualified and can never be
+  one of the auditees.
+- **Start** (auditor): signs a declaration of independence.
+- **Conduct**: answer checklist questions with the evidence seen; record findings (observation, minor NC, major NC).
+- **Report** (auditor, signed): raises a CAPA for every minor or major NC and tells the auditees.
+- **Close** (QA Head, signed): only when every CAPA from the audit is closed.
+
+![An audit](screenshots/45-audit.png)
+
+## 21. Complaints and regulatory reporting (ISO 13485 8.2.2, 8.2.3)
+
+![Complaints](screenshots/46-complaints.png)
+
+1. **Log** (customer service): customer, product, lot, what happened, and the date the company became aware.
+2. **Investigate** (QA, signed): justify when not investigated; otherwise root cause; outside party informed; CAPA
+   number.
+3. **Reportability** (regulatory affairs, signed): answer the screening questions and decide. A reportable complaint
+   creates a report per chosen authority, due a set number of days after the awareness date.
+4. **Response** to the customer (QA).
+5. **Close** (QA, signed): only after the decision, every report submitted and the response recorded.
+
+![A complaint](screenshots/47-complaint.png)
+
+Each **regulatory report** is submitted with a signature, the authority's reference and proof, then acknowledged and
+closed. A field safety corrective action can be recorded. Late and overdue reports are flagged.
+
+![A regulatory report](screenshots/48-report.png)
+
+> The screening questions and report types in the demo are marked "(demo)". Regulatory affairs must replace them with
+> the real criteria and deadlines before use.
+
+## 22. Advisory notices and recall (ISO 13485 8.3.3, 7.2.3)
+
+Notices can be raised at any time and depend on no other module.
+
+1. **Raise**: type (advisory notice, recall, field safety notice, mock recall), reason, products, lots, action
+   required of customers.
+2. **Distribution list**: the customers who received the product, with contact and quantity (while a draft).
+3. **Approve** and **Issue** (signed).
+4. **Follow up**: each customer's acknowledgement, or why none can be obtained; each authority notified.
+5. **Close** (signed) with an effectiveness summary, only when every recipient is answered.
+
+![A recall](screenshots/49-notice.png)
+
+## 23. Management review (ISO 13485 5.6)
+
+1. **Plan** (Management Representative): meeting date, period covered, chair (top management), attendees.
+2. **Compile from all modules**: fills the twelve required inputs (5.6.2 a–l) for the period from complaints, reports,
+   audits, supplier performance, nonconformances, CAPAs, objectives, changes and earlier review actions. Add a note
+   to every input that has no data.
+3. **Decisions**: recorded under the four outputs of 5.6.3 (a–d), each with actions, owners and due dates.
+4. **Approve the minutes** (chair, signed): only when every input is covered and a decision exists. The pack and the
+   minutes are then frozen.
+5. **Close** when every action is done. The next review shows how these actions ended (input i).
+
+![A management review](screenshots/50-review.png)
+
+## 24. Questions and limits of this prototype
 
 - Demo data only. Multi-factor sign-in is not built yet.
-- Training-matrix and training-rule settings have no screens yet; they are set up by the administrator.
+- Training-matrix and training-rule settings have no screens yet; they are set up by the administrator. The same holds
+  for change types, supplier classes and criteria, NCR severities, complaint screening questions and report types.
+- Values the company has not decided yet (Head of Quality questions) are demo settings and are marked as such.
+- Not built yet: SAP connection (incoming inspection, PO check), automatic lot hold, equipment, validation,
+  production records and design control.
 - Report problems with a screenshot and the time they happened. Every action is in the audit trail.

@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### User guide for Phase 2 (branch docs/guide-phase2)
+- The PDF user guide (49 pages) now covers the profile and every Phase 2 module (change control, policy and
+  objectives, organisation and communication, suppliers, NCR, CAPA, internal audits, complaints and regulatory
+  reporting, advisory notices, management review) with screenshots from the real app, plus a role table per module.
+- `guide:screens2` captures the Phase 2 screens read-only after the smoke test has created records; the original
+  walk-through was updated for document access control (the periodic-review draft is shown from the author's side).
+
 ### User profile (branches kernel/profile, app/profile; KER-REQ-103)
 - Kernel `setDisplayName`: users rename themselves, administrators rename anyone; audited with before / after.
 - "My profile" page (from the name in the sidebar): change display name, change password (current password required,

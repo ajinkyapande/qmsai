@@ -4,6 +4,8 @@
  *   screens  Walks the whole document-control workflow in a real (headless) Chrome against a running app with
  *            freshly seeded demo data and saves one screenshot per step to docs/user-guide/screenshots/.
  *            Usage: pnpm --filter @qms/web seed && pnpm --filter @qms/web dev, then pnpm --filter @qms/web guide:screens
+ *   screens2 After the smoke test has created records in every Phase 2 module, opens each register and record and
+ *            saves a screenshot (read-only). Usage: guide:screens, then smoke, then guide:screens2.
  *   pdf      Renders docs/user-guide/QMS-User-Guide.md (with the screenshots) to docs/user-guide/QMS-User-Guide.pdf.
  *            Runs on every commit that changes the app or the guide (.githooks/pre-commit).
  *
@@ -208,8 +210,15 @@ async function screens(): Promise<void> {
     const reviewer = await signIn(browser, "reviewer");
     await reviewer.goto(docUrl, { waitUntil: "networkidle0" });
     await shot(reviewer, "14-periodic-review", "Record review");
-    await submitForm(reviewer, 'select[name="outcome"]', { outcome: "no_change", password: pw("reviewer") });
-    await shot(reviewer, "15-periodic-draft");
+    // The new draft belongs to its author's workflow (DOC-REQ-050): the reviewer is redirected to a page they may not
+    // open, so the draft is shown from the author's side.
+    const draftUrl = await submitForm(reviewer, 'select[name="outcome"]', { outcome: "no_change", password: pw("reviewer") }).catch((e: Error) => {
+      const m = /refused at (\S+?)\?ok=[^:]*: permission denied: this revision is not effective yet/.exec(e.message);
+      if (m === null) throw e;
+      return m[1] as string;
+    });
+    await author.goto(draftUrl.split("?")[0] as string, { waitUntil: "networkidle0" });
+    await shot(author, "15-periodic-draft");
 
 
     // Administration: invite a user; the invitation link opens the choose-password page.
@@ -239,6 +248,86 @@ async function screens(): Promise<void> {
     await author.setViewport({ width: 390, height: 844, isMobile: true, deviceScaleFactor: 2 });
     await author.goto(`${BASE}/documents`, { waitUntil: "networkidle0" });
     await shot(author, "17-mobile");
+  } finally {
+    await browser.close();
+  }
+}
+
+// ---------------------------------------------------------------- screens2
+
+/**
+ * Phase 2 screens (read-only): after `pnpm --filter @qms/web smoke` has created records in every Phase 2 module, opens
+ * each register and its first record as the user who works with it and saves a screenshot.
+ */
+async function screens2(): Promise<void> {
+  mkdirSync(SHOTS, { recursive: true });
+  const browser = await launch();
+  const open = async (page: Page, url: string) => {
+    await page.goto(`${BASE}${url}`, { waitUntil: "networkidle0" });
+  };
+  /** Opens the first link starting with `prefix` (a detail page) found on `list`. */
+  const first = async (page: Page, list: string, prefix: string) => {
+    await open(page, list);
+    const href = await page.$$eval(`a[href^="${prefix}"]`, (as, p) => as.map((a) => a.getAttribute("href") as string).find((h) => new RegExp(`^${p}[0-9a-f-]{36}$`).test(h)) ?? null, prefix);
+    if (href === null) throw new Error(`no record link ${prefix}… on ${list}; run the smoke test first`);
+    await open(page, href);
+  };
+  try {
+    const controller = await signIn(browser, "controller");
+    const approver = await signIn(browser, "approver");
+    const checker = await signIn(browser, "checker");
+    const author = await signIn(browser, "author");
+    const reviewer = await signIn(browser, "reviewer");
+    const trainer = await signIn(browser, "trainer");
+
+    await open(trainer, "/profile");
+    await shot(trainer, "30-profile");
+    await open(author, "/");
+    await shot(author, "31-dashboard-phase2");
+
+    await open(author, "/changes");
+    await shot(author, "32-changes");
+    await first(author, "/changes", "/changes/");
+    await shot(author, "33-change");
+
+    await open(controller, "/policy");
+    await shot(controller, "34-policy");
+    await first(controller, "/objectives", "/objectives/");
+    await shot(controller, "35-objective");
+    await open(controller, "/objectives");
+    await shot(controller, "36-objectives");
+    await open(controller, "/organisation");
+    await shot(controller, "37-organisation");
+    await open(controller, "/communications");
+    await shot(controller, "38-communications");
+
+    await open(author, "/suppliers");
+    await shot(author, "39-suppliers");
+    await first(author, "/suppliers", "/suppliers/");
+    await shot(author, "40-supplier");
+
+    await open(checker, "/quality");
+    await shot(checker, "41-quality");
+    await first(checker, "/quality", "/quality/nc/");
+    await shot(checker, "42-ncr");
+    await first(checker, "/quality", "/quality/capa/");
+    await shot(checker, "43-capa");
+    await open(approver, `/quality/audits?year=2026`);
+    await shot(approver, "44-audits");
+    await first(reviewer, "/quality/audits?year=2026", "/quality/audit/");
+    await shot(reviewer, "45-audit");
+
+    await open(checker, "/complaints");
+    await shot(checker, "46-complaints");
+    await first(checker, "/complaints", "/complaints/");
+    await shot(checker, "47-complaint");
+    await first(approver, "/complaints", "/complaints/reports/");
+    await shot(approver, "48-report");
+    await first(checker, "/notices", "/notices/");
+    await shot(checker, "49-notice");
+
+    await first(controller, "/reviews", "/reviews/");
+    await shot(controller, "50-review");
   } finally {
     await browser.close();
   }
@@ -309,5 +398,6 @@ async function pdf(): Promise<void> {
 
 const mode = process.argv[2];
 if (mode === "screens") await screens();
+else if (mode === "screens2") await screens2();
 else if (mode === "pdf") await pdf();
-else throw new Error("usage: user-guide.ts screens|pdf");
+else throw new Error("usage: user-guide.ts screens|screens2|pdf");
