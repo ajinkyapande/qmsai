@@ -5,6 +5,7 @@ import {
   defineRole,
   hasPermission,
   removeRole,
+  setDisplayName,
   setUserStatus,
 } from "../src/identity/users";
 import { withTenant } from "../src/tenancy/with-tenant";
@@ -131,5 +132,33 @@ describe('@req("KER-REQ-102") role changes are audited and published', () => {
       const { rows } = await c.query<{ id: string }>(`SELECT id FROM kernel.app_user LIMIT 1`);
       await expect(removeRole(c, { userId: rows[0]!.id, roleKey: "r", reason: "x" })).rejects.toThrow(/not assigned/);
     });
+  });
+});
+
+describe('@req("KER-REQ-103") display names', () => {
+  it("lets users rename themselves, admins rename anyone, and audits before and after", async () => {
+    const tenantId = await createTenant(admin);
+    const ids = await withTenant(app, { tenantId }, async (c) => {
+      await defineRole(c, { key: "admin", name: "Admin", permissions: ["kernel.user.admin"] });
+      const a = await createUser(c, { email: "asha@x.example", displayName: "Asha" });
+      const b = await createUser(c, { email: "ravi@x.example", displayName: "Ravi" });
+      const root = await createUser(c, { email: "root@x.example", displayName: "Root" });
+      await assignRole(c, { userId: root, roleKey: "admin", reason: "setup" });
+      return { a, b, root };
+    });
+    const as = (userId: string | undefined, fn: Parameters<typeof withTenant>[2]) => withTenant(app, userId ? { tenantId, userId } : { tenantId }, fn);
+    await as(ids.a, (c) => setDisplayName(c, { userId: ids.a, displayName: "  Asha Author " }));
+    await expect(as(ids.a, (c) => setDisplayName(c, { userId: ids.b, displayName: "Hacked" }))).rejects.toThrow(/only your own name/);
+    await expect(as(ids.a, (c) => setDisplayName(c, { userId: ids.a, displayName: " " }))).rejects.toThrow(/cannot be empty/);
+    await expect(as(undefined, (c) => setDisplayName(c, { userId: ids.a, displayName: "x" }))).rejects.toThrow(/no signed-in user/);
+    await as(ids.root, (c) => setDisplayName(c, { userId: ids.b, displayName: "Ravi Reviewer" }));
+    await expect(as(ids.root, (c) => setDisplayName(c, { userId: "00000000-0000-0000-0000-000000000000", displayName: "x" }))).rejects.toThrow(/unknown user/);
+    const names = await admin.query(`SELECT display_name FROM kernel.app_user WHERE tenant_id = $1 ORDER BY email`, [tenantId]);
+    expect(names.rows.map((r) => r.display_name)).toEqual(["Asha Author", "Ravi Reviewer", "Root"]);
+    const audit = await admin.query(`SELECT before, after FROM kernel.audit_event WHERE tenant_id = $1 AND action = 'kernel.user.renamed' ORDER BY seq`, [tenantId]);
+    expect(audit.rows).toEqual([
+      { before: { displayName: "Asha" }, after: { displayName: "Asha Author" } },
+      { before: { displayName: "Ravi" }, after: { displayName: "Ravi Reviewer" } },
+    ]);
   });
 });

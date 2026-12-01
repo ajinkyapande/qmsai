@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### User profile (branches kernel/profile, app/profile; KER-REQ-103)
+- Kernel `setDisplayName`: users rename themselves, administrators rename anyone; audited with before / after.
+
 ### Management review — MGT part 4 (branches plugin/mgt-4, app/management-review; MGT-REQ-030..035)
 - Numbered reviews chaired by top management; review pack with one section per ISO 5.6.2 input (a–l) compiled from
   input providers (MGT's own: objectives, previous review actions, changes; the app registers the others) plus notes;

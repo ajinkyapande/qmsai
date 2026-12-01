@@ -39,6 +39,25 @@ export async function setUserStatus(
   });
 }
 
+/**
+ * Changes a user's display name (KER-REQ-103): the user themselves or a holder of kernel.user.admin. Signatures and
+ * records keep the user id, so history stays attributable. Audited with before / after.
+ */
+export async function setDisplayName(client: pg.ClientBase, input: { userId: string; displayName: string }): Promise<void> {
+  const me = ((await client.query<{ id: string | null }>(`SELECT NULLIF(current_setting('app.user_id', true), '') AS id`)).rows as [{ id: string | null }])[0].id;
+  if (me === null) throw new Error("permission denied: no signed-in user");
+  if (me !== input.userId && !(await hasPermission(client, me, "kernel.user.admin"))) throw new Error("permission denied: you can change only your own name");
+  const name = input.displayName.trim();
+  if (name === "") throw new Error("the name cannot be empty");
+  const { rows } = await client.query<{ before: string }>(
+    `UPDATE kernel.app_user u SET display_name = $2 FROM (SELECT display_name AS before FROM kernel.app_user WHERE id = $1) old WHERE u.id = $1 RETURNING old.before`,
+    [input.userId, name],
+  );
+  const before = rows[0]?.before;
+  if (before === undefined) throw new Error(`unknown user ${input.userId}`);
+  await appendAuditEvent(client, { action: "kernel.user.renamed", recordType: "kernel.user", recordId: input.userId, before: { displayName: before }, after: { displayName: name } });
+}
+
 /** Creates or replaces a role and its permissions in the current tenant (KER-REQ-101). */
 export async function defineRole(
   client: pg.ClientBase,
