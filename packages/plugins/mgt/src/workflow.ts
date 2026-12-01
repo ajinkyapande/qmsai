@@ -38,3 +38,18 @@ export const MGT_CHANGE_WORKFLOW: WorkflowDefinitionInput = {
     { action: "cancel", from: ["draft", "assessment"], to: "cancelled", permission: "mgt.change.raise", reasonRequired: true },
   ],
 };
+
+/**
+ * Management review workflow (MGT-REQ-034): planned → held (the chair signs the minutes; gated on a complete pack and
+ * at least one output) → closed (the Management Representative, gated on done actions); cancel a planned review.
+ */
+export const MGT_REVIEW_WORKFLOW: WorkflowDefinitionInput = {
+  key: "mgt.review",
+  initial: "planned",
+  states: [{ key: "planned" }, { key: "held" }, { key: "closed", final: true }, { key: "cancelled", final: true }],
+  transitions: [
+    { action: "hold", from: ["planned"], to: "held", permission: "mgt.review.approve", gates: ["mgt.review.minutes"], signature: { meaning: "Management review minutes approved" } },
+    { action: "close", from: ["held"], to: "closed", permission: "mgt.review.prepare", gates: ["mgt.review.closure"] },
+    { action: "cancel", from: ["planned"], to: "cancelled", permission: "mgt.review.prepare", reasonRequired: true },
+  ],
+};

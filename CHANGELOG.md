@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Management review — MGT part 4 (branches plugin/mgt-4, app/management-review; MGT-REQ-030..035)
+- Numbered reviews chaired by top management; review pack with one section per ISO 5.6.2 input (a–l) compiled from
+  input providers (MGT's own: objectives, previous review actions, changes; the app registers the others) plus notes;
+  decisions tagged 5.6.3 a–d with actions (owner, due date, reminder, evidence); the chair signs the minutes only with
+  a complete pack and a decision; pack and minutes then frozen; closure when all actions are done; optional interval
+  for the next review (Q-025).
+
 ### Advisory notices and recall — CUS part 2 (branches plugin/cus-2, app/notices; CUS-REQ-010..014)
 - Numbered advisory notice / recall / field safety notice / mock recall, usable at any time without other modules;
   distribution list while draft; signed approval (permission per tenant, Q-022) and signed issue; per-recipient

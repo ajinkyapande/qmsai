@@ -3,7 +3,7 @@
 **Generated** by `pnpm rtm` from `docs/requirements/*.md` and the `@req(…)` tags in package tests. Do not edit by hand.
 A requirement is *tested* when at least one test carries its tag; the tests pass when `pnpm verify` is green.
 
-Requirements: 212 · tested: 209 · not yet built: 3 (of which must-have: DOC-REQ-023)
+Requirements: 218 · tested: 215 · not yet built: 3 (of which must-have: DOC-REQ-023)
 
 | Requirement | ISO / source | Priority | Test file(s) | Status |
 |---|---|---|---|---|
@@ -180,6 +180,12 @@ Requirements: 212 · tested: 209 · not yet built: 3 (of which must-have: DOC-RE
 | MGT-REQ-022 The QA Head (mgt.org.approve) approves the current org chart and RACI matrix as a numbered, signed, read-only  | 5.5.1, 4.2.4; brief M-06 trigger | M | packages/plugins/mgt/test/organisation.test.ts | Tested |
 | MGT-REQ-023 Top management (mgt.policy.approve) appoints the Management Representative with an e-signature and a start dat | 5.5.2; brief M-06 | M | packages/plugins/mgt/test/organisation.test.ts | Tested |
 | MGT-REQ-024 Holders of mgt.comm.log record internal communications (meeting, notice, other): date, subject, participants,  | 5.5.3; brief M-06 | M | packages/plugins/mgt/test/organisation.test.ts | Tested |
+| MGT-REQ-030 An MGT admin sets the review numbering and an optional review interval in months (Q-025); | 5.6.1; brief M-07 | M | packages/plugins/mgt/test/review.test.ts | Tested |
+| MGT-REQ-031 The Management Representative (mgt.review.prepare) plans a numbered review: title, planned date, review period | 5.6.1; brief M-07 | M | packages/plugins/mgt/test/review.test.ts | Tested |
+| MGT-REQ-032 The review pack has one section per required input 5.6.2 a–l. | 5.6.2; brief M-07; D1 5.6.2 | M | packages/plugins/mgt/test/review.test.ts | Tested |
+| MGT-REQ-033 Decisions are recorded as outputs tagged 5.6.3 a–d (improvement of the QMS, improvement of product for custome | 5.6.3; brief M-07; D1 5.6.3 | M | packages/plugins/mgt/test/review.test.ts | Tested |
+| MGT-REQ-034 The chair approves the minutes with an e-signature only when every input section has data or a note and at lea | 5.6.1, 4.2.5; brief M-07 | M | packages/plugins/mgt/test/review.test.ts | Tested |
+| MGT-REQ-035 Review register with status and open actions; | 5.6.2 i; brief M-07 | M | packages/plugins/mgt/test/review.test.ts | Tested |
 | PEO-REQ-001 A PEO admin configures training per tenant: when training is assigned (on **approval** or on **effectivity** o | 6.2; QM p47; Q-001, Q-040 | M | packages/plugins/peo/test/setup.test.ts | Tested |
 | PEO-REQ-002 Training matrix: for a document type and a department (or every department) the tenant lists the roles whose h | 6.2(a); QM p56; Q-060 | M | packages/plugins/peo/test/setup.test.ts | Tested |
 | PEO-REQ-010 When a revision that requires training reaches the configured point (approved or effective), every active user | 6.2(b), 6.2(e) | M | packages/plugins/peo/test/assign.test.ts | Tested |

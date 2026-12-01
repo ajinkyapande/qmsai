@@ -1,4 +1,5 @@
 import type { GateRegistry } from "@qms/kernel";
+import { registerReviewGates } from "./review";
 
 /**
  * MGT's own interlocks (MGT-REQ-004, 007), checked by the change workflow: approval needs every required assessment;
@@ -29,4 +30,5 @@ export function registerMgtGates(gates: GateRegistry): void {
       return open === 0 ? { outcome: "pass" } : { outcome: "fail", reason: `${open} action(s) still open` };
     },
   });
+  registerReviewGates(gates);
 }

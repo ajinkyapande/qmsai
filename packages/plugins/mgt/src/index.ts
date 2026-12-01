@@ -1,5 +1,5 @@
 export { mgtManifest } from "./plugin.manifest";
-export { MGT_CHANGE_WORKFLOW } from "./workflow";
+export { MGT_CHANGE_WORKFLOW, MGT_REVIEW_WORKFLOW } from "./workflow";
 export { defineChangeType, defineFunction, installMgt } from "./setup";
 export { actOnChange, changeAuditTrail, editChange, getChange, listChanges, listMyChangeTasks, raiseChange, type ChangeAction, type ChangeActionResult, type ChangeAuditEntry, type ChangeFields, type ChangeListItem, type ChangeTask, type ChangeView } from "./changes";
 export { assessChange, type AssessResult } from "./assessment";
@@ -40,3 +40,26 @@ export {
   type PositionView,
   type SignedResult,
 } from "./organisation";
+export {
+  actOnReview,
+  addReviewAction,
+  addReviewOutput,
+  compileReviewInputs,
+  completeReviewAction,
+  configureReviews,
+  getReview,
+  listMyReviewActions,
+  listReviews,
+  planReview,
+  REVIEW_INPUTS,
+  REVIEW_OUTPUTS,
+  setInputNotes,
+  type InputClause,
+  type OutputClause,
+  type ReviewAction,
+  type ReviewActionResult,
+  type ReviewInputProvider,
+  type ReviewListItem,
+  type ReviewStatus,
+  type ReviewView,
+} from "./review";

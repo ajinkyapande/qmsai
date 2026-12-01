@@ -52,3 +52,22 @@ only name the roles their holders should have, and the system shows mismatches.
 | MGT-REQ-022 | The QA Head (`mgt.org.approve`) approves the current org chart and RACI matrix as a numbered, signed, read-only version (org change or annual review); every version is kept | 5.5.1, 4.2.4; brief M-06 trigger | M |
 | MGT-REQ-023 | Top management (`mgt.policy.approve`) appoints the Management Representative with an e-signature and a start date; the appointment history is kept and the current MR is shown | 5.5.2; brief M-06 | M |
 | MGT-REQ-024 | Holders of `mgt.comm.log` record internal communications (meeting, notice, other): date, subject, participants, summary or minutes, decisions. Entries are append-only; a correction is a new entry that points to the corrected one with a reason | 5.5.3; brief M-06 | M |
+
+## Part 4: management review (brief M-07; ISO 13485 5.6.1–5.6.3)
+
+Sources: brief M-07 (scheduled or ad-hoc review; attendees; inputs auto-compiled into a review pack from audits,
+complaints, CAPA, process/product conformity, supplier performance, changes, prior actions; decisions and action items
+with owner and due date, reminders; minutes; roles top management and Management Representative); ISO 5.6.2 inputs
+a–l and 5.6.3 outputs a–d; D1 5.6.1–5.6.3 (inputs c, h, j, l missing from M-07; outputs must be tagged a–d). Which
+meeting is the 5.6 review and how often is Q-025: the interval is an optional tenant setting.
+
+Data from other plugins reaches MGT through input providers the app registers (MGT does not import them).
+
+| ID | Requirement | ISO / source | Priority |
+|---|---|---|---|
+| MGT-REQ-030 | An MGT admin sets the review numbering and an optional review interval in months (Q-025); after a review is held, the next one is due by that interval with a reminder | 5.6.1; brief M-07 | M |
+| MGT-REQ-031 | The Management Representative (`mgt.review.prepare`) plans a numbered review: title, planned date, review period, chair (holder of `mgt.review.approve`) and attendees | 5.6.1; brief M-07 | M |
+| MGT-REQ-032 | The review pack has one section per required input 5.6.2 a–l. Compiling fills each section from the registered input providers for the review period (audits, complaints and reports, CAPA, NC, supplier status, objectives, changes, previous review actions); the Management Representative adds notes; sections with no data need a note | 5.6.2; brief M-07; D1 5.6.2 | M |
+| MGT-REQ-033 | Decisions are recorded as outputs tagged 5.6.3 a–d (improvement of the QMS, improvement of product for customer requirements, changes for new or revised regulatory requirements, resource needs), each with optional action items (owner, due date, reminder) completed with evidence | 5.6.3; brief M-07; D1 5.6.3 | M |
+| MGT-REQ-034 | The chair approves the minutes with an e-signature only when every input section has data or a note and at least one output exists; the review is closed when every action is done; held reviews keep their pack, outputs and minutes unchanged; planned reviews can be cancelled with a reason | 5.6.1, 4.2.5; brief M-07 | M |
+| MGT-REQ-035 | Review register with status and open actions; "my review actions"; the actions of earlier reviews feed input (i) of the next | 5.6.2 i; brief M-07 | M |

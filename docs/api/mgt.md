@@ -204,3 +204,61 @@ marks the latest appointment that has started.
 ### More types
 `CommunicationEntry`, `MrAppointment`, `Organisation`, `OrgVersion`, `PositionInput`, `PositionView`, `SignedResult` —
 see the source.
+
+## Management review (MGT-REQ-030..035)
+
+### `MGT_REVIEW_WORKFLOW`
+planned → held (the chair signs "Management review minutes approved"; gate `mgt.review.minutes`: every input has data
+or a note, at least one output) → closed (`mgt.review.prepare`; gate `mgt.review.closure`: no open action); cancel a
+planned review with a reason.
+
+### `REVIEW_INPUTS`
+The twelve required inputs of ISO 13485 5.6.2 (a–l) with their titles.
+
+### `REVIEW_OUTPUTS`
+The four outputs of ISO 13485 5.6.3 (a–d) with their titles.
+
+### `configureReviews`
+`configureReviews(client, { reviewScheme, intervalMonths | null })` — needs `mgt.admin`; MGT installed. With an
+interval, holding a review schedules the next one (reminders 30 and 0 days before). · MGT-REQ-030
+
+### `planReview`
+`planReview(client, { title, plannedDate, periodFrom, periodTo, chairUserId, attendeeIds[] })` → `{ reviewId, number }`
+— needs `mgt.review.prepare`; the chair must hold `mgt.review.approve`. Creates sections a–l; tells the chair.
+
+### `getReview`
+`getReview(client, reviewId): Promise<ReviewView>` — pack (lines per section with source, notes), outputs with
+actions, minutes.
+
+### `compileReviewInputs`
+`compileReviewInputs(client, { reviewId, providers: ReviewInputProvider[] })` → line counts per clause — needs
+`mgt.review.prepare`; planned reviews. Runs MGT's own providers (objectives → e, previous review actions → i,
+changes → j) and the app's (`{ clause, source, collect(client, { from, to }) }`); replaces earlier lines, keeps notes.
+
+### `setInputNotes`
+`setInputNotes(client, { reviewId, clause, notes })` — needs `mgt.review.prepare`; planned reviews; empty clears.
+
+### `addReviewOutput`
+`addReviewOutput(client, { reviewId, clause: "a" | "b" | "c" | "d", decision })` — needs `mgt.review.prepare`;
+planned reviews.
+
+### `addReviewAction`
+`addReviewAction(client, { reviewId, outputId, description, ownerUserId, dueDate })` — needs `mgt.review.prepare`;
+planned or held reviews; reminder on the due date.
+
+### `completeReviewAction`
+`completeReviewAction(client, { actionId, evidence })` — the owner or `mgt.review.prepare`.
+
+### `actOnReview`
+`actOnReview(client, { gates, verifier }, { reviewId, action: "hold" | "close" | "cancel", signature?, minutes?, reason? })`
+— `hold` only by the chair, with minutes; publishes `mgt.review.held`.
+
+### `listReviews`
+`listReviews(client): Promise<ReviewListItem[]>` — newest planned date first, with open actions.
+
+### `listMyReviewActions`
+`listMyReviewActions(client, userId)` — open actions of held reviews owned by the user.
+
+### Review types
+`InputClause`, `OutputClause`, `ReviewAction`, `ReviewActionResult`, `ReviewInputProvider`, `ReviewListItem`,
+`ReviewStatus`, `ReviewView` — see the source.
