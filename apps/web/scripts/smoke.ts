@@ -147,7 +147,9 @@ async function main(): Promise<void> {
   ].join("\n");
   expect((await trainer.submit(page, (f) => f.html.includes('name="questions"'), { questions: bank })).includes("Saved 3 assessment questions"), "trainer saved the question bank");
   const myTraining = await author.get("/training");
-  const assignment = /href="\/training\/([0-9a-f-]{36})"/.exec(myTraining)?.[1];
+  // Pick this run's document (on a shared demo the author may have other training too).
+  const docNumber = /RGI-SOP-SCM-\d+/.exec(created)?.[0] as string;
+  const assignment = new RegExp(`${docNumber}[\\s\\S]*?href="/training/([0-9a-f-]{36})"`).exec(myTraining)?.[1];
   expect(assignment !== undefined, "training assigned to the author on approval");
   const assessmentPage = await author.get(`/training/${assignment}`);
   expect(!assessmentPage.includes("dried") && !assessmentPage.includes("| true |"), "answer key not shown to the trainee");
