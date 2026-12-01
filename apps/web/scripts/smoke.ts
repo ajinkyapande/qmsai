@@ -134,6 +134,11 @@ async function main(): Promise<void> {
     expect(r.includes(`Saved section ${key}`), `marked ${key} not applicable`);
   }
 
+  // Distribution (DOC-REQ-051): the reviewer is on the list and is told when the revision becomes effective.
+  const docPage = await author.get(page);
+  const reviewerId = /name="userIds" value="([0-9a-f-]{36})"[^>]*\/>(?:\s|<!-- -->)*Ravi Reviewer/.exec(docPage)?.[1] as string;
+  const listSaved = await author.submit(page, (f) => f.html.includes('name="userIds"'), { userIds: reviewerId });
+  expect(listSaved.includes("Distribution list saved"), "author set the distribution list");
   const badPassword = await author.submit(page, (f) => f.fields.action === "submit", { password: "wrong-password" });
   expect(badPassword.includes("signature_rejected"), "submit refused with a wrong password");
   expect((await author.submit(page, (f) => f.fields.action === "submit", { password: pw.author })).includes("status is now in_review"), "author submitted (Prepared)");
@@ -160,6 +165,9 @@ async function main(): Promise<void> {
   const final = await approver.get(page);
   expect(final.includes("Approved for issue") && final.includes("Checked — reviewed for adequacy") && final.includes("Prepared"), "three e-signatures shown");
   expect(final.includes("New issuance"), "revision history generated");
+  const reviewerBrowser = new Browser("reviewer@qms-demo.example");
+  await reviewerBrowser.signIn();
+  expect((await reviewerBrowser.get("/notifications")).includes(`New effective revision: ${docNo} Rev 00`), "distribution list notified of the effective revision");
 
   // PDF (DOC-REQ-060..062): the approved copy is stored once and handed out stamped.
   const pdfOf = async (b: Browser, path: string) => {

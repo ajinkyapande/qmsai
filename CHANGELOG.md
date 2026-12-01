@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Distribution and read acknowledgement (branches plugin/doc-9, app/distribution; DOC-REQ-051, 052)
+- Distribution card on each document: roles and named people notified when a revision becomes effective; read-and-
+  understood confirmation per tenant setting (demo: unless training is required, Q-059); who confirmed when.
+- Notifications page lists revisions waiting for your confirmation. Smoke test 57 checks.
+
+
 ### Document access (branches plugin/doc-8, app/access; DOC-REQ-050, 092, 095)
 - Superseded / obsolete / withdrawn revisions open only with `doc.revision.view_superseded` and show a "no longer
   current" warning; drafts only for people in the approval workflow; PDFs follow the same rules.
