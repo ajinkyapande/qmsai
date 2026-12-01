@@ -11,6 +11,12 @@
   plan review, signed plan approval, actions with reminders and evidence, effectiveness check not before its date,
   "not effective" re-opens, QA Head signs closure; registers, task lists and history. Severity classes and the
   effectiveness delay (Q-023) are tenant settings without defaults.
+- Menu "⚠ NCR & CAPA": quality tasks, NCR and CAPA registers (overdue flags), raise forms; NCR page (evaluate,
+  disposition, rework re-verification, raise CAPA, close, cancel, history); CAPA page (root cause, actions, plan
+  review, implementation, effectiveness check, closure, cancel, history). Dashboard card for quality tasks. Demo:
+  RGI-NCR / RGI-CAPA numbering, Minor/Major/Critical severities (Critical by the QA Head; CAPA for Major and
+  Critical), no fixed effectiveness delay; checker = QA, approver = QA Head, author/reviewer own CAPAs, everyone
+  may raise an NCR. Smoke 142 checks locally (records created locally only).
 
 ### Supplier quality — SUP part 1 (branches plugin/sup-1, app/suppliers; SUP-REQ-001..008)
 - New plugin `@qms/sup`: supplier classes with their controls and approval scopes (incl. outsourced processes);

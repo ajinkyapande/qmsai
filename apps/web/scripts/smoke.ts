@@ -247,6 +247,42 @@ async function supplierQuality(scm: Browser, qa: Browser, evaluator: Browser): P
   expect(/Steri Services \(smoke\)[\s\S]*?Approved[\s\S]*?Effective · review 2027-12-01[\s\S]*?FY 2026-27: 89%/.test(avl), "vendor list shows approval, agreement review and evaluation score");
 }
 
+/** Nonconformance and CAPA (QEV-REQ-002..009); records are created locally only. */
+async function nonconformanceAndCapa(author: Browser, qa: Browser, owner: Browser, head: Browser): Promise<void> {
+  expect((await author.get("/quality")).includes("Raise a nonconformance"), "any user can open NCR & CAPA and raise an NCR");
+  if (!LOCAL) return;
+  const pw = (email: string) => passwordOf(email);
+  const raised = await author.submit("/quality", (f) => f.html.includes('name="product"'), {
+    description: "Seal width below specification (smoke)", stage: "in_process", product: "Pouch 100x200", lotRef: "L-SMOKE", quantity: "500 pcs", department: "Production", severityCode: "MAJOR",
+  });
+  const nc = raised.split("?")[0] as string;
+  expect(/^\/quality\/nc\/[0-9a-f-]{36}$/.test(nc) && /RGI-NCR-\d+/.test(raised), "author raised a major NCR");
+  expect((await qa.submit(nc, (f) => f.fields.action === "evaluate", { investigationNeeded: "yes", password: "wrong-password" })).includes("signature"), "evaluation refused with a wrong password");
+  expect((await qa.submit(nc, (f) => f.fields.action === "evaluate", { investigationNeeded: "yes", password: pw("checker@qms-demo.example") })).includes("Evaluation signed"), "QA evaluated the NCR (signed)");
+  expect((await qa.submit(nc, (f) => f.fields.action === "disposition", { disposition: "rework", regulatoryConfirmed: "no", password: pw("checker@qms-demo.example") })).includes("approved procedure"), "rework refused without the approved procedure");
+  expect((await qa.submit(nc, (f) => f.fields.action === "disposition", { disposition: "rework", regulatoryConfirmed: "no", reworkProcedure: "RGI-SOP-PRD-010", password: pw("checker@qms-demo.example") })).includes("Disposition signed"), "QA dispositioned rework (signed)");
+  expect((await qa.submit(nc, (f) => f.fields.action === "close", { password: pw("checker@qms-demo.example") })).includes("needs a CAPA"), "closure blocked until the mandatory CAPA exists");
+  const reviewerId = /<option value="([0-9a-f-]{36})">Ravi Reviewer</.exec(await qa.get(nc))?.[1] as string;
+  const capaRaised = await qa.submit(nc, (f) => f.fields.ncId !== undefined && f.html.includes('name="problem"'), { kind: "corrective", ownerUserId: reviewerId, problem: "Seal width below specification on line 2" });
+  const capa = capaRaised.split("?")[0] as string;
+  expect(/^\/quality\/capa\/[0-9a-f-]{36}$/.test(capa), "QA raised a CAPA from the NCR, owned by the reviewer");
+  expect((await qa.submit(nc, (f) => f.fields.action === "close", { password: pw("checker@qms-demo.example") })).includes("re-verification"), "closure blocked until the rework is re-verified");
+  expect((await qa.submit(nc, (f) => f.html.includes('name="passed"'), { result: "Peel test 2.1 N/15 mm", passed: "yes" })).includes("Re-verification recorded"), "QA recorded the rework re-verification");
+  expect((await qa.submit(nc, (f) => f.fields.action === "close", { password: pw("checker@qms-demo.example") })).includes("Nonconformance closed"), "QA closed the NCR (signed)");
+  expect((await owner.submit(capa, (f) => f.fields.action === "submit_plan", {})).includes("root-cause analysis first"), "plan refused without a root cause");
+  expect((await owner.submit(capa, (f) => f.html.includes('name="rootCause"'), { method: "5_why", rootCause: "Sealing jaw wear not monitored" })).includes("Root cause saved"), "owner recorded the root cause");
+  expect((await owner.submit(capa, (f) => f.html.includes('name="dueDate"'), { description: "Add weekly jaw wear check", ownerUserId: reviewerId, dueDate: "2027-01-31" })).includes("Action added"), "owner planned an action");
+  expect((await owner.submit(capa, (f) => f.fields.action === "submit_plan", {})).includes("Plan submitted"), "owner submitted the plan");
+  expect((await qa.submit(capa, (f) => f.fields.action === "approve_plan", { password: pw("checker@qms-demo.example") })).includes("Plan approved"), "QA approved the plan (signed)");
+  const actionId = /name="actionId" value="([0-9a-f-]{36})"/.exec(await owner.get(capa))?.[1] as string;
+  expect((await owner.submit(capa, (f) => f.fields.actionId === actionId, { evidence: "Check added to PM schedule" })).includes("Action completed"), "owner completed the action with evidence");
+  const yesterday = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
+  expect((await owner.submit(capa, (f) => f.fields.action === "complete", { checkDue: yesterday })).includes("effectiveness check scheduled"), "implementation complete; effectiveness check scheduled");
+  expect((await qa.submit(capa, (f) => f.fields.action === "effective", { note: "No seal rejects for 3 months", password: pw("checker@qms-demo.example") })).includes("Effectiveness confirmed"), "QA confirmed effectiveness (signed)");
+  expect((await qa.get(capa)).includes("Close CAPA") === false, "QA cannot close the CAPA");
+  expect((await head.submit(capa, (f) => f.fields.action === "close", { password: pw("approver@qms-demo.example") })).includes("CAPA closed"), "QA Head closed the CAPA (signed)");
+}
+
 async function main(): Promise<void> {
   const author = new Browser("author@qms-demo.example");
   const checker = new Browser("checker@qms-demo.example");
@@ -473,6 +509,7 @@ async function main(): Promise<void> {
   await policyAndObjectives(author, approver, mr);
   await organisationAndCommunication(approver, mr);
   await supplierQuality(author, approver, checker);
+  await nonconformanceAndCapa(author, checker, reviewerBrowser, approver);
   console.log("\nSmoke test passed.");
 }
 

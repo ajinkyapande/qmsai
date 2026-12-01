@@ -227,6 +227,9 @@ importers:
       '@qms/peo':
         specifier: workspace:*
         version: link:../../packages/plugins/peo
+      '@qms/qev':
+        specifier: workspace:*
+        version: link:../../packages/plugins/qev
       '@qms/storage':
         specifier: workspace:*
         version: link:../../packages/adapters/storage

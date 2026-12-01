@@ -1,11 +1,13 @@
 import { documentStats, listMyTasks } from "@qms/doc";
 import { listInbox } from "@qms/kernel";
 import { listMyChangeTasks, policyAcknowledgements } from "@qms/mgt";
+import { listMyQualityTasks } from "@qms/qev";
 import { listMyTraining, listVerificationQueue } from "@qms/peo";
 import Link from "next/link";
 import { age, Flash, rev2, StatusBadge } from "../../components/ui";
 import { asUser, currentUser } from "../../lib/server";
 import { TASK_LABEL } from "./changes/labels";
+import { TASK as QUALITY_TASK } from "./quality/labels";
 
 export const dynamic = "force-dynamic";
 
@@ -14,9 +16,10 @@ const ACTION_LABEL = { submit: "Prepare & submit", check: "Check", approve: "App
 export default async function Dashboard({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const { error } = await searchParams;
   const user = await currentUser();
-  const { tasks, stats, inbox, training, toVerify, changeTasks, policyToConfirm } = await asUser(user, async (c) => ({
+  const { tasks, stats, inbox, training, toVerify, changeTasks, policyToConfirm, qualityTasks } = await asUser(user, async (c) => ({
     tasks: await listMyTasks(c, user.userId),
     changeTasks: await listMyChangeTasks(c, user.userId),
+    qualityTasks: await listMyQualityTasks(c, user.userId),
     policyToConfirm: (await policyAcknowledgements(c))?.pending.some((p) => p.userId === user.userId) ?? false,
     training: (await listMyTraining(c, user.userId)).filter((t) => t.stage === "to_do"),
     toVerify: await listVerificationQueue(c, user.userId),
@@ -30,7 +33,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         <div>
           <h1>Good to see you, {firstName}</h1>
           <p>{(() => {
-              const n = tasks.length + training.length + toVerify.length + changeTasks.length;
+              const n = tasks.length + training.length + toVerify.length + changeTasks.length + qualityTasks.length;
               return n === 0 ? "Nothing is waiting for you." : `${n} item${n === 1 ? "" : "s"} waiting for your action.`;
             })()}</p>
         </div>
@@ -106,6 +109,25 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                     <span className="task-title">{t.traineeName}</span>
                   </span>
                   <span className="task-action">Verify training</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+
+      {qualityTasks.length > 0 ? (
+        <div className="card">
+          <div className="card-head">
+            <h2>Nonconformance &amp; CAPA</h2>
+            <Link href="/quality" className="small">All →</Link>
+          </div>
+          <ul className="tasks">
+            {qualityTasks.map((t, i) => (
+              <li key={`${t.recordId}-${t.task}-${i}`}>
+                <Link href={`/quality/${t.kind}/${t.recordId}`} className="task" style={{ textDecoration: "none" }}>
+                  <span className="task-main"><span className="docnum">{t.number}</span><span className="task-title">{t.detail}</span></span>
+                  <span className="task-action">{QUALITY_TASK[t.task]}</span>
                 </Link>
               </li>
             ))}
