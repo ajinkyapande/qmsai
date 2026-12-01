@@ -30,6 +30,7 @@ export default async function ShellLayout({ children }: { children: ReactNode })
           <NavLink href="/documents">▤ Documents</NavLink>
           <NavLink href="/training">✎ Training</NavLink>
           <NavLink href="/changes">⇄ Changes</NavLink>
+          <NavLink href="/suppliers">⛟ Suppliers</NavLink>
           <NavLink href="/objectives">◔ Objectives</NavLink>
           <NavLink href="/policy">❖ Quality policy</NavLink>
           <NavLink href="/organisation">⌘ Organisation</NavLink>
