@@ -6,6 +6,7 @@
 | `@qms/doc` | [doc.md](doc.md) | Document & records control plugin |
 | `@qms/peo` | [peo.md](peo.md) | Training & competence plugin |
 | `@qms/email` | [email.md](email.md) | E-mail adapter (Resend) for notifications and invitations |
+| `@qms/storage` | [storage.md](storage.md) | Object storage adapter (Supabase Storage) |
 | `@qms/auth` | [auth.md](auth.md) | Better Auth adapter (login, password re-check for e-signatures) |
 | HTTP | [http.md](http.md) | Endpoints of the local prototype app |
 

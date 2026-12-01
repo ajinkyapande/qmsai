@@ -154,3 +154,6 @@ cannot check, Checked, Approved for issue -> effective, signatures and generated
 | DOC-REQ-100 Approval request / decision notifications | 5.5.3, 4.2.4 | packages/plugins/doc/test/notifications.test.ts | Pass |
 | PEO-REQ-041 Training notifications | 6.2, 5.5.3 | packages/plugins/peo/test/notifications.test.ts | Pass |
 | KER-REQ-184 Server-generated files, hash-checked reads | 4.2.4, 4.2.5 | packages/kernel/test/files-generated.test.ts | Pass |
+| STORAGE-REQ-001 Server-side put/get/head with service key | 4.2.5 | packages/adapters/storage/test/storage.test.ts | Pass |
+| STORAGE-REQ-002 Signed downloads ≤ 5 min; browser uploads refused | 4.2.5 | packages/adapters/storage/test/storage.test.ts | Pass |
+| STORAGE-REQ-003 Private bucket | 4.2.5 | packages/adapters/storage/test/storage.test.ts | Pass |
