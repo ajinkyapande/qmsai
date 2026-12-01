@@ -85,4 +85,10 @@ export default tseslint.config(
     files: ["**/test/**/*.ts"],
     rules: { "@typescript-eslint/no-non-null-assertion": "off" },
   },
+  {
+    // Developer scripts (pnpm verify, rtm, uncovered, local:reset, ship:live) run in Node; they strip ANSI colours.
+    files: ["scripts/**/*.mjs"],
+    languageOptions: { globals: { process: "readonly", console: "readonly", fetch: "readonly", setTimeout: "readonly" } },
+    rules: { "no-control-regex": "off" },
+  },
 );

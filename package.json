@@ -11,7 +11,12 @@
     "lint": "eslint .",
     "test": "turbo run test --concurrency=1",
     "migrate": "pnpm --filter @qms/kernel migrate",
-    "check": "pnpm typecheck && pnpm lint && pnpm test"
+    "check": "pnpm typecheck && pnpm lint && pnpm test",
+    "verify": "node scripts/verify.mjs",
+    "uncovered": "node scripts/uncovered.mjs",
+    "rtm": "node scripts/rtm.mjs",
+    "local:reset": "node scripts/local-reset.mjs",
+    "ship:live": "node scripts/ship-live.mjs"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

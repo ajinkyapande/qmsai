@@ -91,6 +91,11 @@ files (Vercel Blob or S3). pnpm + Turborepo monorepo: packages/kernel, packages/
 Prereqs: Node 24 (`/opt/homebrew/opt/node@24/bin` on PATH), pnpm via corepack, PostgreSQL 16 on port 5433
 (`brew services start postgresql@16`). Tests recreate the `qms_test` database (TEST_ADMIN_URL, see .env.example).
 - `pnpm install` · `pnpm typecheck` · `pnpm lint` · `pnpm test` (100% coverage gate) · `pnpm check` (all three)
+- Compact helpers (prefer these; small output): `pnpm verify` (check + RTM, prints VERIFY OK) ·
+  `pnpm uncovered <package dir>` (uncovered file:line) · `pnpm rtm` (regenerates docs/validation/RTM.md from @req tags;
+  never edit it by hand) · `pnpm local:reset` (reseed, restart dev, smoke) · `pnpm ship:live` (live DB upgrade, deploy,
+  live smoke). Batch checklist: skill `qms-batch` (.claude/skills). Git hooks (core.hooksPath .githooks) refuse
+  confidential files and enforce cbea.ms commit subjects; `QMS_SKIP_GUIDE=1` skips the user-guide rebuild.
 - `MIGRATION_DATABASE_URL=… pnpm migrate` applies SQL migrations (packages/kernel/migrations)
 - Local demo app (apps/web, PROTOTYPE UI excluded from the coverage gate by user decision 2026-11-30):
   `pnpm --filter @qms/web seed` (recreates DB qms_local + demo users, writes apps/web/.env.local),
