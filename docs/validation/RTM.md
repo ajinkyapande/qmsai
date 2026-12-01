@@ -164,3 +164,5 @@ cannot check, Checked, Approved for issue -> effective, signatures and generated
 | DOC-REQ-050 Only the effective revision is open to all; old revisions need a permission | 4.2.4(d)(h) | packages/plugins/doc/test/access.test.ts | Pass |
 | DOC-REQ-092 Permissions per document type and department | 5.5.1, 4.2.4 | packages/plugins/doc/test/access.test.ts | Pass |
 | DOC-REQ-095 Reassign document owner; open review follows; signatures untouched | 4.2.4 | packages/plugins/doc/test/access.test.ts | Pass |
+| DOC-REQ-051 Distribution list notified on new effective revision | 4.2.4(d) | packages/plugins/doc/test/distribution.test.ts | Pass |
+| DOC-REQ-052 Read-and-understood confirmations per tenant setting | 4.2.4(d), 6.2(d) | packages/plugins/doc/test/distribution.test.ts | Pass |
