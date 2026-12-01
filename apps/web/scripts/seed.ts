@@ -128,6 +128,10 @@ export const CHANGE_ROLES = [
   // Policy and objectives (MGT part 2), DEMO mapping: approver = top management, controller = Management Representative.
   { key: "top_management", name: "Top management (quality policy)", permissions: ["mgt.policy.approve"], user: "approver@qms-demo.example" },
   { key: "management_rep", name: "Management Representative (objectives)", permissions: ["mgt.objective.manage"], user: "controller@qms-demo.example" },
+  // Organisation (MGT part 3), DEMO mapping: admin = HR/Admin, approver = QA Head (org approval), controller logs communication.
+  { key: "org_admin", name: "HR/Admin (organisation)", permissions: ["mgt.org.manage", "mgt.comm.log"], user: "admin@qms-demo.example" },
+  { key: "org_approver", name: "QA Head (organisation approval)", permissions: ["mgt.org.approve"], user: "approver@qms-demo.example" },
+  { key: "comm_logger", name: "Communication log", permissions: ["mgt.comm.log"], user: "controller@qms-demo.example" },
 ] as const;
 
 /** Defines the demo change-control roles and gives them to the demo users (runs without a signed-in user). */
