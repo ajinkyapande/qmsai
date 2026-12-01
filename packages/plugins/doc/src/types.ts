@@ -42,6 +42,8 @@ const DocumentType = z.object({
   code: z.string().regex(/^[A-Z]{2,10}$/, "invalid document type code"),
   name: z.string().min(1),
   numberingScheme: z.string().min(1),
+  /** DOC-REQ-003: documents of this type are forms numbered <parent no.>-Fnn (the scheme is then not used). */
+  formNumbering: z.boolean().default(false),
   usesDepartment: z.boolean(),
   authoringMode: z.enum(["structured", "file"]),
   templateKey: z.string().optional(),
@@ -63,12 +65,13 @@ export async function defineDocumentType(client: pg.ClientBase, input: DocumentT
   }
   await client.query(
     `INSERT INTO doc.document_type (tenant_id, code, name, numbering_scheme, uses_department, authoring_mode, template_key,
-                                    review_interval_months, review_offset_days)
-     VALUES (kernel.current_tenant_id(), $1, $2, $3, $4, $5, $6, $7, $8)
+                                    review_interval_months, review_offset_days, form_numbering)
+     VALUES (kernel.current_tenant_id(), $1, $2, $3, $4, $5, $6, $7, $8, $9)
      ON CONFLICT (tenant_id, code) DO UPDATE SET name = EXCLUDED.name, numbering_scheme = EXCLUDED.numbering_scheme,
        uses_department = EXCLUDED.uses_department, authoring_mode = EXCLUDED.authoring_mode, template_key = EXCLUDED.template_key,
-       review_interval_months = EXCLUDED.review_interval_months, review_offset_days = EXCLUDED.review_offset_days`,
-    [t.code, t.name, t.numberingScheme, t.usesDepartment, t.authoringMode, t.templateKey ?? null, t.reviewIntervalMonths, t.reviewOffsetDays],
+       review_interval_months = EXCLUDED.review_interval_months, review_offset_days = EXCLUDED.review_offset_days,
+       form_numbering = EXCLUDED.form_numbering`,
+    [t.code, t.name, t.numberingScheme, t.usesDepartment, t.authoringMode, t.templateKey ?? null, t.reviewIntervalMonths, t.reviewOffsetDays, t.formNumbering],
   );
   await appendAuditEvent(client, { action: "doc.type.defined", recordType: "doc.document_type", recordId: t.code, after: t });
 }

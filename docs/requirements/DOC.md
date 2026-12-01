@@ -1,7 +1,7 @@
 # DOC — Document & Records Control: Requirements
 
 **Plugin:** DOC · **Version of this file:** 0.2 (draft) · **Status:** Draft for review, 2026-11-30. Not approved.
-**Build status (DOC part 1, 2026-11-30):** implemented with passing tests: DOC-REQ-001, 002, 004, 005, 010, 011, 012, 013, 014, 015, 020, 021, 022, 024, 025, 026, 027, 028, 029, 030, 040, 041, 042, 043, 044, 050, 051, 052, 090 (register), 091, 054, 060, 061, 062, 070, 092, 094, 095, 098, 099, 100 (see docs/validation/RTM.md). All others: not yet built.
+**Build status (DOC part 1, 2026-11-30):** implemented with passing tests: DOC-REQ-001, 002, 003, 004, 005, 010, 011, 012, 013, 014, 015, 020, 021, 022, 024, 025, 026, 027, 028, 029, 030, 040, 041, 042, 043, 044, 050, 051, 052, 090 (register), 091, 054, 060, 061, 062, 070, 092, 094, 095, 098, 099, 100 (see docs/validation/RTM.md). All others: not yet built.
 Implementation notes: Q-036 is a required install setting (no default); signature meanings are defaults pending Q-056; DOC-REQ-001 approver roles per type and DOC-REQ-023 designated change approvers are not yet per type (one approve permission).
 **Plan:** [docs/plans/DOC.md](../plans/DOC.md) · **Sources:** ISO 13485:2016 4.1.1, 4.2.1–4.2.5, 5.5.1, 6.2; [D1](../analysis/01-gap-analysis.md) §2/§3.9; [D1B](../analysis/01B-sop-analysis.md) §1, §3, §4; [D2](../architecture/02-module-consolidation.md) §2.2; [ARCHITECTURE](../architecture/ARCHITECTURE.md); brief M-01, M-02 (admin), M-03.
 

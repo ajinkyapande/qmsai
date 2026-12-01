@@ -145,6 +145,15 @@ copy and is handed out stamped like rendered SOPs; a new revision starts from th
 ### `MAX_DOCUMENT_FILE_BYTES`
 `20 * 1024 * 1024` — the largest file accepted. · DOC-REQ-013
 
+## Forms
+
+### `listForms`
+`listForms(client, documentId)` — the form templates of a document, by number. Forms are documents of a type defined
+with `formNumbering: true` ([`defineDocumentType`](#definedocumenttype)) and created with
+`createDocument(c, { typeCode, title, parentDocumentId })`: they take the number `<parent no.>-Fnn` (next free nn, in
+order) and the parent's department; a form cannot own forms; other types refuse a parent. `RevisionView.displayNumber`
+adds the revision computed by the system (e.g. `RGI-SOP-SCM-007-F01-00`). · DOC-REQ-003
+
 ## External documents register
 
 ### `registerExternalDocument`

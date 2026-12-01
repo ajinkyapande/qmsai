@@ -39,6 +39,8 @@ export interface RevisionView {
   reviewOffsetDays: number;
   sections: Record<string, SectionValue>;
   links: RevisionLink[];
+  /** Number as printed: forms add their revision, e.g. RGI-SOP-SCM-007-F01-00 (DOC-REQ-003). */
+  displayNumber: string;
   /** File-based documents: the attached PDF (DOC-REQ-013). */
   sourceFileId: string | null;
   sourceSha256: string | null;
@@ -69,6 +71,7 @@ interface RevisionRow {
   review_offset_days: number;
   source_file_id: string | null;
   source_sha256: string | null;
+  form_numbering: boolean;
 }
 
 /** Reads a revision with its document, type, template, sections and links. `forUpdate` locks the revision row. */
@@ -78,7 +81,7 @@ export async function getRevision(client: pg.ClientBase, revisionId: string, for
             r.change_type, r.reason, r.changed_sections, r.training_required, r.template_key, r.template_version,
             tpl.sections AS template_sections,
             to_char(r.effective_date, 'YYYY-MM-DD') AS effective_date, to_char(r.revision_due_date, 'YYYY-MM-DD') AS revision_due_date,
-            r.lock_version, r.workflow_instance_id, t.review_interval_months, t.review_offset_days, r.source_file_id, r.source_sha256
+            r.lock_version, r.workflow_instance_id, t.review_interval_months, t.review_offset_days, r.source_file_id, r.source_sha256, t.form_numbering
      FROM doc.revision r
      JOIN doc.document d ON d.id = r.document_id
      JOIN doc.document_type t ON t.tenant_id = d.tenant_id AND t.code = d.type_code
@@ -124,6 +127,7 @@ export async function getRevision(client: pg.ClientBase, revisionId: string, for
     links: links.rows.map((l) => ({ type: l.link_type, targetDocumentId: l.target_document_id, targetDocNumber: l.doc_number })),
     sourceFileId: r.source_file_id,
     sourceSha256: r.source_sha256,
+    displayNumber: r.form_numbering ? `${r.doc_number}-${String(r.revision_no).padStart(2, "0")}` : r.doc_number,
   };
 }
 
@@ -184,23 +188,30 @@ async function insertRevision(
  */
 export async function createDocument(
   client: pg.ClientBase,
-  input: { typeCode: string; title: string; department?: string },
+  input: { typeCode: string; title: string; department?: string; parentDocumentId?: string },
 ): Promise<{ documentId: string; docNumber: string; revisionId: string }> {
-  const userId = await requireDocPermission(client, "doc.document.create", { typeCode: input.typeCode, department: input.department ?? null });
-  const types = await client.query<{ numbering_scheme: string; uses_department: boolean; template_key: string | null }>(
-    `SELECT numbering_scheme, uses_department, template_key FROM doc.document_type WHERE code = $1`,
+  const types = await client.query<{ numbering_scheme: string; uses_department: boolean; template_key: string | null; form_numbering: boolean }>(
+    `SELECT numbering_scheme, uses_department, template_key, form_numbering FROM doc.document_type WHERE code = $1`,
     [input.typeCode],
   );
   const type = types.rows[0];
+  // DOC-REQ-003: a form belongs to its parent document and takes its number and department from it.
+  const parent = type?.form_numbering ? await formParent(client, input.parentDocumentId) : null;
+  if (!type?.form_numbering && input.parentDocumentId !== undefined) throw new Error("only forms belong to a parent document");
+  const department = parent === null ? input.department : (parent.department ?? undefined);
+  const userId = await requireDocPermission(client, "doc.document.create", { typeCode: input.typeCode, department: department ?? null });
   if (type === undefined) throw new Error(`unknown document type "${input.typeCode}"`);
-  if (type.uses_department && input.department === undefined) {
+  if (parent === null && type.uses_department && department === undefined) {
     throw new Error(`a department is required for document type ${input.typeCode}`);
   }
-  const docNumber = await nextNumber(client, type.numbering_scheme, type.uses_department ? { DEPT: input.department as string } : {});
+  const docNumber =
+    parent === null
+      ? await nextNumber(client, type.numbering_scheme, type.uses_department ? { DEPT: department as string } : {})
+      : `${parent.doc_number}-F${String(parent.forms + 1).padStart(2, "0")}`;
   const doc = await client.query<{ id: string }>(
-    `INSERT INTO doc.document (tenant_id, doc_number, type_code, title, department, owner_user_id)
-     VALUES (kernel.current_tenant_id(), $1, $2, $3, $4, $5) RETURNING id`,
-    [docNumber, input.typeCode, input.title, input.department ?? null, userId],
+    `INSERT INTO doc.document (tenant_id, doc_number, type_code, title, department, owner_user_id, parent_document_id)
+     VALUES (kernel.current_tenant_id(), $1, $2, $3, $4, $5, $6) RETURNING id`,
+    [docNumber, input.typeCode, input.title, department ?? null, userId, parent?.id ?? null],
   );
   const documentId = (doc.rows as [{ id: string }])[0].id;
   const template = await client.query<{ version: number | null }>(`SELECT max(version) AS version FROM doc.template WHERE key = $1`, [
@@ -224,6 +235,34 @@ export async function createDocument(
     after: { docNumber, typeCode: input.typeCode, title: input.title, department: input.department ?? null },
   });
   return { documentId, docNumber, revisionId };
+}
+
+/** The parent of a new form, locked so two forms never get the same number (DOC-REQ-003). */
+async function formParent(
+  client: pg.ClientBase,
+  parentDocumentId: string | undefined,
+): Promise<{ id: string; doc_number: string; department: string | null; forms: number }> {
+  if (parentDocumentId === undefined) throw new Error("a form belongs to a parent document; choose it");
+  const { rows } = await client.query<{ id: string; doc_number: string; department: string | null; is_form: boolean }>(
+    `SELECT d.id, d.doc_number, d.department, t.form_numbering AS is_form
+       FROM doc.document d JOIN doc.document_type t ON t.tenant_id = d.tenant_id AND t.code = d.type_code
+      WHERE d.id = $1 FOR UPDATE OF d`,
+    [parentDocumentId],
+  );
+  const p = rows[0];
+  if (p === undefined) throw new Error("unknown parent document");
+  if (p.is_form) throw new Error("a form cannot own forms");
+  const count = await client.query<{ n: number }>(`SELECT count(*)::int AS n FROM doc.document WHERE parent_document_id = $1`, [p.id]);
+  return { id: p.id, doc_number: p.doc_number, department: p.department, forms: (count.rows as [{ n: number }])[0].n };
+}
+
+/** Forms of a document, by number (DOC-REQ-003). */
+export async function listForms(client: pg.ClientBase, documentId: string): Promise<{ documentId: string; docNumber: string; title: string }[]> {
+  const { rows } = await client.query<{ documentId: string; docNumber: string; title: string }>(
+    `SELECT id AS "documentId", doc_number AS "docNumber", title FROM doc.document WHERE parent_document_id = $1 ORDER BY doc_number`,
+    [documentId],
+  );
+  return rows;
 }
 
 /**

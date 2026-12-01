@@ -6,7 +6,7 @@ export {
   type RevisionActionInput,
   type RevisionActionResult,
 } from "./actions";
-export { createDocument, getRevision, revisionHistory, revisionSignedContent, startRevision, type RevisionView } from "./documents";
+export { createDocument, getRevision, listForms, revisionHistory, revisionSignedContent, startRevision, type RevisionView } from "./documents";
 export { installDoc } from "./install";
 export { docManifest } from "./plugin.manifest";
 export { linkWarnings, saveSection, setRevisionLinks } from "./sections";
