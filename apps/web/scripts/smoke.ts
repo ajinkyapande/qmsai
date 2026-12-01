@@ -198,6 +198,33 @@ async function policyAndObjectives(author: Browser, approver: Browser, controlle
   expect((await author.submit(objective, (f) => f.html.includes('name="actual"'), { periodStart: "2027-01-01", actual: "96", reason: "Late entry corrected" })).includes("Value recorded: green"), "owner corrected the value with a reason");
 }
 
+/** Organisation, RACI, MR and communication log (MGT-REQ-020..024); data is created locally only. */
+async function organisationAndCommunication(approver: Browser, controller: Browser): Promise<void> {
+  const hr = new Browser("admin@qms-demo.example");
+  await hr.signIn();
+  expect((await hr.get("/organisation")).includes("Add or change a position"), "HR/Admin opens the organisation");
+  const badApproval = await approver.submit("/organisation", (f) => f.html.includes("Organisation and responsibilities approved"), { reason: "smoke", password: "wrong-password" });
+  expect(badApproval.includes("e-signature rejected"), "organisation approval refused without a valid signature");
+  expect((await controller.get("/communications")).includes("New entry"), "communication log opens for its keeper");
+  if (!LOCAL) return;
+  const orgPage = await hr.get("/organisation");
+  const approverId = /<input type="checkbox" name="holderIds" value="([0-9a-f-]{36})"\/>(?:\s|<!-- -->)*Aarti Approver/.exec(orgPage)?.[1] as string;
+  expect((await hr.submit("/organisation", (f) => f.html.includes('name="reportsTo"'), { key: "md", title: "Managing Director" })).includes("saved"), "HR/Admin added the top position");
+  expect((await hr.submit("/organisation", (f) => f.html.includes('name="reportsTo"'), { key: "qa_head", title: "Head QA/QC", department: "QA", reportsTo: "md", holderIds: approverId, roleKeys: "qa_head" })).includes("saved"), "HR/Admin added Head QA/QC reporting to the MD");
+  expect((await hr.submit("/organisation", (f) => f.html.includes('name="name"') && !f.html.includes('name="reportsTo"'), { key: "change_control", name: "Change control" })).includes("saved"), "HR/Admin added a process");
+  expect((await hr.submit("/organisation", (f) => f.html.includes('name="processKey"'), { processKey: "change_control", letter_qa_head: "A", letter_md: "I" })).includes("RACI saved"), "HR/Admin set the RACI letters");
+  const page = (await hr.get("/organisation")).replace(/<!-- -->/g, "");
+  expect(page.includes("Head QA/QC") && /<td data-label="Head QA\/QC">A<\/td>/.test(page), "org chart and RACI matrix show the entries");
+  expect((await approver.submit("/organisation", (f) => f.html.includes("Organisation and responsibilities approved"), { reason: "Initial approval", password: passwordOf("approver@qms-demo.example") })).includes("Organisation version 1 approved"), "QA Head approved the organisation (signed)");
+  expect((await approver.submit("/organisation", (f) => f.html.includes('name="startDate"'), { userId: approverId, startDate: "2026-01-01", password: passwordOf("approver@qms-demo.example") })).includes("appointed"), "top management appointed the Management Representative (signed)");
+  const entry = await controller.submit("/communications", (f) => f.html.includes('name="summary"'), { occurredOn: "2027-01-10", kind: "meeting", subject: "Monthly OLT (smoke)", summary: "Objectives reviewed." });
+  expect(entry.includes("Entry recorded"), "communication entry recorded");
+  const log = await controller.get("/communications");
+  const id = /href="\/communications\?correct=([0-9a-f-]{36})#record"/.exec(log)?.[1] as string;
+  const fixed = await controller.submit(`/communications?correct=${id}`, (f) => f.html.includes('name="correctionReason"'), { kind: "meeting", summary: "Objectives reviewed; QO-02 off target.", correctionReason: "Minutes incomplete" });
+  expect(fixed.includes("Correction recorded"), "entry corrected by a new entry with a reason");
+}
+
 async function main(): Promise<void> {
   const author = new Browser("author@qms-demo.example");
   const checker = new Browser("checker@qms-demo.example");
@@ -422,6 +449,7 @@ async function main(): Promise<void> {
   const mr = new Browser("controller@qms-demo.example");
   await mr.signIn();
   await policyAndObjectives(author, approver, mr);
+  await organisationAndCommunication(approver, mr);
   console.log("\nSmoke test passed.");
 }
 

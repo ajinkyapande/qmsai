@@ -7,6 +7,9 @@
   itself stays in the kernel RBAC); processes and RACI matrix; signed, numbered organisation approvals (org change or
   annual review); signed Management Representative appointments with history; append-only communication / meeting
   minutes log with corrections as new entries.
+- Menu "⌘ Organisation" (org chart tree with role warnings, RACI matrix, signed approval, MR appointment, edit forms)
+  and "✉ Communication" (log, new entry, correction). Demo roles: admin = HR/Admin, approver = QA Head (org approval),
+  controller keeps the log. Smoke 111 checks locally (data created locally only).
 
 ### Quality policy and objectives — MGT part 2 (branches plugin/mgt-2, app/policy-objectives; MGT-REQ-010..015)
 - Quality policy published as signed, numbered versions; every active user is asked to confirm "read and understood";

@@ -336,3 +336,9 @@ mark { background: var(--warning-soft); color: inherit; border-radius: 3px; padd
 .diff-del { display: block; background: var(--danger-soft); color: var(--danger); text-decoration: line-through; }
 .diff-same { display: block; color: var(--text-muted); }
 .chip.changed, .chip.added { background: var(--warning-soft); color: var(--warning); }
+
+/* Org chart (MGT) */
+.org-tree { list-style: none; padding-left: 18px; margin: 6px 0; border-left: 2px solid var(--border); }
+.org-tree > li { margin: 8px 0; }
+.card > .org-tree { border-left: none; padding-left: 0; }
+.table.raci td:not(:first-child), .table.raci th:not(:first-child) { text-align: center; }
