@@ -9,6 +9,11 @@
   become deviations for QA with an NCR number; completion with produced / rejected quantities; signed QA release gated
   on resolved deviations and no lot hold, setting the kernel lot status with the releaser's signature; device history
   record; material lots, dispatches of usable lots only, forward trace and consignees for recalls.
+- Menu "▣ Production": batches, lots (kernel status and holds), open form; batch page = device history record with
+  step entry built from the route, deviations, materials, completion, signed QA release / reject, dispatches and
+  consignees. Step checks composed in the app (lib/step-checks.ts): named equipment must be registered and usable
+  (EQP), a step's validated process must be validated (VAL). Demo: pouch product with sealing and seal-strength
+  steps (limits marked demo); author = production, approver = QA release; RGI-LOT numbering. Smoke 220 checks.
 
 ### Lot status service — kernel (branch kernel/lot-status; KER-REQ-210..213)
 - One lot status model for all modules: lots start in quarantine; holds from any source with reference and reason;

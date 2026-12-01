@@ -12,6 +12,7 @@ import { defineCriterion, defineScope, defineSupplierClass, installSup, supManif
 import { configureAudits, defineSeverity, installQev, qevManifest } from "@qms/qev";
 import { defineArea, defineParameter, installEqp, eqpManifest } from "@qms/eqp";
 import { installVal, valManifest } from "@qms/val";
+import { defineProduct, defineRoute, installOps, opsManifest } from "@qms/ops";
 import { configureNotices, cusManifest, defineReportType, defineScreeningQuestion, installCus } from "@qms/cus";
 import { configureTraining, installPeo, peoManifest, setMatrixRule } from "@qms/peo";
 import { assignRole, createUser, defineNumberingScheme, defineRole, KERNEL_MIGRATIONS_DIR, runMigrations, withTenant } from "@qms/kernel";
@@ -369,6 +370,39 @@ export async function setupValidation(c: pg.ClientBase): Promise<void> {
   await installVal(c, { scheme: "vp", reminderDays: [30, 15, 0] });
 }
 
+/**
+ * Production (OPS), DEMO roles and a demo product. Route steps and limits are illustrative and marked "(demo)": RGI's
+ * real routes, parameters and acceptance criteria come from its job cards and validation reports.
+ */
+export const PRODUCTION_ROLES = [
+  { key: "ops_admin", name: "Production administrator", permissions: ["ops.admin"], users: ["controller@qms-demo.example"] },
+  { key: "production", name: "Production (open, record)", permissions: ["ops.batch.open", "ops.batch.record", "ops.dispatch"], users: ["author@qms-demo.example"] },
+  { key: "qa_release", name: "QA (deviations, batch release)", permissions: ["ops.deviation.resolve", "ops.release"], users: ["approver@qms-demo.example"] },
+] as const;
+
+export async function setupProductionRoles(c: pg.ClientBase): Promise<void> {
+  for (const r of PRODUCTION_ROLES) {
+    await defineRole(c, { key: r.key, name: r.name, permissions: [...r.permissions] });
+    for (const email of r.users) {
+      const user = (await c.query<{ id: string }>(`SELECT id FROM kernel.app_user WHERE email = $1`, [email])).rows[0];
+      if (user !== undefined) await assignRole(c, { userId: user.id, roleKey: r.key, reason: "Demo seed: production" });
+    }
+  }
+}
+
+export async function setupProduction(c: pg.ClientBase): Promise<void> {
+  await defineNumberingScheme(c, { key: "lot", pattern: "RGI-LOT-{SEQ}", padding: 4 });
+  await installOps(c, { scheme: "lot" });
+  await defineProduct(c, { code: "POUCH-100X200", name: "Sterilization pouch 100x200 mm" });
+  await defineRoute(c, {
+    productCode: "POUCH-100X200",
+    steps: [
+      { key: "sealing", name: "Heat sealing (demo limits)", kind: "operation", parameters: [{ name: "Seal temperature", unit: "°C", min: 165, max: 175 }, { name: "Dwell time", unit: "s", min: 1, max: 1.5 }], equipmentRequired: true },
+      { key: "seal_strength", name: "Seal strength check (demo limit)", kind: "check", parameters: [{ name: "Seal strength", unit: "N/15 mm", min: 1.5, max: null }], equipmentRequired: true },
+    ],
+  });
+}
+
 export async function setupFormsAndExternal(c: pg.ClientBase, ownerUserId: string): Promise<void> {
   await defineDocumentType(c, { code: "FORM", name: "Form template", numberingScheme: "form", formNumbering: true, usesDepartment: false, authoringMode: "file", reviewIntervalMonths: 24 });
   for (const [identifier, title, edition] of [
@@ -406,7 +440,7 @@ async function main(): Promise<void> {
   const { adminUrl, appUrl: runtimeAppUrl, authUrl } = await prepareDatabase(appRolePassword, authRolePassword);
 
   const admin = new pg.Pool({ connectionString: adminUrl });
-  for (const dir of [KERNEL_MIGRATIONS_DIR, docManifest.migrationsDir, peoManifest.migrationsDir, mgtManifest.migrationsDir, supManifest.migrationsDir, qevManifest.migrationsDir, cusManifest.migrationsDir, eqpManifest.migrationsDir, valManifest.migrationsDir, AUTH_MIGRATIONS]) {
+  for (const dir of [KERNEL_MIGRATIONS_DIR, docManifest.migrationsDir, peoManifest.migrationsDir, mgtManifest.migrationsDir, supManifest.migrationsDir, qevManifest.migrationsDir, cusManifest.migrationsDir, eqpManifest.migrationsDir, valManifest.migrationsDir, opsManifest.migrationsDir, AUTH_MIGRATIONS]) {
     for (const name of await runMigrations(admin, dir)) console.log(`migrated ${name}`);
   }
   await admin.query(`GRANT qms_app_role TO ${APP_ROLE}`);
@@ -448,6 +482,7 @@ async function main(): Promise<void> {
     await setupComplaintRoles(c);
     await setupEquipmentRoles(c);
     await setupValidationRoles(c);
+    await setupProductionRoles(c);
     return out;
   });
   const controllerId = ids.doc_admin;
@@ -489,6 +524,7 @@ async function main(): Promise<void> {
     await setupComplaints(c);
     await setupEquipment(c);
     await setupValidation(c);
+    await setupProduction(c);
   });
   await app.end();
 

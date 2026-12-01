@@ -11,6 +11,7 @@ import { registerQevGates } from "@qms/qev";
 import { registerCusGates } from "@qms/cus";
 import { registerEqpGates } from "@qms/eqp";
 import { registerValGates } from "@qms/val";
+import { registerOpsGates } from "@qms/ops";
 import { peoSubscriber, registerPeoGates } from "@qms/peo";
 import { nextCookies } from "better-auth/next-js";
 import { headers } from "next/headers";
@@ -74,6 +75,7 @@ function create() {
   registerCusGates(gates); // CUS-REQ-006: complaint closure after decision, reports and response
   registerEqpGates(gates); // EQP-REQ-007: return to service after calibration and impact assessment
   registerValGates(gates); // VAL-REQ-004: approval only with passing required stages
+  registerOpsGates(gates); // OPS-REQ-006: release only with resolved deviations and no lot hold
   const tenantId = env("QMS_TENANT_ID");
   const baseURL = env("BETTER_AUTH_URL");
   const send = mailSender();

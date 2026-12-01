@@ -230,6 +230,9 @@ importers:
       '@qms/mgt':
         specifier: workspace:*
         version: link:../../packages/plugins/mgt
+      '@qms/ops':
+        specifier: workspace:*
+        version: link:../../packages/plugins/ops
       '@qms/peo':
         specifier: workspace:*
         version: link:../../packages/plugins/peo
