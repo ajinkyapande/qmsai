@@ -56,11 +56,17 @@ class Browser {
   constructor(private readonly who: string) {}
 
   async signIn(): Promise<void> {
-    const res = await fetch(`${BASE}/api/auth/sign-in/email`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Origin: BASE },
-      body: JSON.stringify({ email: this.who, password: passwordOf(this.who) }),
-    });
+    let res: Response;
+    // Better Auth rate-limits sign-ins per client address in production (HTTP 429): wait and retry like a person would.
+    for (let attempt = 0; ; attempt++) {
+      res = await fetch(`${BASE}/api/auth/sign-in/email`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Origin: BASE },
+        body: JSON.stringify({ email: this.who, password: passwordOf(this.who) }),
+      });
+      if (res.status !== 429 || attempt >= 5) break;
+      await new Promise((resolve) => setTimeout(resolve, 5_000));
+    }
     if (res.status !== 200) throw new Error(`sign-in of ${this.who} failed: ${res.status}`);
     this.cookie = res.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
   }
