@@ -12,6 +12,7 @@
  *  - supplier quality (SUP): demo roles, classes, scopes and evaluation criteria
  *  - nonconformance and CAPA (QEV): demo roles, numbering and severities
  *  - internal audit (QEV): auditor role, QA Head audit permission, RGI-IA numbering
+ *  - complaints (CUS): demo roles, numbering, demo screening questions and report types
  *
  * Usage (from apps/web, after `vercel env pull .env.supabase.local`):
  *   SEED_TARGET_URL=$POSTGRES_URL_NON_POOLING npx tsx scripts/upgrade-remote.ts
@@ -27,11 +28,12 @@ import { assignRole, createUser, defineRole, dispatchEvents, KERNEL_MIGRATIONS_D
 import { mgtManifest } from "@qms/mgt";
 import { supManifest } from "@qms/sup";
 import { qevManifest } from "@qms/qev";
+import { cusManifest } from "@qms/cus";
 import { peoManifest, peoSubscriber, reconcileAssignments } from "@qms/peo";
 import pg from "pg";
 import { configureReadAcknowledgement, storeApprovedPdf } from "@qms/doc";
 import { supabaseFileStore } from "@qms/storage";
-import { setupChangeControl, setupChangeControlRoles, setupInternalAudit, setupQualityEvents, setupQualityRoles, setupSupplierRoles, setupSuppliers, setupFormsAndExternal, setupLayout, setupTraining } from "./seed";
+import { setupChangeControl, setupChangeControlRoles, setupComplaintRoles, setupComplaints, setupInternalAudit, setupQualityEvents, setupQualityRoles, setupSupplierRoles, setupSuppliers, setupFormsAndExternal, setupLayout, setupTraining } from "./seed";
 
 const TLS = "?uselibpqcompat=true&sslmode=require";
 const withTls = (u: string) => `${u.split("?")[0]}${TLS}`;
@@ -59,7 +61,7 @@ function strongPassword(): string {
 }
 
 const admin = new pg.Pool({ connectionString: withTls(target) });
-for (const dir of [KERNEL_MIGRATIONS_DIR, docManifest.migrationsDir, peoManifest.migrationsDir, mgtManifest.migrationsDir, supManifest.migrationsDir, qevManifest.migrationsDir, AUTH_MIGRATIONS]) {
+for (const dir of [KERNEL_MIGRATIONS_DIR, docManifest.migrationsDir, peoManifest.migrationsDir, mgtManifest.migrationsDir, supManifest.migrationsDir, qevManifest.migrationsDir, cusManifest.migrationsDir, AUTH_MIGRATIONS]) {
   for (const name of await runMigrations(admin, dir)) console.log(`migrated ${name}`);
 }
 await admin.end();
@@ -123,6 +125,10 @@ const created = await withTenant(app, { tenantId }, async (c) => {
     await setupQualityRoles(c);
     console.log("defined NCR, CAPA and internal-audit roles for the demo users");
   }
+  if ((await c.query(`SELECT 1 FROM kernel.role WHERE key = 'regulatory_affairs'`)).rowCount === 0) {
+    await setupComplaintRoles(c);
+    console.log("defined complaint roles for the demo users");
+  }
   return { made, controllerId: controller.id };
 });
 
@@ -170,6 +176,10 @@ await withTenant(app, { tenantId, userId: created.controllerId }, async (c) => {
   if ((await c.query(`SELECT 1 FROM qev.settings WHERE audit_scheme IS NOT NULL`)).rowCount === 0) {
     await setupInternalAudit(c);
     console.log("configured internal audits (RGI-IA numbering)");
+  }
+  if ((await c.query(`SELECT 1 FROM cus.settings`)).rowCount === 0) {
+    await setupComplaints(c);
+    console.log("configured complaints (RGI-CMP / RGI-VIG numbering, demo questions and report types)");
   }
   if ((await c.query(`SELECT 1 FROM peo.settings`)).rowCount === 0) {
     await setupTraining(c);

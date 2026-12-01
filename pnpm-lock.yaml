@@ -212,6 +212,9 @@ importers:
       '@qms/auth':
         specifier: workspace:*
         version: link:../../packages/adapters/auth
+      '@qms/cus':
+        specifier: workspace:*
+        version: link:../../packages/plugins/cus
       '@qms/doc':
         specifier: workspace:*
         version: link:../../packages/plugins/doc

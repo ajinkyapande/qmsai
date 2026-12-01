@@ -305,6 +305,27 @@ async function internalAudit(head: Browser, auditor: Browser): Promise<void> {
   expect((await head.submit(audit, (f) => f.fields.action === "close", { password: passwordOf("approver@qms-demo.example") })).includes("not closed yet"), "audit closure waits for its CAPA");
 }
 
+/** Complaints and regulatory reporting (CUS-REQ-002..007); records are created locally only. */
+async function complaintsAndReporting(service: Browser, qa: Browser, ra: Browser): Promise<void> {
+  expect((await service.get("/complaints")).includes("Log a complaint"), "customer service opens complaints with the log form");
+  if (!LOCAL) return;
+  const logged = await service.submit("/complaints", (f) => f.html.includes('name="customer"'), {
+    channel: "email", customer: "City Hospital (smoke)", product: "Sterilization pouch 100x200", lotRef: "L2612", description: "Seal opened during transport", occurredOn: "2026-11-20", awareOn: "2026-11-25",
+  });
+  const page = logged.split("?")[0] as string;
+  expect(/^\/complaints\/[0-9a-f-]{36}$/.test(page) && /RGI-CMP-\d+/.test(logged), "customer service logged a complaint");
+  expect((await qa.submit(page, (f) => f.fields.action === "investigate", { investigated: "yes", rcaMethod: "5_why", password: passwordOf("checker@qms-demo.example") })).includes("root-cause"), "investigation refused without a root cause");
+  expect((await qa.submit(page, (f) => f.fields.action === "investigate", { investigated: "yes", rcaMethod: "5_why", rootCause: "Seal temperature drift", password: passwordOf("checker@qms-demo.example") })).includes("Investigation signed"), "QA signed the investigation");
+  const decided = await ra.submit(page, (f) => f.html.includes('name="rationale"'), { q_harm: "yes", q_recurrence: "yes", reportable: "yes", reportTypes: "demo_serious", rationale: "Possible non-sterile use", password: passwordOf("approver@qms-demo.example") });
+  expect(/Reports created: RGI-VIG-\d+/.test(decided), "regulatory affairs decided reportable (signed); report created");
+  expect((await qa.submit(page, (f) => f.fields.action === "close", { password: passwordOf("checker@qms-demo.example") })).includes("not submitted yet"), "closure blocked until the report is submitted");
+  const reportPath = /href="(\/complaints\/reports\/[0-9a-f-]{36})"/.exec(await qa.get(page))?.[1] as string;
+  expect((await ra.get(reportPath)).replace(/<!-- -->/g, "").includes("due 2026-12-10"), "report due 15 days after awareness");
+  expect((await ra.submit(reportPath, (f) => f.fields.action === "submit", { submittedOn: "2026-12-05", authorityRef: "DEMO-123", proof: "Portal receipt", password: passwordOf("approver@qms-demo.example") })).includes("Report submitted"), "regulatory affairs submitted the report (signed)");
+  expect((await qa.submit(page, (f) => f.html.includes('name="respondedOn"'), { respondedOn: "2026-12-07", summary: "Replacement sent" })).includes("Response recorded"), "QA recorded the customer response");
+  expect((await qa.submit(page, (f) => f.fields.action === "close", { password: passwordOf("checker@qms-demo.example") })).includes("Complaint closed"), "QA closed the complaint (signed)");
+}
+
 async function main(): Promise<void> {
   const author = new Browser("author@qms-demo.example");
   const checker = new Browser("checker@qms-demo.example");
@@ -533,6 +554,7 @@ async function main(): Promise<void> {
   await supplierQuality(author, approver, checker);
   await nonconformanceAndCapa(author, checker, reviewerBrowser, approver);
   await internalAudit(approver, reviewerBrowser);
+  await complaintsAndReporting(author, checker, approver);
   console.log("\nSmoke test passed.");
 }
 
