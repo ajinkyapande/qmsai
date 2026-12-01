@@ -48,14 +48,14 @@ export default async function ShellLayout({ children }: { children: ReactNode })
           {isDocAdmin ? <NavLink href="/admin/scope">◎ QMS scope</NavLink> : null}
         </nav>
         <div className="sidebar-footer">
-          <div className="who">
+          <Link href="/profile" className="who" style={{ textDecoration: "none", color: "inherit" }} aria-label="My profile">
             <span className="avatar" aria-hidden>{initials(user.displayName)}</span>
             <span>
               <span className="who-name">{user.displayName}</span>
               <br />
-              <span className="who-mail">{user.email}</span>
+              <span className="who-mail">{user.email} · profile</span>
             </span>
-          </div>
+          </Link>
           <div className="sidebar-actions">
             <ThemeToggle />
             <form action={signOut}>

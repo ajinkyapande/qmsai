@@ -11,6 +11,7 @@
     "seed": "tsx scripts/seed.ts",
     "smoke": "tsx scripts/smoke.ts",
     "guide:screens": "tsx scripts/user-guide.ts screens",
+    "guide:screens2": "tsx scripts/user-guide.ts screens2",
     "guide:pdf": "tsx scripts/user-guide.ts pdf"
   },
   "dependencies": {
