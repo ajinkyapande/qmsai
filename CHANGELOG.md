@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Production and traceability — OPS part 1 (branches plugin/ops-1, app/production; OPS-REQ-001..009)
+- New plugin `@qms/ops`: products with versioned routes (steps, parameters with acceptance ranges, equipment,
+  validated process); batches numbered as lots (kernel lot in quarantine); steps recorded in sequence and signed by the
+  operator, refused when an app-supplied check fails (equipment calibration, process validation); out-of-range values
+  become deviations for QA with an NCR number; completion with produced / rejected quantities; signed QA release gated
+  on resolved deviations and no lot hold, setting the kernel lot status with the releaser's signature; device history
+  record; material lots, dispatches of usable lots only, forward trace and consignees for recalls.
+
 ### Lot status service — kernel (branch kernel/lot-status; KER-REQ-210..213)
 - One lot status model for all modules: lots start in quarantine; holds from any source with reference and reason;
   release refused while on hold; append-only status history with the acting user and signature; `lotUsable` for
