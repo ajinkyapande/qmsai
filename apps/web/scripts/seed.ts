@@ -77,6 +77,7 @@ const SOP_SECTIONS: TemplateSection[] = [
 ];
 
 const USERS = [
+  { email: "admin@qms-demo.example", name: "Adi Admin", role: "admin", does: "administrator: invites users, assigns roles" },
   { email: "author@qms-demo.example", name: "Asha Author", role: "author", does: "creates SOPs, writes drafts, submits (Prepared)" },
   { email: "checker@qms-demo.example", name: "Chetan Checker", role: "checker", does: "checks (Checked) or returns with a reason" },
   { email: "approver@qms-demo.example", name: "Aarti Approver", role: "approver", does: "approves (Approved for issue), rejects, withdraws" },
@@ -148,6 +149,7 @@ async function main(): Promise<void> {
     await defineRole(c, { key: "checker", name: "Checker", permissions: ["doc.revision.check"] });
     await defineRole(c, { key: "approver", name: "Approver", permissions: ["doc.revision.approve"] });
     await defineRole(c, { key: "doc_admin", name: "Document controller", permissions: ["doc.admin"] });
+    await defineRole(c, { key: "admin", name: "Administrator", permissions: ["kernel.user.admin"] });
     await defineRole(c, { key: "reviewer", name: "Periodic reviewer", permissions: ["doc.revision.review"] });
     await defineRole(c, { key: "trainer", name: "Trainer", permissions: ["peo.assessment.author", "peo.training.verify"] });
     await defineRole(c, { key: "training_admin", name: "Training administrator", permissions: ["peo.admin"] });

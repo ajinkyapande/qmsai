@@ -24,7 +24,17 @@ Sign-up is closed (AUTH-REQ-004); invitations/user administration screens come l
 
 | Method | Path | Headers | Result |
 |---|---|---|---|
-| GET | `/api/cron/daily` | `Authorization: Bearer <CRON_SECRET>` (sent by Vercel Cron) | 200 `{ ok, events, training, activation, due }`: pending domain events are delivered (e.g. to PEO), missing training is assigned (PEO-REQ-011), revisions whose effective date has come are made effective if their gate passes (DOC-REQ-026, 027), due items send reminders/escalations (KER-REQ-170..178); 401 without the secret or when `CRON_SECRET` is not set |
+| GET | `/api/cron/daily` | `Authorization: Bearer <CRON_SECRET>` (sent by Vercel Cron) | 200 `{ ok, mail, events, training, activation, due }`: queued notifications are e-mailed (KER-REQ-176; failures are retried on later runs), pending domain events are delivered (e.g. to PEO), missing training is assigned (PEO-REQ-011), revisions whose effective date has come are made effective if their gate passes (DOC-REQ-026, 027), due items send reminders/escalations (KER-REQ-170..178); 401 without the secret or when `CRON_SECRET` is not set |
 
 Vercel calls it daily at 00:30 UTC (06:00 IST) per `apps/web/vercel.json`. Both jobs are idempotent, so a repeated
 call changes nothing.
+
+## Notification links
+
+| Method | Path | Result |
+|---|---|---|
+| GET | `/notifications/<id>` | signed-in user only: marks their notification read (KER-REQ-179) and redirects to its link; unknown ids go to `/notifications` |
+
+Invitation and password-reset e-mails link to Better Auth's `GET /api/auth/reset-password/<token>?callbackURL=…`,
+which checks the token and redirects to the app page `/reset-password?token=…` (AUTH-REQ-006, 007).
+

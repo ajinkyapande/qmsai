@@ -16,6 +16,7 @@
   "dependencies": {
     "@qms/auth": "workspace:*",
     "@qms/doc": "workspace:*",
+    "@qms/email": "workspace:*",
     "@qms/kernel": "workspace:*",
     "@qms/peo": "workspace:*",
     "better-auth": "1.7.25",

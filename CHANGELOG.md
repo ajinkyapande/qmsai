@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+### E-mail, notification bell and user administration (branches kernel/notify-read … app/notify-admin)
+- E-mail through Resend (`@qms/email`): approval requests and decisions (DOC-REQ-100), training (PEO-REQ-041),
+  reminders/escalations; mails carry only a title and a link. Without an API key, mails are printed.
+- Notification bell with unread badge on every page; Notifications page (needs your attention + all notifications,
+  mark read); opening a notification marks it read (KER-REQ-179).
+- Administration → Users: invite employees with roles by e-mail, re-send invitations, change roles with a reason,
+  disable/enable users; demo administrator Adi Admin (AUTH-REQ-006..009).
+- Forgot-password and choose-password pages; passwords need 12 characters.
+- Smoke test 47 checks; user guide chapters 3 (notifications) and 11 (administration) with 5 new screenshots.
+
+
 ### Training in the app (branch app/peo)
 - **Training** page (my training, verification queue), assessment page (no answer keys shown, e-signature), Training
   card on documents (who is trained, question bank editor, copy from previous revision), dashboard training tasks.
