@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Advisory notices and recall — CUS part 2 (branches plugin/cus-2, app/notices; CUS-REQ-010..014)
+- Numbered advisory notice / recall / field safety notice / mock recall, usable at any time without other modules;
+  distribution list while draft; signed approval (permission per tenant, Q-022) and signed issue; per-recipient
+  acknowledgement or justification; authority notifications (append-only); signed closure with an effectiveness
+  summary once every recipient is answered; register with acknowledgement progress.
+
 ### Complaints and regulatory reporting — CUS part 1 (branches plugin/cus-1, app/complaints; CUS-REQ-001..007)
 - New plugin `@qms/cus`: numbered complaints (channel, customer, product, lot, awareness date); signed investigation
   (justification when not investigated, root cause, external party informed, CAPA reference); signed reportability

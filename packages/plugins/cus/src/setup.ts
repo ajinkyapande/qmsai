@@ -2,7 +2,7 @@ import { appendAuditEvent, publishWorkflowDefinition, setPluginEnabled } from "@
 import type pg from "pg";
 import { z } from "zod";
 import { requirePermission } from "./permissions";
-import { CUS_COMPLAINT_WORKFLOW, CUS_REPORT_WORKFLOW } from "./workflows";
+import { CUS_COMPLAINT_WORKFLOW, CUS_NOTICE_WORKFLOW, CUS_REPORT_WORKFLOW } from "./workflows";
 
 const key = z.string().regex(/^[a-z][a-z0-9_]*$/, "keys are lower-case words");
 
@@ -49,6 +49,16 @@ export async function defineReportType(client: pg.ClientBase, input: z.input<typ
     [t.key, t.jurisdiction, t.name, t.deadlineDays],
   );
   await appendAuditEvent(client, { action: "cus.report_type.defined", recordType: "cus.report_type", recordId: t.key, after: t });
+}
+
+/** Enables advisory notices / recall with their numbering and workflow (CUS-REQ-010). Needs cus.admin; CUS installed. */
+export async function configureNotices(client: pg.ClientBase, input: { noticeScheme: string }): Promise<void> {
+  await requirePermission(client, "cus.admin");
+  await cusSettings(client);
+  if ((await client.query(`SELECT 1 FROM kernel.numbering_scheme WHERE key = $1`, [input.noticeScheme])).rowCount === 0) throw new Error(`unknown numbering scheme "${input.noticeScheme}"`);
+  await publishWorkflowDefinition(client, CUS_NOTICE_WORKFLOW);
+  await client.query(`UPDATE cus.settings SET notice_scheme = $1`, [input.noticeScheme]);
+  await appendAuditEvent(client, { action: "cus.notices_configured", recordType: "cus.settings", recordId: "cus", after: input });
 }
 
 /** Internal: the tenant's CUS settings, or an error when CUS is not installed. */

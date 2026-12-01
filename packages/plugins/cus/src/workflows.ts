@@ -23,3 +23,19 @@ export const CUS_REPORT_WORKFLOW: WorkflowDefinitionInput = {
     { action: "close", from: ["submitted", "acknowledged"], to: "closed", permission: "cus.report.submit", signature: { meaning: "Regulatory report closed" } },
   ],
 };
+
+/**
+ * Advisory notice / recall workflow (CUS-REQ-012, 014): draft → approved (signed) → issued (signed) → closed (signed,
+ * gated); cancel a draft with a reason. Approval and issue need at least one recipient.
+ */
+export const CUS_NOTICE_WORKFLOW: WorkflowDefinitionInput = {
+  key: "cus.notice",
+  initial: "draft",
+  states: [{ key: "draft" }, { key: "approved" }, { key: "issued" }, { key: "closed", final: true }, { key: "cancelled", final: true }],
+  transitions: [
+    { action: "approve", from: ["draft"], to: "approved", permission: "cus.notice.approve", gates: ["cus.notice.recipients"], signature: { meaning: "Advisory notice approved" } },
+    { action: "issue", from: ["approved"], to: "issued", permission: "cus.notice.approve", gates: ["cus.notice.recipients"], signature: { meaning: "Advisory notice issued" } },
+    { action: "close", from: ["issued"], to: "closed", permission: "cus.notice.approve", gates: ["cus.notice.closure"], signature: { meaning: "Advisory notice closed" } },
+    { action: "cancel", from: ["draft"], to: "cancelled", permission: "cus.notice.approve", reasonRequired: true },
+  ],
+};

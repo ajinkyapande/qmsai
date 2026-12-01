@@ -1,6 +1,7 @@
 import type { GateRegistry } from "@qms/kernel";
+import { registerNoticeGates } from "./notices";
 
-/** CUS's closure interlock (CUS-REQ-006): reportability decided, every report submitted, customer response recorded. Mandatory. */
+/** CUS's interlocks: complaint closure (CUS-REQ-006) and the notice gates (CUS-REQ-012, 014). Mandatory. */
 export function registerCusGates(gates: GateRegistry): void {
   gates.register("cus.complaint.closure", {
     id: "cus.complaint_ready_to_close",
@@ -20,4 +21,5 @@ export function registerCusGates(gates: GateRegistry): void {
       return { outcome: "pass" };
     },
   });
+  registerNoticeGates(gates);
 }

@@ -88,3 +88,45 @@ reportability, submit report (RA), by permission. · CUS-REQ-007
 `ComplaintActionInput`, `ComplaintActionResult`, `ComplaintFields`, `ComplaintListItem`, `ComplaintStatus`,
 `ComplaintView`, `SignedResult`, `ReportActionInput`, `ReportActionResult`, `ReportStatus`, `ReportView`,
 `CustomerTask` — see the source.
+
+## Advisory notices and recall (CUS-REQ-010..014)
+
+### `CUS_NOTICE_WORKFLOW`
+draft → approved (signed) → issued (signed) → closed (signed); cancel a draft with a reason. Approve and issue need a
+recipient (gate `cus.notice.recipients`); close needs every recipient acknowledged or justified (gate
+`cus.notice.closure`).
+
+### `configureNotices`
+`configureNotices(client, { noticeScheme })` — needs `cus.admin`; CUS installed. Numbering and workflow for notices.
+
+### `raiseNotice`
+`raiseNotice(client, { kind: "advisory_notice" | "recall" | "field_safety_notice" | "mock_recall", reason, products, lots?, customerAction, complaintRef? })`
+→ `{ noticeId, number }` — needs `cus.notice.raise`. Depends on no other module. Notifies `cus.notice.approve` holders.
+
+### `getNotice`
+`getNotice(client, noticeId): Promise<NoticeView>` — with recipients and authority notifications.
+
+### `addRecipient`
+`addRecipient(client, { noticeId, customer, contact, quantity? })` — needs `cus.notice.raise`; drafts only.
+
+### `removeRecipient`
+`removeRecipient(client, { recipientId })` — needs `cus.notice.raise`; drafts only. Audited.
+
+### `recordAcknowledgement`
+`recordAcknowledgement(client, { recipientId, acknowledgedOn?, response?, justification? })` — needs
+`cus.notice.raise`; issued notices; exactly one of date or justification.
+
+### `recordAuthorityNotification`
+`recordAuthorityNotification(client, { noticeId, authority, notifiedOn, reference })` — needs `cus.notice.raise`;
+approved or issued notices; append-only.
+
+### `actOnNotice`
+`actOnNotice(client, { gates, verifier }, { noticeId, action: "approve" | "issue" | "close" | "cancel", signature?, reason?, issuedOn?, effectiveness? })`
+— `issue` needs `issuedOn` and publishes `cus.notice.issued`; `close` needs `effectiveness` and publishes
+`cus.notice.closed`. Approvers hold `cus.notice.approve` (Q-022).
+
+### `listNotices`
+`listNotices(client): Promise<NoticeListItem[]>` — newest first, with recipients and acknowledged/justified counts.
+
+### Notice types
+`NoticeAction`, `NoticeActionResult`, `NoticeFields`, `NoticeListItem`, `NoticeStatus`, `NoticeView` — see the source.
