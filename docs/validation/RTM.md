@@ -144,3 +144,6 @@ cannot check, Checked, Approved for issue -> effective, signatures and generated
 | PEO-REQ-040 Training lists | 6.2 | packages/plugins/peo/test/lists.test.ts | Pass |
 | PEO-REQ-050 Permissions, audit, tenant isolation | 6.2 | packages/plugins/peo/test/setup.test.ts, assign.test.ts | Pass |
 | KER-REQ-179 Notification read state and unread count | 5.5.3 | packages/kernel/test/notify-read.test.ts | Pass |
+| EMAIL-REQ-001 Send through Resend; failures raise | 4.2.5 | packages/adapters/email/test/email.test.ts | Pass |
+| EMAIL-REQ-002 Title + absolute in-app link only; escaped | 4.2.5 | packages/adapters/email/test/email.test.ts | Pass |
+| EMAIL-REQ-003 Console sender for local development | 4.2.5 | packages/adapters/email/test/email.test.ts | Pass |

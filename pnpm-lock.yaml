@@ -278,6 +278,19 @@ importers:
         specifier: 5.1.0
         version: 5.1.0(@types/node@24.19.2)(@vitest/coverage-v8@5.1.0)(vite@8.4.0(@types/node@24.19.2)(esbuild@0.28.2)(tsx@4.23.15))
 
+  packages/adapters/email:
+    dependencies:
+      '@qms/kernel':
+        specifier: workspace:*
+        version: link:../../kernel
+    devDependencies:
+      '@vitest/coverage-v8':
+        specifier: 5.1.0
+        version: 5.1.0(vitest@5.1.0)
+      vitest:
+        specifier: 5.1.0
+        version: 5.1.0(@types/node@24.19.2)(@vitest/coverage-v8@5.1.0)(vite@8.4.0(@types/node@24.19.2)(esbuild@0.28.2)(tsx@4.23.15))
+
   packages/kernel:
     dependencies:
       pg:
