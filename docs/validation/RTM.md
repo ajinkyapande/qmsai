@@ -174,3 +174,6 @@ cannot check, Checked, Approved for issue -> effective, signatures and generated
 | DOC-REQ-080 Signed, versioned retention classes per document type | 4.2.4, 4.2.5 | packages/plugins/doc/test/retention.test.ts | Pass |
 | DOC-REQ-081 Keep-until dates; no deletion; signed disposition after the period | 4.2.4, 4.2.5 | packages/plugins/doc/test/retention.test.ts | Pass |
 | KER-REQ-162 Start a workflow instance in a declared state for migrated records | 4.2.4 | packages/kernel/test/workflow.test.ts | Pass |
+| DOC-REQ-016 Assisted import of a Word SOP into the template sections | 4.2.4 | packages/plugins/doc/test/legacy.test.ts | Pass |
+| DOC-REQ-096 Legacy import with migrated history and a signed migration record | 4.2.4, 4.2.5 | packages/plugins/doc/test/legacy.test.ts | Pass |
+| DOC-REQ-097 Data quality checks on import, accepted with reasons | 4.2.4 | packages/plugins/doc/test/legacy.test.ts | Pass |
