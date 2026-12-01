@@ -3,7 +3,7 @@
 **Generated** by `pnpm rtm` from `docs/requirements/*.md` and the `@req(…)` tags in package tests. Do not edit by hand.
 A requirement is *tested* when at least one test carries its tag; the tests pass when `pnpm verify` is green.
 
-Requirements: 200 · tested: 197 · not yet built: 3 (of which must-have: DOC-REQ-023)
+Requirements: 207 · tested: 204 · not yet built: 3 (of which must-have: DOC-REQ-023)
 
 | Requirement | ISO / source | Priority | Test file(s) | Status |
 |---|---|---|---|---|
@@ -16,6 +16,13 @@ Requirements: 200 · tested: 197 · not yet built: 3 (of which must-have: DOC-RE
 | AUTH-REQ-007 Users who forgot their password request a reset link by e-mail (valid 1 hour, usable once); | ARCHITECTURE §11 |  | packages/adapters/auth/test/users.test.ts | Tested |
 | AUTH-REQ-008 The administrator sees all users with their roles and status and changes roles with a reason (audited); | 5.5.1; 4.2.5 |  | packages/adapters/auth/test/users.test.ts | Tested |
 | AUTH-REQ-009 The administrator disables a user (e.g. | 5.5.1; ARCHITECTURE §11 |  | packages/adapters/auth/test/users.test.ts | Tested |
+| CUS-REQ-001 A CUS admin sets the numbering schemes for complaints and regulatory reports, the reportability screening ques | 8.2.3; brief M-21; Q-017 | M | packages/plugins/cus/test/cus.test.ts | Tested |
+| CUS-REQ-002 Customer service (cus.complaint.log) logs a numbered complaint: channel, customer, product, lot/batch, descrip | 8.2.2; brief M-20 | M | packages/plugins/cus/test/cus.test.ts | Tested |
+| CUS-REQ-003 QA (cus.complaint.investigate) records the investigation, signed: whether investigated (justification if not), | 8.2.2 a–f; D1 8.2.2; brief M-20 | M | packages/plugins/cus/test/cus.test.ts | Tested |
+| CUS-REQ-004 Regulatory affairs (cus.reportability.decide) answers the screening questions and records a signed reportabili | 8.2.3; brief M-20, M-21 | M | packages/plugins/cus/test/cus.test.ts | Tested |
+| CUS-REQ-005 Regulatory reports run on a versioned workflow: draft → submitted (signed, submission date, authority referenc | 8.2.3; brief M-21 | M | packages/plugins/cus/test/cus.test.ts | Tested |
+| CUS-REQ-006 QA (cus.complaint.close) closes the complaint with a signature only when it was investigated (or justified), t | 8.2.2, 8.2.3; brief M-20 | M | packages/plugins/cus/test/cus.test.ts | Tested |
+| CUS-REQ-007 Complaint and report registers (by product, status, overdue), "my customer tasks", history per record, tenant  | 8.2.2, 8.4; brief M-20 | M | packages/plugins/cus/test/cus.test.ts | Tested |
 | DOC-REQ-001 A tenant admin can define document types (e.g. | 4.2.4 | M | packages/plugins/doc/test/setup.test.ts | Tested |
 | DOC-REQ-002 A document number is generated from the tenant's numbering scheme when the document is created (e.g. | 4.2.4(e) | M | packages/plugins/doc/test/documents.test.ts | Tested |
 | DOC-REQ-003 Form template numbers are derived from the parent document and a form sequence, plus the form revision (RGI: < | 4.2.4(c) | M | packages/plugins/doc/test/forms.test.ts | Tested |
@@ -75,7 +82,7 @@ Requirements: 200 · tested: 197 · not yet built: 3 (of which must-have: DOC-RE
 | KER-REQ-001 The repository is a pnpm + Turborepo monorepo with packages/kernel and packages/plugins/*. | 4.1.6; CLAUDE.md (reproducible builds) |  | packages/kernel/test/build-rules.test.ts | Tested |
 | KER-REQ-002 CI fails unless line, branch, function and statement coverage are each 100% for every package. | CLAUDE.md (coverage rule) |  | packages/kernel/test/build-rules.test.ts | Tested |
 | KER-REQ-003 A lint rule fails the build when the kernel imports from a plugin, or a plugin imports from another plugin | CLAUDE.md architecture rule 1 |  | packages/kernel/test/boundaries.test.ts | Tested |
-| KER-REQ-004 Every exported function and constant of every package is documented in docs/api/<package>.md; | User request 2026-11-30; 4.1.6 (validation evidence) |  | packages/adapters/auth/test/api-docs.test.ts<br>packages/adapters/email/test/api-docs.test.ts<br>packages/adapters/storage/test/api-docs.test.ts<br>packages/kernel/test/api-docs.test.ts<br>packages/plugins/doc/test/api-docs.test.ts<br>packages/plugins/mgt/test/api-docs.test.ts<br>packages/plugins/peo/test/api-docs.test.ts<br>packages/plugins/qev/test/api-docs.test.ts<br>packages/plugins/sup/test/api-docs.test.ts | Tested |
+| KER-REQ-004 Every exported function and constant of every package is documented in docs/api/<package>.md; | User request 2026-11-30; 4.1.6 (validation evidence) |  | packages/adapters/auth/test/api-docs.test.ts<br>packages/adapters/email/test/api-docs.test.ts<br>packages/adapters/storage/test/api-docs.test.ts<br>packages/kernel/test/api-docs.test.ts<br>packages/plugins/cus/test/api-docs.test.ts<br>packages/plugins/doc/test/api-docs.test.ts<br>packages/plugins/mgt/test/api-docs.test.ts<br>packages/plugins/peo/test/api-docs.test.ts<br>packages/plugins/qev/test/api-docs.test.ts<br>packages/plugins/sup/test/api-docs.test.ts | Tested |
 | KER-REQ-010 Every tenant-owned table has tenant_id uuid NOT NULL, Row-Level Security enabled **and forced**, and a tenant- | 4.2.5 (security, integrity); CLAUDE.md |  | packages/kernel/test/rls.test.ts | Tested |
 | KER-REQ-011 The runtime database role cannot bypass RLS, does not own the tables, and has no DDL rights | CLAUDE.md |  | packages/kernel/test/rls.test.ts | Tested |
 | KER-REQ-012 The tenant is set only per transaction (SET LOCAL semantics) by the kernel withTenant helper. | CLAUDE.md |  | packages/kernel/test/with-tenant.test.ts | Tested |

@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Complaints and regulatory reporting — CUS part 1 (branches plugin/cus-1, app/complaints; CUS-REQ-001..007)
+- New plugin `@qms/cus`: numbered complaints (channel, customer, product, lot, awareness date); signed investigation
+  (justification when not investigated, root cause, external party informed, CAPA reference); signed reportability
+  decision from tenant screening questions, creating regulatory reports per jurisdiction with deadlines counted from
+  awareness (tenant report types, Q-017); report workflow draft → submitted (signed, authority reference, proof) →
+  acknowledged → closed with FSCA and overdue flags; customer response; gated signed closure; registers and tasks.
+
 ### Internal audit — QEV part 2 (branches plugin/qev-2, app/internal-audit; QEV-REQ-010..015)
 - Audit programme (numbered, planned / for cause, scope, clauses, planned date, auditor, auditees); the auditor must
   be qualified (`qev.audit.perform`) and never an auditee, and signs an independence declaration to start.
