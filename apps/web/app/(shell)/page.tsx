@@ -128,7 +128,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           <ul className="tasks">
             {customerTasks.map((t, i) => (
               <li key={`${t.recordId}-${t.task}-${i}`}>
-                <Link href={t.kind === "report" ? `/complaints/reports/${t.recordId}` : `/complaints/${t.recordId}`} className="task" style={{ textDecoration: "none" }}>
+                <Link href={t.kind === "report" ? `/complaints/reports/${t.recordId}` : t.kind === "notice" ? `/notices/${t.recordId}` : `/complaints/${t.recordId}`} className="task" style={{ textDecoration: "none" }}>
                   <span className="task-main"><span className="docnum">{t.number}</span><span className="task-title">{t.detail}</span></span>
                   <span className="task-action">{CUSTOMER_TASK[t.task]}</span>
                 </Link>
