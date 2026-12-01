@@ -7,6 +7,10 @@
   append-only readings rated against the limits, corrections as new readings with a reason; excursions opened
   automatically with notice to the QA Head (action level also publishes `eqp.excursion.action`); signed excursion
   disposition with batches affected by time window and NCR number; gowning / health entry checks; parameter trends.
+- Menu "❄ Environment": areas with limits and latest readings, reading form, entry check, excursion log; excursion
+  page with the signed disposition; trend page per parameter. Demo: "Cleanroom 1 — reels and pouches" (ISO 7) with
+  temperature, humidity, differential pressure and particle limits marked demo (Q-029); reviewer = monitoring team,
+  approver = disposition. Smoke 201 checks locally.
 
 ### Equipment and calibration — EQP part 1 (branches plugin/eqp-1, app/equipment; EQP-REQ-001..008)
 - New plugin `@qms/eqp`: equipment register (process, measuring instrument, utility, facility; range / accuracy /

@@ -404,6 +404,22 @@ async function equipmentAndCalibration(engineer: Browser, metrology: Browser, qa
   expect((await engineer.submit(page, (f) => f.fields.action === "return", { password: passwordOf("reviewer@qms-demo.example") })).includes("Returned to service"), "engineering returned the instrument to service (signed)");
 }
 
+/** Environment monitoring (EQP-REQ-010..015); readings are recorded locally only. */
+async function environment(monitor: Browser, qa: Browser): Promise<void> {
+  expect((await monitor.get("/environment")).includes("Cleanroom 1"), "monitoring team opens the cleanroom monitoring");
+  if (!LOCAL) return;
+  const ok = await monitor.submit("/environment", (f) => f.html.includes('name="takenAt"'), { parameterKey: "cr1_temp", value: "21", takenAt: "2026-12-01T09:00" });
+  expect(ok.includes("within limits"), "reading within limits recorded");
+  const ex = await monitor.submit("/environment", (f) => f.html.includes('name="takenAt"'), { parameterKey: "cr1_dp", value: "8", takenAt: "2026-12-01T10:00" });
+  const page = ex.split("?")[0] as string;
+  expect(/^\/environment\/excursions\/[0-9a-f-]{36}$/.test(page) && ex.includes("Action limit exceeded"), "action-limit reading opened an excursion");
+  expect((await qa.submit(page, (f) => f.html.includes('name="impact"'), { impact: "Line idle", affectedBatches: "None", actions: "Door seal fixed", password: passwordOf("approver@qms-demo.example") })).includes("NCR number"), "action-limit disposition refused without an NCR number");
+  expect((await qa.submit(page, (f) => f.html.includes('name="impact"'), { impact: "Line idle", affectedBatches: "None", actions: "Door seal fixed", ncrRef: "RGI-NCR-099", password: passwordOf("approver@qms-demo.example") })).includes("Disposition signed"), "QA Head signed the excursion disposition");
+  const refused = await monitor.submit("/environment", (f) => f.html.includes('name="person"'), { person: "Visitor (smoke)", "q:Gowned per gowning SOP": "yes", "q:No illness or open wounds": "no", "q:No jewellery or cosmetics": "yes" });
+  expect(refused.includes("Entry refused"), "entry refused when a checklist answer is no");
+  expect((await monitor.get("/environment/trend?parameter=cr1_dp&from=2026-12-01&to=2026-12-01")).replace(/<!-- -->/g, "").includes("1 beyond a limit"), "trend shows the excursion reading");
+}
+
 async function main(): Promise<void> {
   const author = new Browser("author@qms-demo.example");
   const checker = new Browser("checker@qms-demo.example");
@@ -639,6 +655,7 @@ async function main(): Promise<void> {
   await profileUser.signIn();
   await profile(profileUser, "trainer@qms-demo.example");
   await equipmentAndCalibration(reviewerBrowser, checker, approver);
+  await environment(reviewerBrowser, approver);
   console.log("\nSmoke test passed.");
 }
 

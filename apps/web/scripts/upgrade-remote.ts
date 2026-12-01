@@ -16,6 +16,7 @@
  *  - advisory notices / recall (CUS): coordinator and approver demo roles, RGI-AN numbering
  *  - management review (MGT): preparer and chair demo roles, RGI-MRM numbering
  *  - equipment (EQP): demo roles, RGI-EQ numbering, reminders 30/15/0
+ *  - environment (EQP): monitoring and disposition roles, demo cleanroom with demo limits
  *
  * Usage (from apps/web, after `vercel env pull .env.supabase.local`):
  *   SEED_TARGET_URL=$POSTGRES_URL_NON_POOLING npx tsx scripts/upgrade-remote.ts
@@ -37,7 +38,7 @@ import { peoManifest, peoSubscriber, reconcileAssignments } from "@qms/peo";
 import pg from "pg";
 import { configureReadAcknowledgement, storeApprovedPdf } from "@qms/doc";
 import { supabaseFileStore } from "@qms/storage";
-import { setupChangeControl, setupChangeControlRoles, setupEquipment, setupEquipmentRoles, setupManagementReview, setupComplaintRoles, setupComplaints, setupNotices, setupInternalAudit, setupQualityEvents, setupQualityRoles, setupSupplierRoles, setupSuppliers, setupFormsAndExternal, setupLayout, setupTraining } from "./seed";
+import { setupChangeControl, setupChangeControlRoles, setupEnvironment, setupEquipment, setupEquipmentRoles, setupManagementReview, setupComplaintRoles, setupComplaints, setupNotices, setupInternalAudit, setupQualityEvents, setupQualityRoles, setupSupplierRoles, setupSuppliers, setupFormsAndExternal, setupLayout, setupTraining } from "./seed";
 
 const TLS = "?uselibpqcompat=true&sslmode=require";
 const withTls = (u: string) => `${u.split("?")[0]}${TLS}`;
@@ -133,7 +134,7 @@ const created = await withTenant(app, { tenantId }, async (c) => {
     await setupComplaintRoles(c);
     console.log("defined complaint and advisory-notice roles for the demo users");
   }
-  if ((await c.query(`SELECT 1 FROM kernel.role WHERE key = 'metrology'`)).rowCount === 0) {
+  if ((await c.query(`SELECT 1 FROM kernel.role WHERE key = 'env_monitor'`)).rowCount === 0) {
     await setupEquipmentRoles(c);
     console.log("defined equipment roles for the demo users");
   }
@@ -200,6 +201,10 @@ await withTenant(app, { tenantId, userId: created.controllerId }, async (c) => {
   if ((await c.query(`SELECT 1 FROM eqp.settings`)).rowCount === 0) {
     await setupEquipment(c);
     console.log("configured equipment (RGI-EQ numbering, reminders 30/15/0)");
+  }
+  if ((await c.query(`SELECT 1 FROM eqp.area`)).rowCount === 0) {
+    await setupEnvironment(c);
+    console.log("defined demo cleanroom monitoring (Q-029 limits marked demo)");
   }
   if ((await c.query(`SELECT 1 FROM peo.settings`)).rowCount === 0) {
     await setupTraining(c);

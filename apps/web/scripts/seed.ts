@@ -10,7 +10,7 @@ import { configureLayout, configurePeriodicReview, configureReadAcknowledgement,
 import { configureReviews, defineChangeType, defineFunction, installMgt, mgtManifest } from "@qms/mgt";
 import { defineCriterion, defineScope, defineSupplierClass, installSup, supManifest } from "@qms/sup";
 import { configureAudits, defineSeverity, installQev, qevManifest } from "@qms/qev";
-import { installEqp, eqpManifest } from "@qms/eqp";
+import { defineArea, defineParameter, installEqp, eqpManifest } from "@qms/eqp";
 import { configureNotices, cusManifest, defineReportType, defineScreeningQuestion, installCus } from "@qms/cus";
 import { configureTraining, installPeo, peoManifest, setMatrixRule } from "@qms/peo";
 import { assignRole, createUser, defineNumberingScheme, defineRole, KERNEL_MIGRATIONS_DIR, runMigrations, withTenant } from "@qms/kernel";
@@ -312,7 +312,8 @@ export const EQUIPMENT_ROLES = [
   { key: "eqp_admin", name: "Equipment administrator", permissions: ["eqp.admin"], users: ["controller@qms-demo.example"] },
   { key: "engineering", name: "Engineering / maintenance", permissions: ["eqp.equipment.manage", "eqp.maintain"], users: ["reviewer@qms-demo.example"] },
   { key: "metrology", name: "QC / metrology (calibration)", permissions: ["eqp.calibrate"], users: ["checker@qms-demo.example"] },
-  { key: "qa_equipment", name: "QA (equipment impact assessment)", permissions: ["eqp.impact.assess"], users: ["approver@qms-demo.example"] },
+  { key: "qa_equipment", name: "QA (equipment impact assessment, excursion disposition)", permissions: ["eqp.impact.assess", "eqp.excursion.disposition"], users: ["approver@qms-demo.example"] },
+  { key: "env_monitor", name: "Environment monitoring team", permissions: ["eqp.monitor"], users: ["reviewer@qms-demo.example"] },
 ] as const;
 
 export async function setupEquipmentRoles(c: pg.ClientBase): Promise<void> {
@@ -328,6 +329,21 @@ export async function setupEquipmentRoles(c: pg.ClientBase): Promise<void> {
 export async function setupEquipment(c: pg.ClientBase): Promise<void> {
   await defineNumberingScheme(c, { key: "eq", pattern: "RGI-EQ-{SEQ}", padding: 3 });
   await installEqp(c, { scheme: "eq", reminderDays: [30, 15, 0] });
+  await setupEnvironment(c);
+}
+
+/**
+ * Demo cleanroom for environment monitoring. Parameters and limits are Q-029 and marked "(demo)"; the particle action
+ * limit is the ISO 14644-1 class 7 limit for ≥0.5 µm particles.
+ */
+export async function setupEnvironment(c: pg.ClientBase): Promise<void> {
+  await defineArea(c, { key: "cleanroom_1", name: "Cleanroom 1 — reels and pouches", classification: "ISO 7", checklist: ["Gowned per gowning SOP", "No illness or open wounds", "No jewellery or cosmetics"] });
+  const p = (key: string, name: string, unit: string, alertLow: number | null, alertHigh: number | null, actionLow: number | null, actionHigh: number | null) =>
+    defineParameter(c, { key, areaKey: "cleanroom_1", name, unit, alertLow, alertHigh, actionLow, actionHigh });
+  await p("cr1_temp", "Temperature (demo limits)", "°C", 18, 24, 16, 26);
+  await p("cr1_rh", "Relative humidity (demo limits)", "%", 35, 60, 30, 65);
+  await p("cr1_dp", "Differential pressure (demo limits)", "Pa", 12, null, 10, null);
+  await p("cr1_particles", "Particles ≥0.5 µm (alert demo)", "/m³", null, 300000, null, 352000);
 }
 
 export async function setupFormsAndExternal(c: pg.ClientBase, ownerUserId: string): Promise<void> {
