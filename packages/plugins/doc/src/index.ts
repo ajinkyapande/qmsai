@@ -21,3 +21,4 @@ export { acknowledgeRevision, acknowledgementRecord, configureReadAcknowledgemen
 export { compareRevisions, diffLines, searchDocuments, type SearchHit, type SectionComparison } from "./search";
 export { attachRevisionFile, MAX_DOCUMENT_FILE_BYTES } from "./files";
 export { listExternalDocuments, recordExternalCheck, registerExternalDocument, withdrawExternalDocument, type ExternalDocument } from "./external";
+export { disposeRevision, listRetention, retentionClasses, setRetentionClass } from "./retention";

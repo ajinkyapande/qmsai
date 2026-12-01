@@ -41,6 +41,8 @@ const OLD = ["superseded", "obsolete", "withdrawn"];
 export async function viewRevision(client: pg.ClientBase, revisionId: string): Promise<RevisionView> {
   const rev = await getRevision(client, revisionId);
   const userId = await signedInUser(client, "doc.revision.view");
+  const disposed = await client.query(`SELECT 1 FROM doc.revision WHERE id = $1 AND disposed_at IS NOT NULL`, [revisionId]);
+  if ((disposed.rowCount as number) > 0) throw new Error("this revision was disposed after its retention period");
   const scope = { typeCode: rev.typeCode, department: rev.department };
   if (rev.status === "effective") return rev;
   if (OLD.includes(rev.status)) {

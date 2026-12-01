@@ -4,6 +4,7 @@ import type pg from "pg";
 import { getRevision, revisionSignedContent, type RevisionView } from "./documents";
 import { cancelAcknowledgements, distributeRevision } from "./distribution";
 import { notifyAfterAction } from "./notify";
+import { endRevision } from "./retention";
 import { userMay } from "./permissions";
 import { DOC_REVISION_WORKFLOW } from "./workflow";
 import { closeReview, scheduleReview } from "./review-schedule";
@@ -81,6 +82,7 @@ async function activateRevision(client: pg.ClientBase, gates: GateRegistry, rev:
     await client.query(`UPDATE doc.revision SET status = 'superseded' WHERE id = $1`, [previousId]);
     await closeReview(client, previousId, "cancelled");
     await cancelAcknowledgements(client, previousId);
+    await endRevision(client, previousId);
     await publishEvent(client, {
       type: "doc.revision.superseded",
       version: 1,
@@ -159,6 +161,7 @@ export async function actOnRevision(
     const wasEffective = rev.status === "effective";
     const status = wasEffective ? "obsolete" : "withdrawn";
     await client.query(`UPDATE doc.revision SET status = $2 WHERE id = $1`, [rev.revisionId, status]);
+    await endRevision(client, rev.revisionId);
     if (wasEffective) {
       await client.query(`UPDATE doc.document SET status = 'withdrawn' WHERE id = $1`, [rev.documentId]);
       await closeReview(client, rev.revisionId, "cancelled");
