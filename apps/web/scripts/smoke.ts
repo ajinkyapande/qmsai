@@ -420,6 +420,28 @@ async function environment(monitor: Browser, qa: Browser): Promise<void> {
   expect((await monitor.get("/environment/trend?parameter=cr1_dp&from=2026-12-01&to=2026-12-01")).replace(/<!-- -->/g, "").includes("1 beyond a limit"), "trend shows the excursion reading");
 }
 
+/** Validation (VAL-REQ-002..006); items are registered locally only. */
+async function validation(engineer: Browser, qa: Browser): Promise<void> {
+  expect((await engineer.get("/validation")).includes("Register a process or software"), "validation team opens the validation register");
+  if (!LOCAL) return;
+  const ownerId = /<option value="([0-9a-f-]{36})">Ravi Reviewer</.exec(await engineer.get("/validation"))?.[1] as string;
+  const registered = await engineer.submit("/validation", (f) => f.html.includes('name="softwareVersion"'), {
+    kind: "software", name: "Label printing software (smoke)", description: "Prints lot and expiry on labels", ownerUserId: ownerId, intervalMonths: "24", softwareVersion: "5.0", intendedUse: "production", riskClass: "high",
+  });
+  const page = registered.split("?")[0] as string;
+  expect(/^\/validation\/[0-9a-f-]{36}$/.test(page) && /RGI-VP-\d+/.test(registered), "validation team registered software");
+  const pw = passwordOf("approver@qms-demo.example");
+  expect((await qa.submit(page, (f) => f.fields.action === "approve", { password: pw })).includes("stages without a passing record"), "approval refused before the required stages pass");
+  for (const stage of ["risk_assessment", "software_test"]) {
+    const r = await engineer.submit(page, (f) => f.html.includes('name="protocolRef"'), { stage, protocolRef: `VP-${stage}`, reportRef: `VR-${stage}`, performedOn: "2026-12-01", passed: "yes", summary: "Pass", password: passwordOf("reviewer@qms-demo.example") });
+    if (!r.includes("Stage recorded")) throw new Error(`FAILED: stage ${stage}: ${r}`);
+  }
+  console.log("  ok  risk assessment and software test recorded (signed)");
+  expect((await qa.submit(page, (f) => f.fields.action === "approve", { password: pw })).includes("Validation approved"), "QA approved the validation (signed)");
+  expect((await engineer.submit(page, (f) => f.fields.action === "version", { version: "5.1", reason: "Vendor patch" })).includes("Version recorded"), "new software version recorded");
+  expect((await engineer.get(page)).replace(/<!-- -->/g, "").includes("Revalidation required"), "new version requires revalidation");
+}
+
 async function main(): Promise<void> {
   const author = new Browser("author@qms-demo.example");
   const checker = new Browser("checker@qms-demo.example");
@@ -656,6 +678,7 @@ async function main(): Promise<void> {
   await profile(profileUser, "trainer@qms-demo.example");
   await equipmentAndCalibration(reviewerBrowser, checker, approver);
   await environment(reviewerBrowser, approver);
+  await validation(reviewerBrowser, approver);
   console.log("\nSmoke test passed.");
 }
 

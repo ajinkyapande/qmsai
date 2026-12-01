@@ -8,6 +8,9 @@
   assessment / software test (software) stage records per validation cycle; QA approval gated on passing required
   stages; revalidation by interval with reminders or on change (software version change triggers it); status per
   date for other modules; flagged register and history. Q-012 / Q-014 scope is tenant data.
+- Menu "✔ Validation": register with kind filter and flags, register form; item page (details, signed stage records,
+  QA approval, revalidation, software version change, retire, history). Demo: reviewer = validation / engineering,
+  approver = QA; RGI-VP numbering; reminders 30/15/0; nothing registered (Q-012 / Q-014). Smoke 208 checks locally.
 
 ### Environment monitoring — EQP part 2 (branches plugin/eqp-2, app/environment; EQP-REQ-010..015)
 - Monitored areas (classification, entry checklist) and parameters with optional alert / action limits (Q-029);
