@@ -58,9 +58,9 @@ describe('@req("SUP-REQ-003") @req("SUP-REQ-004") @req("SUP-REQ-008") approval p
     const eto = await as(app, s, s.scm, (c) => requestApproval(c, { supplierId: sid, scopeKey: "eto" }));
     await expect(as(app, s, s.scm, (c) => requestApproval(c, { supplierId: sid, scopeKey: "eto" }))).rejects.toThrow(/already has an approval/);
     await expect(as(app, s, s.scm, (c) => requestApproval(c, { supplierId: sid, scopeKey: "ghost" }))).rejects.toThrow(/unknown scope/);
-    expect(await act(s, s.qa, eto, "approve")).toMatchObject({ ok: false, code: "gate_failed" }); // no class
+    expect(await act(s, s.qa, eto, "approve")).toMatchObject({ ok: false, code: "gate_failed", message: "the supplier has no class yet" });
     await as(app, s, s.scm, (c) => updateSupplier(c, { supplierId: sid, name: "Steri Co", erpCode: "V0100", classCode: "A", classRationale: "Sterilizes our product" }));
-    expect(await act(s, s.qa, eto, "approve")).toMatchObject({ ok: false, code: "gate_failed" }); // no agreement
+    expect(await act(s, s.qa, eto, "approve")).toMatchObject({ ok: false, code: "gate_failed", message: "no effective quality agreement covers this scope" });
     const ag = await as(app, s, s.scm, (c) => draftAgreement(c, { supplierId: sid, title: "EtO quality agreement", reference: "QA-AGR-01", scopeKeys: ["eto"] }));
     expect(await act(s, s.qa, eto, "approve")).toMatchObject({ ok: false, code: "gate_failed" }); // still a draft
     await as(app, s, s.qa, (c) => makeAgreementEffective(c, verifier, { agreementId: ag, effectiveDate: "2026-12-01", credentials: secret }));

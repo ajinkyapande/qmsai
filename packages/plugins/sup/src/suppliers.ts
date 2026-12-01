@@ -111,7 +111,11 @@ export async function actOnApproval(
     recordVersion: 1,
     gateContext: { approvalId: input.approvalId },
   });
-  if (!result.ok) return { ok: false, code: result.code, message: result.message };
+  if (!result.ok) {
+    // Say why a gate refused (e.g. "no effective quality agreement covers this scope"), not only which gate.
+    const reasons = (result.gateResults ?? []).flatMap((g) => g.checks.filter((c) => c.outcome === "fail").map((c) => c.reason)).filter((r): r is string => Boolean(r));
+    return { ok: false, code: result.code, message: reasons.length > 0 ? reasons.join("; ") : result.message };
+  }
   const status = result.instance.state as ApprovalStatus;
   await client.query(`UPDATE sup.approval SET status = $2, approved_at = CASE WHEN $2 = 'approved' THEN now() ELSE approved_at END WHERE id = $1`, [input.approvalId, status]);
   await publishEvent(client, {
