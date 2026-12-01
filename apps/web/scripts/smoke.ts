@@ -240,6 +240,13 @@ async function main(): Promise<void> {
     parentDocumentId: (new RegExp(`<option value="([0-9a-f-]{36})">${docNo} `).exec((await author.get("/documents")).replace(/<!-- -->/g, "")) ?? [])[1] as string,
   });
   expect(new RegExp(`Created ${docNo}-F\\d{2}`).test(formCreated), "form numbered from its parent SOP");
+  // Controlled form templates (DOC-REQ-071): the draft form gets its field schema.
+  const formPage = formCreated.split("?")[0] as string;
+  const badFields = await author.submit(formPage, (f) => f.html.includes('name="fields"'), { fields: "Bad Key | Vendor | text" });
+  expect(badFields.includes("error=") && badFields.includes("invalid field key"), "invalid form field refused");
+  const savedFields = await author.submit(formPage, (f) => f.html.includes('name="fields"'), { fields: "vendor_name | Vendor name | text | required\nrating | Rating | select | required | A; B; C" });
+  expect(savedFields.includes("Saved 2 form fields"), "author saved the form's field schema");
+  expect((await author.get(formPage)).includes("vendor_name"), "form page lists its controlled fields");
   // File-based documents (DOC-REQ-013): a Quality Manual draft accepts a PDF upload.
   const qmCreated = await author.submit("/documents", (f) => f.html.includes('name="parentDocumentId"'), { typeCode: "QM", title: "Quality Manual (smoke)", parentDocumentId: "" });
   const qmPage = qmCreated.split("?")[0] as string;

@@ -6,6 +6,7 @@
 - A form revision carries its field schema (text, textarea, number, date, yes/no, choice). It is signed with the
   revision, frozen on approval and copied into the next revision. DOC implements the kernel port
   ControlledTemplateProvider: only the effective revision's schema is used for new form records.
+- Form documents show a "Form fields" card; authors edit the fields of a draft (one line per field). Smoke 89 checks.
 
 ### Change control screens (branch app/change-control; MGT-REQ-002..008)
 - Menu "⇄ Changes": change register, "My change tasks" and "Raise a change". The change page shows workflow progress,
