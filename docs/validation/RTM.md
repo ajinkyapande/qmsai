@@ -3,7 +3,7 @@
 **Generated** by `pnpm rtm` from `docs/requirements/*.md` and the `@req(…)` tags in package tests. Do not edit by hand.
 A requirement is *tested* when at least one test carries its tag; the tests pass when `pnpm verify` is green.
 
-Requirements: 185 · tested: 182 · not yet built: 3 (of which must-have: DOC-REQ-023)
+Requirements: 194 · tested: 191 · not yet built: 3 (of which must-have: DOC-REQ-023)
 
 | Requirement | ISO / source | Priority | Test file(s) | Status |
 |---|---|---|---|---|
@@ -75,7 +75,7 @@ Requirements: 185 · tested: 182 · not yet built: 3 (of which must-have: DOC-RE
 | KER-REQ-001 The repository is a pnpm + Turborepo monorepo with packages/kernel and packages/plugins/*. | 4.1.6; CLAUDE.md (reproducible builds) |  | packages/kernel/test/build-rules.test.ts | Tested |
 | KER-REQ-002 CI fails unless line, branch, function and statement coverage are each 100% for every package. | CLAUDE.md (coverage rule) |  | packages/kernel/test/build-rules.test.ts | Tested |
 | KER-REQ-003 A lint rule fails the build when the kernel imports from a plugin, or a plugin imports from another plugin | CLAUDE.md architecture rule 1 |  | packages/kernel/test/boundaries.test.ts | Tested |
-| KER-REQ-004 Every exported function and constant of every package is documented in docs/api/<package>.md; | User request 2026-11-30; 4.1.6 (validation evidence) |  | packages/adapters/auth/test/api-docs.test.ts<br>packages/adapters/email/test/api-docs.test.ts<br>packages/adapters/storage/test/api-docs.test.ts<br>packages/kernel/test/api-docs.test.ts<br>packages/plugins/doc/test/api-docs.test.ts<br>packages/plugins/mgt/test/api-docs.test.ts<br>packages/plugins/peo/test/api-docs.test.ts<br>packages/plugins/sup/test/api-docs.test.ts | Tested |
+| KER-REQ-004 Every exported function and constant of every package is documented in docs/api/<package>.md; | User request 2026-11-30; 4.1.6 (validation evidence) |  | packages/adapters/auth/test/api-docs.test.ts<br>packages/adapters/email/test/api-docs.test.ts<br>packages/adapters/storage/test/api-docs.test.ts<br>packages/kernel/test/api-docs.test.ts<br>packages/plugins/doc/test/api-docs.test.ts<br>packages/plugins/mgt/test/api-docs.test.ts<br>packages/plugins/peo/test/api-docs.test.ts<br>packages/plugins/qev/test/api-docs.test.ts<br>packages/plugins/sup/test/api-docs.test.ts | Tested |
 | KER-REQ-010 Every tenant-owned table has tenant_id uuid NOT NULL, Row-Level Security enabled **and forced**, and a tenant- | 4.2.5 (security, integrity); CLAUDE.md |  | packages/kernel/test/rls.test.ts | Tested |
 | KER-REQ-011 The runtime database role cannot bypass RLS, does not own the tables, and has no DDL rights | CLAUDE.md |  | packages/kernel/test/rls.test.ts | Tested |
 | KER-REQ-012 The tenant is set only per transaction (SET LOCAL semantics) by the kernel withTenant helper. | CLAUDE.md |  | packages/kernel/test/with-tenant.test.ts | Tested |
@@ -181,6 +181,15 @@ Requirements: 185 · tested: 182 · not yet built: 3 (of which must-have: DOC-RE
 | PEO-REQ-040 Lists: a user's open training (with due dates and status), training waiting for verification (for trainers), a | 6.2(e) | M | packages/plugins/peo/test/lists.test.ts | Tested |
 | PEO-REQ-041 People are notified in the app and by e-mail: a trainee when training is assigned (with the due date) and when | 6.2; 5.5.3; user request 2026-12-01 | M | packages/plugins/peo/test/notifications.test.ts | Tested |
 | PEO-REQ-050 Every PEO table is tenant-isolated (RLS); | CLAUDE.md multi-tenancy; 4.2.5 | M | packages/plugins/peo/test/assign.test.ts<br>packages/plugins/peo/test/setup.test.ts | Tested |
+| QEV-REQ-001 A QEV admin sets the numbering schemes for NCRs and CAPAs, the severity classes (each with the permission need | 8.3.1, 8.5.2; brief M-24, M-26; Q-023 | M | packages/plugins/qev/test/qev.test.ts | Tested |
+| QEV-REQ-002 Anyone with qev.nc.raise raises a numbered NCR: description, stage (incoming, in-process, finished goods, post | 8.3.1; brief M-24 | M | packages/plugins/qev/test/qev.test.ts | Tested |
+| QEV-REQ-003 QA records the evaluation: whether an investigation is needed (with justification if not), and whether an exte | 8.3.1, 8.3.3; D1 8.3.1, 8.3.3 | M | packages/plugins/qev/test/qev.test.ts | Tested |
+| QEV-REQ-004 The disposition (use as is / concession, rework, reject, return to supplier) is e-signed by a holder of the se | 8.3.2, 8.3.4; D1 8.3.2 | M | packages/plugins/qev/test/qev.test.ts | Tested |
+| QEV-REQ-005 NCR closure is e-signed by QA; | 8.3.1, 8.3.4; brief M-24 | M | packages/plugins/qev/test/qev.test.ts | Tested |
+| QEV-REQ-006 A numbered CAPA (corrective or preventive) is raised manually or from an NCR (linked), with source type and re | 8.5.2, 8.5.3; brief M-26 | M | packages/plugins/qev/test/qev.test.ts | Tested |
+| QEV-REQ-007 CAPA workflow (versioned data): investigation → plan review → implementation → effectiveness → closure review  | 8.5.2 a–f; brief M-26 | M | packages/plugins/qev/test/qev.test.ts | Tested |
+| QEV-REQ-008 When every action is done the effectiveness check is scheduled (tenant delay, or a date set by QA); | 8.5.2 f; brief M-26 | M | packages/plugins/qev/test/qev.test.ts | Tested |
+| QEV-REQ-009 NCR and CAPA registers with status and overdue flags, "my quality tasks", audit trail per record; | 8.4, 4.2.5; brief M-24, M-26 | M | packages/plugins/qev/test/qev.test.ts | Tested |
 | STORAGE-REQ-001 The server writes, reads and inspects objects in the store with a server-only key; | KER-REQ-181, 184 |  | packages/adapters/storage/test/storage.test.ts | Tested |
 | STORAGE-REQ-002 Browsers only receive signed download links valid for at most 5 minutes. | CLAUDE.md; KER-REQ-180, 182 |  | packages/adapters/storage/test/storage.test.ts | Tested |
 | STORAGE-REQ-003 The bucket is private: it is created private, and a public bucket is refused | CLAUDE.md (access only via signed URLs) |  | packages/adapters/storage/test/storage.test.ts | Tested |
