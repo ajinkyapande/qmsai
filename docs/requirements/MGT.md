@@ -36,3 +36,19 @@ escalation are optional, Q-035). Auto-pulled KPI values need QEV/CUS (later); th
 | MGT-REQ-013 | The objective owner or the Management Representative records the actual value for a period; a second value for the same period is a correction with a reason, and earlier values are kept | 5.4.1, 4.2.5 | M |
 | MGT-REQ-014 | Each period is rated against the target: met (green) or not met (red); if the tenant sets an amber band (percent of target), a miss within the band is amber. Optionally (tenant setting, off by default) holders of a chosen permission are notified after N consecutive red periods | brief M-04; D1 §4 (optional, Q-035) | S |
 | MGT-REQ-015 | Objectives dashboard: every active objective with its latest value, status and trend, and each objective's full measurement history | 5.4.1; brief M-04 | M |
+
+## Part 3: roles, responsibility and communication (brief M-06; ISO 13485 5.5.1–5.5.3)
+
+Sources: brief M-06 (role name, reporting line, RACI per process, MR designation; live org chart and RACI matrix;
+internal communication / meeting minutes log; roles HR/Admin and QA Head; trigger org change, new role, annual review);
+D1 5.5.1 (documented responsibilities and interrelation; a document suffices for the org chart), 5.5.2 (MR = Head
+QA/QC, QM p54), 5.5.3 (communication covered by meetings, HR-005). System access stays in the kernel RBAC: positions
+only name the roles their holders should have, and the system shows mismatches.
+
+| ID | Requirement | ISO / source | Priority |
+|---|---|---|---|
+| MGT-REQ-020 | HR/Admin (`mgt.org.manage`) maintains positions: title, department, reporting line (another position), holders (users) and the system roles the position needs; a holder missing one of those roles is flagged. Changes are audited | 5.5.1; brief M-06 | M |
+| MGT-REQ-021 | HR/Admin maintains the processes and the RACI matrix (Responsible, Accountable, Consulted, Informed per process and position). Changes are audited | 5.5.1; brief M-06 | M |
+| MGT-REQ-022 | The QA Head (`mgt.org.approve`) approves the current org chart and RACI matrix as a numbered, signed, read-only version (org change or annual review); every version is kept | 5.5.1, 4.2.4; brief M-06 trigger | M |
+| MGT-REQ-023 | Top management (`mgt.policy.approve`) appoints the Management Representative with an e-signature and a start date; the appointment history is kept and the current MR is shown | 5.5.2; brief M-06 | M |
+| MGT-REQ-024 | Holders of `mgt.comm.log` record internal communications (meeting, notice, other): date, subject, participants, summary or minutes, decisions. Entries are append-only; a correction is a new entry that points to the corrected one with a reason | 5.5.3; brief M-06 | M |

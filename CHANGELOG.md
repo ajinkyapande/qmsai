@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Roles, responsibilities and communication — MGT part 3 (branches plugin/mgt-3, app/organisation; MGT-REQ-020..024)
+- Positions with reporting lines, holders and the system roles they need (holders lacking a role are flagged; access
+  itself stays in the kernel RBAC); processes and RACI matrix; signed, numbered organisation approvals (org change or
+  annual review); signed Management Representative appointments with history; append-only communication / meeting
+  minutes log with corrections as new entries.
+
 ### Quality policy and objectives — MGT part 2 (branches plugin/mgt-2, app/policy-objectives; MGT-REQ-010..015)
 - Quality policy published as signed, numbered versions; every active user is asked to confirm "read and understood";
   confirmed / pending list for the current version.
