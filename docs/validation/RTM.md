@@ -147,3 +147,7 @@ cannot check, Checked, Approved for issue -> effective, signatures and generated
 | EMAIL-REQ-001 Send through Resend; failures raise | 4.2.5 | packages/adapters/email/test/email.test.ts | Pass |
 | EMAIL-REQ-002 Title + absolute in-app link only; escaped | 4.2.5 | packages/adapters/email/test/email.test.ts | Pass |
 | EMAIL-REQ-003 Console sender for local development | 4.2.5 | packages/adapters/email/test/email.test.ts | Pass |
+| AUTH-REQ-006 Invitations by e-mail with roles | 5.5.1 | packages/adapters/auth/test/users.test.ts | Pass |
+| AUTH-REQ-007 Forgotten password reset; 12-character minimum | 5.5.1 | packages/adapters/auth/test/users.test.ts | Pass |
+| AUTH-REQ-008 Role changes with reason; no self-lockout | 5.5.1 | packages/adapters/auth/test/users.test.ts | Pass |
+| AUTH-REQ-009 Disable / re-enable users | 5.5.1 | packages/adapters/auth/test/users.test.ts | Pass |
