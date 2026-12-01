@@ -137,6 +137,7 @@ export default async function RevisionPage({
             {rev.authoringMode === "structured" ? (
               <a className="btn ghost" href={`/documents/${rev.revisionId}/pdf`} target="_blank" rel="noopener">⇩ PDF</a>
             ) : null}
+            {data.isDocAdmin ? <Link className="btn ghost" href={`/documents/${rev.revisionId}/audit`}>☰ Audit trail</Link> : null}
             {data.previousId ? (
               <Link className="btn ghost" href={`/documents/${rev.revisionId}/compare?with=${data.previousId}`}>⇄ Compare with Rev {rev2(rev.revisionNo - 1)}</Link>
             ) : null}

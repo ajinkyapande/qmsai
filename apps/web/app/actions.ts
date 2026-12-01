@@ -1,6 +1,6 @@
 "use server";
 // PROTOTYPE server actions: parse forms, call tested packages, redirect with a message. No business rules here.
-import { acknowledgeRevision, actOnRevision, attachRevisionFile, checkLegacyImport, disposeRevision, importDocxIntoDraft, importLegacyDocument, parseSopDocx, setRetentionClass, completePeriodicReview, createDocument, reassignOwner, recordExternalCheck, registerExternalDocument, saveSection, setDistribution, setRoleScope, startRevision, withdrawExternalDocument, type RevisionAction } from "@qms/doc";
+import { acknowledgeRevision, actOnRevision, attachRevisionFile, setQmsScope, checkLegacyImport, disposeRevision, importDocxIntoDraft, importLegacyDocument, parseSopDocx, setRetentionClass, completePeriodicReview, createDocument, reassignOwner, recordExternalCheck, registerExternalDocument, saveSection, setDistribution, setRoleScope, startRevision, withdrawExternalDocument, type RevisionAction } from "@qms/doc";
 import { markNotificationsRead } from "@qms/kernel";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
@@ -590,6 +590,41 @@ export async function legacyImportAction(form: FormData): Promise<void> {
     }
   } catch (e) {
     target = withParam("/admin/import", "error", message(e));
+  }
+  redirect(target);
+}
+
+// ---------------------------------------------------------------- QMS scope (DOC-REQ-072)
+
+export async function setQmsScopeAction(form: FormData): Promise<void> {
+  const user = await currentUser();
+  const lines = (name: string) => text(form, name).split("\n").map((l) => l.trim()).filter(Boolean);
+  let target: string;
+  try {
+    const roles = lines("roles").map((l) => {
+      const i = l.indexOf(":");
+      if (i < 0) throw new Error(`"${l}": write jurisdiction: role`);
+      return { jurisdiction: l.slice(0, i).trim(), role: l.slice(i + 1).trim() };
+    });
+    const clauses = lines("clauses").map((l) => {
+      const [clause = "", status = "", justification] = l.split("|").map((p) => p.trim());
+      const applicable = !/^not/i.test(status);
+      return { clause, applicable, ...(justification ? { justification } : {}) };
+    });
+    const qm = text(form, "qualityManualDocumentId");
+    const version = await asUser(user, (c) =>
+      setQmsScope(c, verifierFor(user), {
+        statement: text(form, "statement"),
+        roles,
+        clauses,
+        ...(qm ? { qualityManualDocumentId: qm } : {}),
+        reason: text(form, "reason"),
+        credentials: { password: String(form.get("password") ?? "") },
+      }),
+    );
+    target = withParam("/admin/scope", "ok", `QMS scope version ${version} saved.`);
+  } catch (e) {
+    target = withParam("/admin/scope", "error", message(e));
   }
   redirect(target);
 }

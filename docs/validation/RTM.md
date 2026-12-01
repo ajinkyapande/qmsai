@@ -177,3 +177,5 @@ cannot check, Checked, Approved for issue -> effective, signatures and generated
 | DOC-REQ-016 Assisted import of a Word SOP into the template sections | 4.2.4 | packages/plugins/doc/test/legacy.test.ts | Pass |
 | DOC-REQ-096 Legacy import with migrated history and a signed migration record | 4.2.4, 4.2.5 | packages/plugins/doc/test/legacy.test.ts | Pass |
 | DOC-REQ-097 Data quality checks on import, accepted with reasons | 4.2.4 | packages/plugins/doc/test/legacy.test.ts | Pass |
+| DOC-REQ-072 QMS scope register, signed and versioned | 4.1.1, 4.2.2(a) | packages/plugins/doc/test/audit-scope.test.ts | Pass |
+| DOC-REQ-093 Every DOC change audited; audit view per document | 4.2.4, 4.2.5 | packages/plugins/doc/test/audit-scope.test.ts | Pass |

@@ -145,6 +145,21 @@ copy and is handed out stamped like rendered SOPs; a new revision starts from th
 ### `MAX_DOCUMENT_FILE_BYTES`
 `20 * 1024 * 1024` — the largest file accepted. · DOC-REQ-013
 
+## Audit trail and QMS scope
+
+### `documentAuditTrail`
+`documentAuditTrail(client, documentId): Promise<AuditEntry[]>` — needs `doc.admin`. Every audit event of one document,
+oldest first: the document, its revisions, workflow steps, e-signatures and files (`seq`, `at`, `actorName`,
+`action`, `recordType`, `recordId`, `recordVersion`, `reason`, `after`). Read from the kernel's hash-chained trail. · DOC-REQ-093
+
+### `setQmsScope`
+`setQmsScope(client, verifier, { statement, roles: [{ jurisdiction, role }], clauses: [{ clause, applicable, justification? }], qualityManualDocumentId?, reason, credentials }): Promise<version>`
+— needs `doc.admin` and an e-signature ("QMS scope approved"). Excluded clauses need a justification and must be in
+clauses 6, 7 or 8 (ISO 13485 4.2.2 a); clauses are listed once. Every version is kept. Audited. · DOC-REQ-072
+
+### `getQmsScope`
+`getQmsScope(client): Promise<QmsScope | null>` — the current scope with the Quality Manual's number, reason and signer. · DOC-REQ-072
+
 ## Importing existing documents
 
 ### `parseSopDocx`
