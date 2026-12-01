@@ -28,6 +28,7 @@ export interface EqpSetup {
   maintenance: string;
   qa: string;
   outsider: string;
+  monitor: string;
   gates: GateRegistry;
 }
 
@@ -38,7 +39,8 @@ export async function setupTenant(app: pg.Pool, admin: pg.Pool, options: { insta
     await defineRole(c, { key: "engineer", name: "Engineering", permissions: ["eqp.equipment.manage"] });
     await defineRole(c, { key: "metrology", name: "Metrology", permissions: ["eqp.calibrate"] });
     await defineRole(c, { key: "maintenance", name: "Maintenance", permissions: ["eqp.maintain"] });
-    await defineRole(c, { key: "qa", name: "QA", permissions: ["eqp.impact.assess"] });
+    await defineRole(c, { key: "qa", name: "QA", permissions: ["eqp.impact.assess", "eqp.excursion.disposition"] });
+    await defineRole(c, { key: "monitor", name: "Monitoring", permissions: ["eqp.monitor"] });
     await defineNumberingScheme(c, { key: "eq", pattern: "EQ-{SEQ}", padding: 3 });
     const make = async (email: string, role: string | null) => {
       const id = await createUser(c, { email, displayName: email.split("@")[0] as string });
@@ -52,6 +54,7 @@ export async function setupTenant(app: pg.Pool, admin: pg.Pool, options: { insta
       maintenance: await make("maintenance@x.example", "maintenance"),
       qa: await make("qa@x.example", "qa"),
       outsider: await make("outsider@x.example", null),
+      monitor: await make("monitor@x.example", "monitor"),
     };
   });
   if (options.install !== false) await withTenant(app, { tenantId, userId: users.admin }, (c) => installEqp(c, { scheme: "eq", reminderDays: [30, 15, 0] }));

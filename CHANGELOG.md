@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Environment monitoring — EQP part 2 (branches plugin/eqp-2, app/environment; EQP-REQ-010..015)
+- Monitored areas (classification, entry checklist) and parameters with optional alert / action limits (Q-029);
+  append-only readings rated against the limits, corrections as new readings with a reason; excursions opened
+  automatically with notice to the QA Head (action level also publishes `eqp.excursion.action`); signed excursion
+  disposition with batches affected by time window and NCR number; gowning / health entry checks; parameter trends.
+
 ### Equipment and calibration — EQP part 1 (branches plugin/eqp-1, app/equipment; EQP-REQ-001..008)
 - New plugin `@qms/eqp`: equipment register (process, measuring instrument, utility, facility; range / accuracy /
   traceability for instruments); calibration and maintenance intervals with due dates and reminders; signed calibration

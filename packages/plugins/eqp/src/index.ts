@@ -22,3 +22,19 @@ export {
   type SignedResult,
   type UsableStatus,
 } from "./equipment";
+export {
+  defineArea,
+  defineParameter,
+  disposeExcursion,
+  getExcursion,
+  listAreas,
+  listExcursions,
+  parameterTrend,
+  rateReading,
+  recordEntryCheck,
+  recordReading,
+  type AreaView,
+  type ExcursionView,
+  type ParameterInput,
+  type ReadingRating,
+} from "./environment";

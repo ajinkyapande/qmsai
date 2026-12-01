@@ -25,3 +25,20 @@ status through a gate).
 | EQP-REQ-006 | Maintenance records (preventive maintenance with checklist, or breakdown with root cause and impact on product) are recorded by `eqp.maintain`; a breakdown takes the equipment out of service | 6.3; brief M-09 | M |
 | EQP-REQ-007 | Equipment status changes run on a versioned workflow: out of service (reason), return to service (signed; blocked while calibration is overdue or an impact assessment is open), retire (reason). `equipmentStatus` answers whether equipment is usable on a date, for other modules | 6.3, 7.6; D2 EquipmentStatusProvider | M |
 | EQP-REQ-008 | History per equipment (calibrations, maintenance, assessments, status changes); register filters; tenant isolation | 6.3, 7.6, 4.2.5; brief M-09 | M |
+
+## Part 2: work environment and contamination control (brief M-10; ISO 13485 6.4.1, 6.4.2)
+
+Sources: brief M-10 (area, parameter, reading, time, operator; health / gowning checklist for personnel entering
+controlled areas; compare readings with alert / action limits; raise a nonconformance when an action limit is breached,
+linking batches by time window; trends; excursion log; roles monitoring team and QA Head for excursion disposition);
+D1 6.4.1 / 6.4.2 (ISO 7 cleanroom for reels and pouches; microbial counts from an outsourced lab). Parameters, limits,
+manual rounds vs sensors and lab reports are Q-029: they are tenant settings; sensor feeds come later through a port.
+
+| ID | Requirement | ISO / source | Priority |
+|---|---|---|---|
+| EQP-REQ-010 | An EQP admin defines monitored areas (name, classification such as ISO 7) and their parameters (name, unit, alert and action limits, each low and / or high, all optional) and the gowning / health checklist questions per area. Audited | 6.4.1, 6.4.2; brief M-10; Q-029 | M |
+| EQP-REQ-011 | The monitoring team (`eqp.monitor`) records readings (parameter, value, time, optional lab-report reference); the operator is the signed-in user. Each reading is rated within limits, alert or action. Readings are append-only; a correction is a new reading that names the corrected one and a reason | 6.4.2; brief M-10 | M |
+| EQP-REQ-012 | A reading beyond an alert or action limit opens an excursion and notifies the QA Head; an action-limit excursion publishes `eqp.excursion.action` (for the NCR module) | 6.4.2, 8.3; brief M-10 | M |
+| EQP-REQ-013 | The QA Head (`eqp.excursion.disposition`) signs the excursion disposition: impact, batches affected by time window, actions, NCR number; the excursion is then closed and frozen | 6.4.2, 8.3; brief M-10 | M |
+| EQP-REQ-014 | An entry check records a person entering an area with the answers to the area's checklist; any "no" refuses entry, and the refusal is recorded | 6.4.1 b–c; brief M-10 | M |
+| EQP-REQ-015 | Trend per parameter (readings over a period with the limits), excursion log with open / closed status, tenant isolation | 6.4.2, 8.4; brief M-10 | M |

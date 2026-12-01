@@ -74,3 +74,47 @@ needs `eqp.impact.assess`; signed "Impact assessed — validity of previous resu
 ### Types
 `EquipmentAction`, `EquipmentFields`, `EquipmentListItem`, `EquipmentState`, `EquipmentView`, `SignedResult`,
 `UsableStatus` — see the source.
+
+## Environment monitoring (EQP-REQ-010..015)
+
+### `defineArea`
+`defineArea(client, { key, name, classification?, checklist?[] })` — needs `eqp.admin`. A monitored area and its
+entry checklist questions. Upsert, audited.
+
+### `defineParameter`
+`defineParameter(client, { key, areaKey, name, unit?, alertLow, alertHigh, actionLow, actionHigh })` — needs
+`eqp.admin`; limits nullable; alert limits must lie inside action limits. Upsert, audited (Q-029).
+
+### `rateReading`
+`rateReading(limits, value): ReadingRating` — `action` when outside an action limit, `alert` when outside an alert
+limit, else `ok`.
+
+### `recordReading`
+`recordReading(client, { parameterKey, value, takenAt, sourceRef?, correctsId?, reason? })` →
+`{ readingId, rating, excursionId }` — needs `eqp.monitor`; append-only; a correction needs `correctsId` + `reason`.
+Beyond a limit: opens an excursion, notifies `eqp.excursion.disposition` holders; action level publishes
+`eqp.excursion.action`.
+
+### `getExcursion`
+`getExcursion(client, excursionId): Promise<ExcursionView>` — with the reading, area and disposition.
+
+### `listExcursions`
+`listExcursions(client)` — open first, then newest.
+
+### `disposeExcursion`
+`disposeExcursion(client, verifier, { excursionId, impact, affectedBatches, actions, ncrRef?, credentials })` — needs
+`eqp.excursion.disposition`; action level needs `ncrRef`; signed "Excursion dispositioned"; then frozen.
+
+### `recordEntryCheck`
+`recordEntryCheck(client, { areaKey, person, answers })` → `{ admitted }` — needs `eqp.monitor`; every checklist
+question answered; any `false` refuses entry. Append-only.
+
+### `listAreas`
+`listAreas(client): Promise<AreaView[]>` — areas with parameters (limits, latest reading) and the last 10 entry checks.
+
+### `parameterTrend`
+`parameterTrend(client, { parameterKey, from, to })` — the parameter with its limits and the readings in the period,
+oldest first, corrected readings flagged.
+
+### Environment types
+`AreaView`, `ExcursionView`, `ParameterInput`, `ReadingRating` — see the source.

@@ -3,7 +3,7 @@
 **Generated** by `pnpm rtm` from `docs/requirements/*.md` and the `@req(…)` tags in package tests. Do not edit by hand.
 A requirement is *tested* when at least one test carries its tag; the tests pass when `pnpm verify` is green.
 
-Requirements: 227 · tested: 224 · not yet built: 3 (of which must-have: DOC-REQ-023)
+Requirements: 233 · tested: 230 · not yet built: 3 (of which must-have: DOC-REQ-023)
 
 | Requirement | ISO / source | Priority | Test file(s) | Status |
 |---|---|---|---|---|
@@ -92,6 +92,12 @@ Requirements: 227 · tested: 224 · not yet built: 3 (of which must-have: DOC-RE
 | EQP-REQ-006 Maintenance records (preventive maintenance with checklist, or breakdown with root cause and impact on product | 6.3; brief M-09 | M | packages/plugins/eqp/test/eqp.test.ts | Tested |
 | EQP-REQ-007 Equipment status changes run on a versioned workflow: out of service (reason), return to service (signed; | 6.3, 7.6; D2 EquipmentStatusProvider | M | packages/plugins/eqp/test/eqp.test.ts | Tested |
 | EQP-REQ-008 History per equipment (calibrations, maintenance, assessments, status changes); | 6.3, 7.6, 4.2.5; brief M-09 | M | packages/plugins/eqp/test/eqp.test.ts | Tested |
+| EQP-REQ-010 An EQP admin defines monitored areas (name, classification such as ISO 7) and their parameters (name, unit, al | 6.4.1, 6.4.2; brief M-10; Q-029 | M | packages/plugins/eqp/test/environment.test.ts | Tested |
+| EQP-REQ-011 The monitoring team (eqp.monitor) records readings (parameter, value, time, optional lab-report reference); | 6.4.2; brief M-10 | M | packages/plugins/eqp/test/environment.test.ts | Tested |
+| EQP-REQ-012 A reading beyond an alert or action limit opens an excursion and notifies the QA Head; | 6.4.2, 8.3; brief M-10 | M | packages/plugins/eqp/test/environment.test.ts | Tested |
+| EQP-REQ-013 The QA Head (eqp.excursion.disposition) signs the excursion disposition: impact, batches affected by time wind | 6.4.2, 8.3; brief M-10 | M | packages/plugins/eqp/test/environment.test.ts | Tested |
+| EQP-REQ-014 An entry check records a person entering an area with the answers to the area's checklist; | 6.4.1 b–c; brief M-10 | M | packages/plugins/eqp/test/environment.test.ts | Tested |
+| EQP-REQ-015 Trend per parameter (readings over a period with the limits), excursion log with open / closed status, tenant  | 6.4.2, 8.4; brief M-10 | M | packages/plugins/eqp/test/environment.test.ts | Tested |
 | KER-REQ-001 The repository is a pnpm + Turborepo monorepo with packages/kernel and packages/plugins/*. | 4.1.6; CLAUDE.md (reproducible builds) |  | packages/kernel/test/build-rules.test.ts | Tested |
 | KER-REQ-002 CI fails unless line, branch, function and statement coverage are each 100% for every package. | CLAUDE.md (coverage rule) |  | packages/kernel/test/build-rules.test.ts | Tested |
 | KER-REQ-003 A lint rule fails the build when the kernel imports from a plugin, or a plugin imports from another plugin | CLAUDE.md architecture rule 1 |  | packages/kernel/test/boundaries.test.ts | Tested |
