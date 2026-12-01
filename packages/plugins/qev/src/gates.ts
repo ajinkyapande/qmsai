@@ -19,6 +19,19 @@ export function registerQevGates(gates: GateRegistry): void {
       return { outcome: "pass" };
     },
   });
+  gates.register("qev.audit.closure", {
+    id: "qev.audit_capas_closed",
+    plugin: "qev",
+    mandatory: true,
+    async check(client, context) {
+      const { rows } = await client.query<{ n: number }>(
+        `SELECT count(*)::int AS n FROM qev.audit_finding f JOIN qev.capa c ON c.id = f.capa_id WHERE f.audit_id = $1 AND c.status NOT IN ('closed', 'cancelled')`,
+        [String(context.auditId)],
+      );
+      const open = (rows as [{ n: number }])[0].n;
+      return open === 0 ? { outcome: "pass" } : { outcome: "fail", reason: `${open} CAPA(s) from this audit are not closed yet` };
+    },
+  });
   gates.register("qev.capa.plan", {
     id: "qev.rca_and_actions",
     plugin: "qev",

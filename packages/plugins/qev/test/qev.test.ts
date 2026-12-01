@@ -24,7 +24,7 @@ describe('@req("QEV-REQ-001") setup', () => {
     await expect(as(app, s, s.operator, (c) => raiseNc(c, nc))).rejects.toThrow(/not installed/);
     await as(app, s, s.admin, (c) => installQev(c, { ncScheme: "ncr", capaScheme: "capa", effectivenessDelayDays: 90 }));
     await expect(as(app, s, s.admin, (c) => defineSeverity(c, { code: "minor", name: "x", dispositionPermission: "p", capaRequired: false }))).rejects.toThrow(/upper-case/);
-    expect(qevManifest.workflows).toEqual([QEV_NC_WORKFLOW.key, QEV_CAPA_WORKFLOW.key]);
+    expect(qevManifest.workflows).toEqual([QEV_NC_WORKFLOW.key, QEV_CAPA_WORKFLOW.key, "qev.audit"]);
     const audit = await admin.query(`SELECT action FROM kernel.audit_event WHERE tenant_id = $1 AND action LIKE 'qev.%'`, [s.tenantId]);
     expect(audit.rows.map((r) => r.action)).toEqual(["qev.configured"]);
   });

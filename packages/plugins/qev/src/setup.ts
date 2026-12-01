@@ -2,7 +2,7 @@ import { appendAuditEvent, publishWorkflowDefinition, setPluginEnabled } from "@
 import type pg from "pg";
 import { z } from "zod";
 import { requirePermission } from "./permissions";
-import { QEV_CAPA_WORKFLOW, QEV_NC_WORKFLOW } from "./workflows";
+import { QEV_AUDIT_WORKFLOW, QEV_CAPA_WORKFLOW, QEV_NC_WORKFLOW } from "./workflows";
 
 const Settings = z.object({ ncScheme: z.string().min(1), capaScheme: z.string().min(1), effectivenessDelayDays: z.number().int().min(0).nullable() });
 
@@ -44,6 +44,16 @@ export async function defineSeverity(client: pg.ClientBase, input: z.input<typeo
     [v.code, v.name, v.dispositionPermission, v.capaRequired],
   );
   await appendAuditEvent(client, { action: "qev.severity.defined", recordType: "qev.severity", recordId: v.code, after: v });
+}
+
+/** Enables internal audits: their numbering scheme and workflow (QEV-REQ-010). Needs qev.admin; QEV installed. Audited. */
+export async function configureAudits(client: pg.ClientBase, input: { auditScheme: string }): Promise<void> {
+  await requirePermission(client, "qev.admin");
+  await qevSettings(client);
+  if ((await client.query(`SELECT 1 FROM kernel.numbering_scheme WHERE key = $1`, [input.auditScheme])).rowCount === 0) throw new Error(`unknown numbering scheme "${input.auditScheme}"`);
+  await publishWorkflowDefinition(client, QEV_AUDIT_WORKFLOW);
+  await client.query(`UPDATE qev.settings SET audit_scheme = $1`, [input.auditScheme]);
+  await appendAuditEvent(client, { action: "qev.audits_configured", recordType: "qev.settings", recordId: "qev", after: input });
 }
 
 /** Internal: the tenant's QEV settings, or an error when QEV is not installed. */

@@ -101,3 +101,47 @@ the QA Head, open actions for their owners. · QEV-REQ-009
 ### Types
 `Disposition`, `NcActionInput`, `NcActionResult`, `NcFields`, `NcListItem`, `NcStatus`, `NcView`, `CapaAction`,
 `CapaActionResult`, `CapaFields`, `CapaListItem`, `CapaStatus`, `CapaView`, `QualityTask` — see the source.
+
+## Internal audit (QEV-REQ-010..015)
+
+### `QEV_AUDIT_WORKFLOW`
+planned → in_progress (assigned auditor signs "Auditor independence declared") → reported (auditor signs the report)
+→ closed (QA Head, `qev.audit.manage`, gate `qev.audit.closure`: every CAPA from the audit closed); cancel from
+planned with a reason.
+
+### `configureAudits`
+`configureAudits(client, { auditScheme })` — needs `qev.admin`; QEV must be installed. Sets the audit numbering and
+publishes the audit workflow.
+
+### `planAudit`
+`planAudit(client, { title, kind, scope, clauses[], plannedDate, auditorUserId, auditeeDepartment, auditeeIds[] })`
+→ `{ auditId, number }` — needs `qev.audit.manage`. The auditor must hold `qev.audit.perform` and must not be an
+auditee (also enforced by a database check). Notifies the auditor. · QEV-REQ-010, 011
+
+### `getAudit`
+`getAudit(client, auditId): Promise<AuditView>` — the audit with auditees, checklist and findings (with CAPA number and
+status).
+
+### `addChecklistItem`
+`addChecklistItem(client, { auditId, question, reference? })` — the assigned auditor, while planned or in progress.
+
+### `answerChecklistItem`
+`answerChecklistItem(client, { itemId, result: "conforms" | "observation" | "minor_nc" | "major_nc", evidence })` —
+the assigned auditor, in progress. Audited.
+
+### `addFinding`
+`addFinding(client, { auditId, grade, description, reference? })` — the assigned auditor, in progress. Audited.
+
+### `actOnAudit`
+`actOnAudit(client, { gates, verifier }, { auditId, action: "start" | "report" | "close" | "cancel", signature?, reason?, summary? })`
+→ `{ ok, status, capasRaised }` or a refusal. `report` needs a summary and every checklist item answered; it raises a
+corrective CAPA (source audit, owner = first auditee) per minor or major NC and notifies the auditees. `close`
+publishes `qev.audit.closed`.
+
+### `auditProgramme`
+`auditProgramme(client, year): Promise<ProgrammeItem[]>` — audits planned in that year with status, `overdue`
+(planned, date passed), findings by grade and open CAPAs.
+
+### Audit types
+`AuditAction`, `AuditActionResult`, `AuditPlan`, `AuditStatus`, `AuditView`, `Grade`, `ProgrammeItem` — see the
+source.

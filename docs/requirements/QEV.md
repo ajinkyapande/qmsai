@@ -23,3 +23,19 @@ complaints and data analysis (CUS, MGT); NC trend charts.
 | QEV-REQ-007 | CAPA workflow (versioned data): investigation → plan review → implementation → effectiveness → closure review → closed, or cancelled. The plan cannot be submitted without a root-cause analysis (method and root cause) and at least one action; QA approves or returns the plan (signed). Actions have owners, due dates and reminders and are completed with evidence | 8.5.2 a–f; brief M-26 | M |
 | QEV-REQ-008 | When every action is done the effectiveness check is scheduled (tenant delay, or a date set by QA); it cannot be recorded before that date. "Effective" (signed by QA) goes to closure review; "not effective" re-opens the CAPA to investigation with a reason and notifies the owner. The QA Head signs the closure; closed CAPAs cannot be changed | 8.5.2 f; brief M-26 | M |
 | QEV-REQ-009 | NCR and CAPA registers with status and overdue flags, "my quality tasks", audit trail per record; tenant isolation; events `qev.nc.closed`, `qev.capa.closed` | 8.4, 4.2.5; brief M-24, M-26 | M |
+
+## Part 2: internal audit (brief M-22; ISO 13485 8.2.4)
+
+Sources: brief M-22 (scope, clause/process reference, auditor, auditee, checklist; findings Observation / Minor NC /
+Major NC routed to CAPA; closure after CAPA; annual programme status); D1 8.2.4 (programme, auditors not auditing
+their own work, follow-up verification; RGI audits every three months, QM p71 — frequency Q-024, so not enforced);
+D1 §3.11 (independence as a configurable segregation-of-duties rule, Q-030).
+
+| ID | Requirement | ISO / source | Priority |
+|---|---|---|---|
+| QEV-REQ-010 | The QA Head (`qev.audit.manage`) plans audits in the programme: numbered, title, type (planned / for cause), scope (processes and ISO clauses), planned date, lead auditor (holder of `qev.audit.perform`), auditee department and auditees | 8.2.4; brief M-22 | M |
+| QEV-REQ-011 | An auditor never audits their own work: the auditor cannot be an auditee, and starting the audit requires the auditor's e-signed declaration of independence | 8.2.4; D1 §3.11; Q-030 | M |
+| QEV-REQ-012 | The audit checklist (question and reference, e.g. clause or document number) is prepared before or during the audit; each item is answered (conforms, observation, minor NC, major NC) with evidence | 8.2.4; brief M-22 | M |
+| QEV-REQ-013 | Findings (observation, minor NC, major NC) with description and reference; issuing the signed audit report raises a CAPA for every minor or major NC (source audit, owner = first auditee) and notifies the auditees | 8.2.4, 8.5.2; brief M-22 | M |
+| QEV-REQ-014 | Audit workflow: planned → in progress → reported → closed, or cancelled from planned with a reason. The QA Head signs the closure only when every CAPA raised from the audit is closed (follow-up verification) | 8.2.4; brief M-22 | M |
+| QEV-REQ-015 | Audit programme view per year: planned date, status, overdue (planned date passed, not started), findings by grade and open CAPAs | 8.2.4, 5.6.2; brief M-22 | M |

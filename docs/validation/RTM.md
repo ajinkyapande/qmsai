@@ -3,7 +3,7 @@
 **Generated** by `pnpm rtm` from `docs/requirements/*.md` and the `@req(…)` tags in package tests. Do not edit by hand.
 A requirement is *tested* when at least one test carries its tag; the tests pass when `pnpm verify` is green.
 
-Requirements: 194 · tested: 191 · not yet built: 3 (of which must-have: DOC-REQ-023)
+Requirements: 200 · tested: 197 · not yet built: 3 (of which must-have: DOC-REQ-023)
 
 | Requirement | ISO / source | Priority | Test file(s) | Status |
 |---|---|---|---|---|
@@ -190,6 +190,12 @@ Requirements: 194 · tested: 191 · not yet built: 3 (of which must-have: DOC-RE
 | QEV-REQ-007 CAPA workflow (versioned data): investigation → plan review → implementation → effectiveness → closure review  | 8.5.2 a–f; brief M-26 | M | packages/plugins/qev/test/qev.test.ts | Tested |
 | QEV-REQ-008 When every action is done the effectiveness check is scheduled (tenant delay, or a date set by QA); | 8.5.2 f; brief M-26 | M | packages/plugins/qev/test/qev.test.ts | Tested |
 | QEV-REQ-009 NCR and CAPA registers with status and overdue flags, "my quality tasks", audit trail per record; | 8.4, 4.2.5; brief M-24, M-26 | M | packages/plugins/qev/test/qev.test.ts | Tested |
+| QEV-REQ-010 The QA Head (qev.audit.manage) plans audits in the programme: numbered, title, type (planned / for cause), sco | 8.2.4; brief M-22 | M | packages/plugins/qev/test/audit.test.ts | Tested |
+| QEV-REQ-011 An auditor never audits their own work: the auditor cannot be an auditee, and starting the audit requires the  | 8.2.4; D1 §3.11; Q-030 | M | packages/plugins/qev/test/audit.test.ts | Tested |
+| QEV-REQ-012 The audit checklist (question and reference, e.g. | 8.2.4; brief M-22 | M | packages/plugins/qev/test/audit.test.ts | Tested |
+| QEV-REQ-013 Findings (observation, minor NC, major NC) with description and reference; | 8.2.4, 8.5.2; brief M-22 | M | packages/plugins/qev/test/audit.test.ts | Tested |
+| QEV-REQ-014 Audit workflow: planned → in progress → reported → closed, or cancelled from planned with a reason. | 8.2.4; brief M-22 | M | packages/plugins/qev/test/audit.test.ts | Tested |
+| QEV-REQ-015 Audit programme view per year: planned date, status, overdue (planned date passed, not started), findings by g | 8.2.4, 5.6.2; brief M-22 | M | packages/plugins/qev/test/audit.test.ts | Tested |
 | STORAGE-REQ-001 The server writes, reads and inspects objects in the store with a server-only key; | KER-REQ-181, 184 |  | packages/adapters/storage/test/storage.test.ts | Tested |
 | STORAGE-REQ-002 Browsers only receive signed download links valid for at most 5 minutes. | CLAUDE.md; KER-REQ-180, 182 |  | packages/adapters/storage/test/storage.test.ts | Tested |
 | STORAGE-REQ-003 The bucket is private: it is created private, and a public bucket is refused | CLAUDE.md (access only via signed URLs) |  | packages/adapters/storage/test/storage.test.ts | Tested |
