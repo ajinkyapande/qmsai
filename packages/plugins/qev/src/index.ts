@@ -1,6 +1,6 @@
 export { qevManifest } from "./plugin.manifest";
-export { QEV_CAPA_WORKFLOW, QEV_NC_WORKFLOW } from "./workflows";
-export { defineSeverity, installQev } from "./setup";
+export { QEV_AUDIT_WORKFLOW, QEV_CAPA_WORKFLOW, QEV_NC_WORKFLOW } from "./workflows";
+export { configureAudits, defineSeverity, installQev } from "./setup";
 export { actOnNc, getNc, listNcs, raiseNc, recordReworkVerification, type Disposition, type NcActionInput, type NcActionResult, type NcFields, type NcListItem, type NcStatus, type NcView } from "./nc";
 export {
   actOnCapa,
@@ -19,3 +19,19 @@ export {
 } from "./capa";
 export { listMyQualityTasks, qualityHistory, type QualityTask } from "./tasks";
 export { registerQevGates } from "./gates";
+export {
+  actOnAudit,
+  addChecklistItem,
+  addFinding,
+  answerChecklistItem,
+  auditProgramme,
+  getAudit,
+  planAudit,
+  type AuditAction,
+  type AuditActionResult,
+  type AuditPlan,
+  type AuditStatus,
+  type AuditView,
+  type Grade,
+  type ProgrammeItem,
+} from "./audit";

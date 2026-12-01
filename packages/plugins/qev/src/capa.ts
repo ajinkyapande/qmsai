@@ -25,6 +25,11 @@ export type CapaFields = z.input<typeof Raise>;
  */
 export async function raiseCapa(client: pg.ClientBase, input: CapaFields): Promise<{ capaId: string; number: string }> {
   const userId = await requirePermission(client, "qev.capa.raise");
+  return insertCapa(client, userId, input);
+}
+
+/** Internal: creates a CAPA for `userId` without a permission check (used by raiseCapa and audit reports). */
+export async function insertCapa(client: pg.ClientBase, userId: string, input: CapaFields): Promise<{ capaId: string; number: string }> {
   const f = Raise.parse(input);
   const settings = await qevSettings(client);
   let sourceRef = f.sourceRef ?? null;

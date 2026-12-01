@@ -43,3 +43,19 @@ export const QEV_CAPA_WORKFLOW: WorkflowDefinitionInput = {
     { action: "cancel", from: ["investigation", "plan_review"], to: "cancelled", permission: "qev.capa.verify", reasonRequired: true },
   ],
 };
+
+/**
+ * Internal audit workflow (QEV-REQ-011, 013, 014; brief M-22): planned → in progress (auditor signs independence) →
+ * reported (auditor signs the report; NC findings raise CAPAs) → closed (QA Head, gated on closed CAPAs); cancel.
+ */
+export const QEV_AUDIT_WORKFLOW: WorkflowDefinitionInput = {
+  key: "qev.audit",
+  initial: "planned",
+  states: [{ key: "planned" }, { key: "in_progress" }, { key: "reported" }, { key: "closed", final: true }, { key: "cancelled", final: true }],
+  transitions: [
+    { action: "start", from: ["planned"], to: "in_progress", permission: "qev.audit.perform", signature: { meaning: "Auditor independence declared" } },
+    { action: "report", from: ["in_progress"], to: "reported", permission: "qev.audit.perform", signature: { meaning: "Audit report issued" } },
+    { action: "close", from: ["reported"], to: "closed", permission: "qev.audit.manage", gates: ["qev.audit.closure"], signature: { meaning: "Audit closed" } },
+    { action: "cancel", from: ["planned"], to: "cancelled", permission: "qev.audit.manage", reasonRequired: true },
+  ],
+};

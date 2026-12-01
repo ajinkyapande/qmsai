@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Internal audit — QEV part 2 (branches plugin/qev-2, app/internal-audit; QEV-REQ-010..015)
+- Audit programme (numbered, planned / for cause, scope, clauses, planned date, auditor, auditees); the auditor must
+  be qualified (`qev.audit.perform`) and never an auditee, and signs an independence declaration to start.
+  Checklist with evidence, findings (observation / minor NC / major NC), signed report that raises a CAPA per NC and
+  tells the auditees, QA Head closure only after those CAPAs are closed; programme view per year with overdue flags.
+
 ### Nonconformance and CAPA — QEV part 1 (branches plugin/qev-1, app/quality-events; QEV-REQ-001..009)
 - New plugin `@qms/qev`: numbered NCRs (stage, product/lot, severity) with signed evaluation (investigation
   justification, external party, post-delivery customer-notification and field-action assessment), signed disposition
