@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Retention (branches plugin/doc-12, app/retention; DOC-REQ-080, 081)
+- Administration → Retention: signed, versioned rules per document type; keep-until date per old revision; revisions
+  are never deleted; disposal after the period only with a signed record. No default periods (Q-008, Q-028).
+- Smoke test 64 checks.
+
+
 ### File-based documents, external standards, form numbers (branches plugin/doc-11, app/files-forms; DOC-REQ-003, 013, 070)
 - Upload the PDF of a file-based draft (Quality Manual, drawings, scans); signatures bind to its hash; it becomes the
   approved copy.

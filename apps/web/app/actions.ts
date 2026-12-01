@@ -1,6 +1,6 @@
 "use server";
 // PROTOTYPE server actions: parse forms, call tested packages, redirect with a message. No business rules here.
-import { acknowledgeRevision, actOnRevision, attachRevisionFile, completePeriodicReview, createDocument, reassignOwner, recordExternalCheck, registerExternalDocument, saveSection, setDistribution, setRoleScope, startRevision, withdrawExternalDocument, type RevisionAction } from "@qms/doc";
+import { acknowledgeRevision, actOnRevision, attachRevisionFile, disposeRevision, setRetentionClass, completePeriodicReview, createDocument, reassignOwner, recordExternalCheck, registerExternalDocument, saveSection, setDistribution, setRoleScope, startRevision, withdrawExternalDocument, type RevisionAction } from "@qms/doc";
 import { markNotificationsRead } from "@qms/kernel";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
@@ -469,4 +469,40 @@ export async function recordExternalCheckAction(form: FormData): Promise<void> {
 
 export async function withdrawExternalAction(form: FormData): Promise<void> {
   await externalAction("Withdrawn from the register.", (c) => withdrawExternalDocument(c, { externalId: text(form, "externalId"), reason: text(form, "reason") }));
+}
+
+// ---------------------------------------------------------------- retention (DOC-REQ-080, 081)
+
+export async function setRetentionClassAction(form: FormData): Promise<void> {
+  const user = await currentUser();
+  let target: string;
+  try {
+    await asUser(user, (c) =>
+      setRetentionClass(c, verifierFor(user), {
+        typeCode: text(form, "typeCode"),
+        anchor: text(form, "anchor") as "effective" | "superseded",
+        periodYears: Number(text(form, "periodYears")),
+        reason: text(form, "reason"),
+        credentials: { password: String(form.get("password") ?? "") },
+      }),
+    );
+    target = withParam("/admin/retention", "ok", "Retention rule saved and applied.");
+  } catch (e) {
+    target = withParam("/admin/retention", "error", message(e));
+  }
+  redirect(target);
+}
+
+export async function disposeRevisionAction(form: FormData): Promise<void> {
+  const user = await currentUser();
+  let target: string;
+  try {
+    await asUser(user, (c) =>
+      disposeRevision(c, verifierFor(user), { revisionId: text(form, "revisionId"), reason: text(form, "reason"), credentials: { password: String(form.get("password") ?? "") } }),
+    );
+    target = withParam("/admin/retention", "ok", "Revision disposed (signed record kept).");
+  } catch (e) {
+    target = withParam("/admin/retention", "error", message(e));
+  }
+  redirect(target);
 }
