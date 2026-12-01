@@ -225,6 +225,28 @@ async function organisationAndCommunication(approver: Browser, controller: Brows
   expect(fixed.includes("Correction recorded"), "entry corrected by a new entry with a reason");
 }
 
+/** Supplier quality (SUP-REQ-002..007); suppliers are created locally only. */
+async function supplierQuality(scm: Browser, qa: Browser, evaluator: Browser): Promise<void> {
+  expect((await scm.get("/suppliers")).includes("Register a supplier"), "Purchase/SCM opens the suppliers with the register form");
+  expect(!(await evaluator.get("/suppliers")).includes("Register a supplier"), "others see the vendor list without the register form");
+  if (!LOCAL) return;
+  const registered = await scm.submit("/suppliers", (f) => f.html.includes('name="erpCode"'), { name: "Steri Services (smoke)", erpCode: `V-SMOKE-${Date.now()}`, classCode: "A", classRationale: "Sterilizes finished product" });
+  const page = registered.split("?")[0] as string;
+  expect(/^\/suppliers\/[0-9a-f-]{36}$/.test(page), "SCM registered a class A supplier");
+  expect((await scm.submit(page, (f) => f.html.includes('name="scopeKey"'), { scopeKey: "eto_sterilization" })).includes("Approval requested"), "SCM requested approval for EtO sterilization");
+  const approve = (from: Browser) => from.submit(page, (f) => f.fields.action === "approve", { password: passwordOf("approver@qms-demo.example") });
+  expect((await approve(qa)).includes("no effective quality agreement"), "approval blocked without an effective quality agreement");
+  expect((await scm.submit(page, (f) => f.html.includes('name="reference"'), { title: "EtO quality agreement", reference: "QAG-SMOKE-01", scopeKeys: "eto_sterilization" })).includes("Agreement drafted"), "SCM drafted the quality agreement");
+  expect((await qa.submit(page, (f) => f.fields.mode === "effective", { effectiveDate: "2026-12-01", password: passwordOf("approver@qms-demo.example") })).includes("Agreement effective"), "QA made the agreement effective (signed)");
+  expect((await approve(qa)).includes("Approved."), "QA approved the supplier for EtO sterilization (signed)");
+  const evaluated = await evaluator.submit(page, (f) => f.html.includes('name="period"'), {
+    period: "FY 2026-27", score_quality: "90", score_timeliness: "80", score_financial_terms: "70", score_certifications: "100", score_goodwill: "90", outcome: "acceptable", password: passwordOf("checker@qms-demo.example"),
+  });
+  expect(evaluated.includes("Evaluation signed"), "evaluator signed a weighted evaluation");
+  const avl = (await scm.get("/suppliers")).replace(/<!-- -->/g, "");
+  expect(/Steri Services \(smoke\)[\s\S]*?Approved[\s\S]*?Effective · review 2027-12-01[\s\S]*?FY 2026-27: 89%/.test(avl), "vendor list shows approval, agreement review and evaluation score");
+}
+
 async function main(): Promise<void> {
   const author = new Browser("author@qms-demo.example");
   const checker = new Browser("checker@qms-demo.example");
@@ -450,6 +472,7 @@ async function main(): Promise<void> {
   await mr.signIn();
   await policyAndObjectives(author, approver, mr);
   await organisationAndCommunication(approver, mr);
+  await supplierQuality(author, approver, checker);
   console.log("\nSmoke test passed.");
 }
 

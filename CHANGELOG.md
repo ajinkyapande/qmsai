@@ -9,6 +9,10 @@
   quality agreement; quality agreements (effective, reviewed, terminated; review reminders); weighted, signed
   evaluations with optional thresholds and next-evaluation reminders; Approved Vendor List and `approvalFor`.
   Open HoQ items (Q-004, Q-005, Q-013, Q-037) are tenant settings without defaults.
+- Menu "⛟ Suppliers": Approved Vendor List, supplier register, supplier page (approval per scope with signed status
+  changes, quality agreements, evaluations, details, history). Refusals say why (e.g. no effective agreement).
+  Demo: classes A/B/C, RGI's five SCM-007-F01 criteria with weights 70/10/5/10/5, scopes incl. the outsourced
+  processes of the QM; author = SCM, approver = QA approval, checker = evaluator. Smoke 121 checks locally.
 
 ### Roles, responsibilities and communication — MGT part 3 (branches plugin/mgt-3, app/organisation; MGT-REQ-020..024)
 - Positions with reporting lines, holders and the system roles they need (holders lacking a role are flagged; access

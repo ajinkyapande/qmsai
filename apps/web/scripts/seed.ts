@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 import { createAuth, createAuthPool } from "@qms/auth";
 import { configureLayout, configurePeriodicReview, configureReadAcknowledgement, registerExternalDocument, defineDocTemplate, defineDocumentType, docManifest, installDoc, type TemplateSection } from "@qms/doc";
 import { defineChangeType, defineFunction, installMgt, mgtManifest } from "@qms/mgt";
+import { defineCriterion, defineScope, defineSupplierClass, installSup, supManifest } from "@qms/sup";
 import { configureTraining, installPeo, peoManifest, setMatrixRule } from "@qms/peo";
 import { assignRole, createUser, defineNumberingScheme, defineRole, KERNEL_MIGRATIONS_DIR, runMigrations, withTenant } from "@qms/kernel";
 import pg from "pg";
@@ -164,6 +165,47 @@ export async function setupChangeControl(c: pg.ClientBase): Promise<void> {
   }
 }
 
+/**
+ * Supplier quality (SUP), DEMO roles and values. The real ones are open questions: classes and their controls (Q-004),
+ * evaluation weights and thresholds (Q-005, Q-041), outsourced processes (Q-013), who approves (Q-037). The criteria
+ * are the five groups of RGI's SCM-007-F01 with the weights of its filled copy; no thresholds (the evaluator decides).
+ */
+export const SUPPLIER_ROLES = [
+  { key: "sup_admin", name: "Supplier quality administrator", permissions: ["sup.admin"], user: "controller@qms-demo.example" },
+  { key: "scm", name: "Purchase / SCM (suppliers)", permissions: ["sup.supplier.manage"], user: "author@qms-demo.example" },
+  { key: "supplier_approver", name: "QA supplier approval", permissions: ["sup.supplier.approve"], user: "approver@qms-demo.example" },
+  { key: "supplier_evaluator", name: "Supplier evaluator", permissions: ["sup.evaluate"], user: "checker@qms-demo.example" },
+] as const;
+
+export async function setupSupplierRoles(c: pg.ClientBase): Promise<void> {
+  for (const r of SUPPLIER_ROLES) {
+    await defineRole(c, { key: r.key, name: r.name, permissions: [...r.permissions] });
+    const user = (await c.query<{ id: string }>(`SELECT id FROM kernel.app_user WHERE email = $1`, [r.user])).rows[0];
+    if (user !== undefined) await assignRole(c, { userId: user.id, roleKey: r.key, reason: "Demo seed: supplier quality" });
+  }
+}
+
+/** Installs SUP with demo classes, scopes and criteria (runs as the SUP admin). */
+export async function setupSuppliers(c: pg.ClientBase): Promise<void> {
+  await installSup(c);
+  await defineSupplierClass(c, { code: "A", name: "Critical (demo)", agreementRequired: true, evaluationIntervalMonths: 12, agreementReviewMonths: 12 });
+  await defineSupplierClass(c, { code: "B", name: "Major (demo)", agreementRequired: false, evaluationIntervalMonths: 12, agreementReviewMonths: null });
+  await defineSupplierClass(c, { code: "C", name: "Minor (demo)", agreementRequired: false, evaluationIntervalMonths: null, agreementReviewMonths: null });
+  for (const [key, name, outsourced] of [
+    ["packaging_material", "Medical-grade paper, film and packing material", false],
+    ["eto_sterilization", "EtO sterilization", true],
+    ["micro_testing", "Microbiology testing", true],
+    ["stability_testing", "Stability studies", true],
+    ["calibration", "Calibration", true],
+    ["pest_control", "Pest control", true],
+  ] as const) {
+    await defineScope(c, { key, name, outsourced });
+  }
+  for (const [key, name, weight] of [["quality", "Quality", 70], ["timeliness", "Timeliness", 10], ["financial_terms", "Financial terms", 5], ["certifications", "Certifications", 10], ["goodwill", "Goodwill", 5]] as const) {
+    await defineCriterion(c, { key, name, weight });
+  }
+}
+
 export async function setupFormsAndExternal(c: pg.ClientBase, ownerUserId: string): Promise<void> {
   await defineDocumentType(c, { code: "FORM", name: "Form template", numberingScheme: "form", formNumbering: true, usesDepartment: false, authoringMode: "file", reviewIntervalMonths: 24 });
   for (const [identifier, title, edition] of [
@@ -201,7 +243,7 @@ async function main(): Promise<void> {
   const { adminUrl, appUrl: runtimeAppUrl, authUrl } = await prepareDatabase(appRolePassword, authRolePassword);
 
   const admin = new pg.Pool({ connectionString: adminUrl });
-  for (const dir of [KERNEL_MIGRATIONS_DIR, docManifest.migrationsDir, peoManifest.migrationsDir, mgtManifest.migrationsDir, AUTH_MIGRATIONS]) {
+  for (const dir of [KERNEL_MIGRATIONS_DIR, docManifest.migrationsDir, peoManifest.migrationsDir, mgtManifest.migrationsDir, supManifest.migrationsDir, AUTH_MIGRATIONS]) {
     for (const name of await runMigrations(admin, dir)) console.log(`migrated ${name}`);
   }
   await admin.query(`GRANT qms_app_role TO ${APP_ROLE}`);
@@ -238,6 +280,7 @@ async function main(): Promise<void> {
     }
     await assignRole(c, { userId: out.doc_admin as string, roleKey: "training_admin", reason: "Demo seed" });
     await setupChangeControlRoles(c);
+    await setupSupplierRoles(c);
     return out;
   });
   const controllerId = ids.doc_admin;
@@ -273,6 +316,7 @@ async function main(): Promise<void> {
     await setupLayout(c);
     await setupFormsAndExternal(c, controllerId);
     await setupChangeControl(c);
+    await setupSuppliers(c);
   });
   await app.end();
 
