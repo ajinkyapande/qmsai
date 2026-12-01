@@ -151,6 +151,13 @@ code, pre { font-family: var(--mono); }
 .badge.implementation { background: var(--info-soft); color: var(--info); }
 .badge.closed { background: var(--success-soft); color: var(--success); }
 .badge.rejected, .badge.cancelled { background: var(--danger-soft); color: var(--danger); }
+/* Quality objective ratings (MGT) */
+.badge.rag-green { background: var(--success-soft); color: var(--success); }
+.badge.rag-amber { background: var(--warning-soft); color: var(--warning); }
+.badge.rag-red { background: var(--danger-soft); color: var(--danger); }
+.rag-trend { display: inline-flex; gap: 4px; }
+.rag-trend .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.dot.rag-green { background: var(--success); } .dot.rag-amber { background: var(--warning); } .dot.rag-red { background: var(--danger); }
 .meta { display: grid; grid-template-columns: minmax(140px, 220px) 1fr; gap: 6px 16px; margin: 0 0 12px; }
 .meta dt { font-weight: 600; color: var(--text-muted); font-size: 0.85rem; }
 .meta dd { margin: 0; }

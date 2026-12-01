@@ -7,6 +7,7 @@
  *  - training (PEO): trainer/training-admin/staff roles, trainer user, everyone in "staff", training settings and
  *    matrix, then delivers past DOC events so existing approved/effective SOPs get their training assignments
  *  - change control (MGT): demo roles for the existing users, numbering, functions and the six change types
+ *  - quality policy and objectives (MGT): top-management and Management Representative demo roles
  *
  * Usage (from apps/web, after `vercel env pull .env.supabase.local`):
  *   SEED_TARGET_URL=$POSTGRES_URL_NON_POOLING npx tsx scripts/upgrade-remote.ts
@@ -104,9 +105,9 @@ const created = await withTenant(app, { tenantId }, async (c) => {
   if ((await c.query(`SELECT 1 FROM kernel.user_role WHERE user_id = $1 AND role_key = 'training_admin'`, [controller.id])).rowCount === 0) {
     await assignRole(c, { userId: controller.id, roleKey: "training_admin", reason: "Demo upgrade" });
   }
-  if ((await c.query(`SELECT 1 FROM kernel.role WHERE key = 'qa_head'`)).rowCount === 0) {
+  if ((await c.query(`SELECT 1 FROM kernel.role WHERE key = 'management_rep'`)).rowCount === 0) {
     await setupChangeControlRoles(c);
-    console.log("defined change-control roles for the demo users");
+    console.log("defined MGT roles (change control, policy, objectives) for the demo users");
   }
   return { made, controllerId: controller.id };
 });

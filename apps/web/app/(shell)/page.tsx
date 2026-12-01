@@ -1,6 +1,6 @@
 import { documentStats, listMyTasks } from "@qms/doc";
 import { listInbox } from "@qms/kernel";
-import { listMyChangeTasks } from "@qms/mgt";
+import { listMyChangeTasks, policyAcknowledgements } from "@qms/mgt";
 import { listMyTraining, listVerificationQueue } from "@qms/peo";
 import Link from "next/link";
 import { age, Flash, rev2, StatusBadge } from "../../components/ui";
@@ -14,9 +14,10 @@ const ACTION_LABEL = { submit: "Prepare & submit", check: "Check", approve: "App
 export default async function Dashboard({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const { error } = await searchParams;
   const user = await currentUser();
-  const { tasks, stats, inbox, training, toVerify, changeTasks } = await asUser(user, async (c) => ({
+  const { tasks, stats, inbox, training, toVerify, changeTasks, policyToConfirm } = await asUser(user, async (c) => ({
     tasks: await listMyTasks(c, user.userId),
     changeTasks: await listMyChangeTasks(c, user.userId),
+    policyToConfirm: (await policyAcknowledgements(c))?.pending.some((p) => p.userId === user.userId) ?? false,
     training: (await listMyTraining(c, user.userId)).filter((t) => t.stage === "to_do"),
     toVerify: await listVerificationQueue(c, user.userId),
     stats: await documentStats(c, { dueWithinDays: 60 }),
@@ -36,6 +37,9 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         <Link className="btn" href="/documents#new">+ New document</Link>
       </div>
       <Flash error={error} />
+      {policyToConfirm ? (
+        <div className="alert warn" role="status">A new quality policy has been published. <Link href="/policy">Read and confirm it →</Link></div>
+      ) : null}
 
       <section className="kpis" aria-label="Document status">
         <div className="kpi good"><div className="value">{stats.effective}</div><div className="label">Effective</div></div>

@@ -30,6 +30,8 @@ export default async function ShellLayout({ children }: { children: ReactNode })
           <NavLink href="/documents">▤ Documents</NavLink>
           <NavLink href="/training">✎ Training</NavLink>
           <NavLink href="/changes">⇄ Changes</NavLink>
+          <NavLink href="/objectives">◔ Objectives</NavLink>
+          <NavLink href="/policy">❖ Quality policy</NavLink>
           {isAdmin || isDocAdmin ? <span className="nav-label">Administration</span> : null}
           {isAdmin ? <NavLink href="/admin/users">☺ Users</NavLink> : null}
           {isDocAdmin ? <NavLink href="/admin/document-access">⚿ Document access</NavLink> : null}
