@@ -1,4 +1,3 @@
-import { hasPermission } from "@qms/kernel";
 import type pg from "pg";
 
 export interface RevisionTask {
@@ -18,10 +17,6 @@ export interface RevisionTask {
  * and checker); the workflow engine still enforces the rules when the action is taken. Oldest first.
  */
 export async function listMyTasks(client: pg.ClientBase, userId: string): Promise<RevisionTask[]> {
-  const author = await hasPermission(client, userId, "doc.revision.author");
-  const checker = await hasPermission(client, userId, "doc.revision.check");
-  const approver = await hasPermission(client, userId, "doc.revision.approve");
-  const reviewer = await hasPermission(client, userId, "doc.revision.review");
   const { rows } = await client.query<{
     id: string;
     doc_number: string;
@@ -36,14 +31,14 @@ export async function listMyTasks(client: pg.ClientBase, userId: string): Promis
      FROM doc.revision r
      JOIN doc.document d ON d.id = r.document_id
      JOIN kernel.workflow_instance wi ON wi.id = r.workflow_instance_id
-     WHERE ($2 AND r.status = 'draft' AND r.created_by = $1)
-        OR ($3 AND r.status = 'in_review' AND NOT EXISTS (
+     WHERE (r.status = 'draft' AND r.created_by = $1 AND doc.user_may($1, 'doc.revision.author', d.type_code, d.department))
+        OR (r.status = 'in_review' AND doc.user_may($1, 'doc.revision.check', d.type_code, d.department) AND NOT EXISTS (
               SELECT 1 FROM kernel.workflow_step st WHERE st.instance_id = wi.id AND st.actor_user_id = $1 AND st.action = 'submit'))
-        OR ($4 AND r.status = 'pending_approval' AND NOT EXISTS (
+        OR (r.status = 'pending_approval' AND doc.user_may($1, 'doc.revision.approve', d.type_code, d.department) AND NOT EXISTS (
               SELECT 1 FROM kernel.workflow_step st WHERE st.instance_id = wi.id AND st.actor_user_id = $1 AND st.action IN ('submit', 'check')))
-        OR ($5 AND r.status = 'effective' AND r.revision_due_date <= current_date + 30)
+        OR (r.status = 'effective' AND r.revision_due_date <= current_date + 30 AND doc.user_may($1, 'doc.revision.review', d.type_code, d.department))
      ORDER BY wi.updated_at, d.doc_number`,
-    [userId, author, checker, approver, reviewer],
+    [userId],
   );
   return rows.map((r) => ({
     revisionId: r.id,

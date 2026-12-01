@@ -1,8 +1,10 @@
-import { appendAuditEvent, publishEvent, transition, withTenant, type GateRegistry, type RefusalCode, type TransitionDeps } from "@qms/kernel";
+import { appendAuditEvent, hasPermission, publishEvent, transition, withTenant, type GateRegistry, type RefusalCode, type TransitionDeps } from "@qms/kernel";
 import type { Credentials } from "@qms/kernel";
 import type pg from "pg";
 import { getRevision, revisionSignedContent, type RevisionView } from "./documents";
 import { notifyAfterAction } from "./notify";
+import { userMay } from "./permissions";
+import { DOC_REVISION_WORKFLOW } from "./workflow";
 import { closeReview, scheduleReview } from "./review-schedule";
 import { missingSections } from "./sections";
 
@@ -114,6 +116,15 @@ export async function actOnRevision(
   const rev = await getRevision(client, input.revisionId, true);
   if (["superseded", "obsolete", "withdrawn"].includes(rev.status)) {
     return { ok: false, code: "closed", message: `revision is ${rev.status}` };
+  }
+  // DOC-REQ-092: the kernel checks the permission tenant-wide; DOC narrows it to the document's type and department.
+  const transitionPermission = DOC_REVISION_WORKFLOW.transitions.find((t) => t.action === input.action)?.permission;
+  if (transitionPermission !== undefined) {
+    const me = await client.query<{ id: string | null }>(`SELECT NULLIF(current_setting('app.user_id', true), '') AS id`);
+    const userId = (me.rows as [{ id: string | null }])[0].id;
+    if (userId !== null && (await hasPermission(client, userId, transitionPermission)) && !(await userMay(client, userId, transitionPermission, { typeCode: rev.typeCode, department: rev.department }))) {
+      return { ok: false, code: "permission_denied", message: `${transitionPermission} does not cover ${[rev.typeCode, rev.department].filter(Boolean).join(" / ")}` };
+    }
   }
   if (input.action === "submit") {
     const missing = rev.authoringMode === "structured" ? missingSections(rev) : [];

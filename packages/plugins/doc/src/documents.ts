@@ -1,6 +1,6 @@
 import { appendAuditEvent, nextNumber, startWorkflow } from "@qms/kernel";
 import type pg from "pg";
-import { requirePermission } from "./permissions";
+import { requireDocPermission, requirePermission } from "./permissions";
 import type { TemplateSection } from "./types";
 
 export interface SectionValue {
@@ -177,7 +177,7 @@ export async function createDocument(
   client: pg.ClientBase,
   input: { typeCode: string; title: string; department?: string },
 ): Promise<{ documentId: string; docNumber: string; revisionId: string }> {
-  const userId = await requirePermission(client, "doc.document.create");
+  const userId = await requireDocPermission(client, "doc.document.create", { typeCode: input.typeCode, department: input.department ?? null });
   const types = await client.query<{ numbering_scheme: string; uses_department: boolean; template_key: string | null }>(
     `SELECT numbering_scheme, uses_department, template_key FROM doc.document_type WHERE code = $1`,
     [input.typeCode],
@@ -225,7 +225,9 @@ export async function startRevision(
   client: pg.ClientBase,
   input: { documentId: string; changeType: "substantive" | "periodic_no_change"; reason: string; changedSections?: string[] },
 ): Promise<{ revisionId: string; revisionNo: number }> {
-  const userId = await requirePermission(client, "doc.revision.author");
+  const doc = await client.query<{ type_code: string; department: string | null }>(`SELECT type_code, department FROM doc.document WHERE id = $1`, [input.documentId]);
+  const d = doc.rows[0];
+  const userId = d === undefined ? await requirePermission(client, "doc.revision.author") : await requireDocPermission(client, "doc.revision.author", { typeCode: d.type_code, department: d.department });
   return openRevision(client, userId, input);
 }
 

@@ -1,6 +1,8 @@
 #!/bin/sh
 # Rebuilds the PDF user guide (docs/user-guide/QMS-User-Guide.pdf) for every commit that changes the app, a package
 # or the guide, and adds it to the same commit. Enable once per clone: git config core.hooksPath .githooks
+# QMS_SKIP_GUIDE=1 skips the rebuild (the guide is then refreshed in a later commit).
+[ "${QMS_SKIP_GUIDE:-}" = "1" ] && { echo "pre-commit: user guide PDF not rebuilt (QMS_SKIP_GUIDE=1)" >&2; exit 0; }
 staged=$(git diff --cached --name-only --diff-filter=ACMRD)
 echo "$staged" | grep -qE '^(apps/web/(app|components|lib)/|packages/[^/]+/(src|migrations)/|packages/plugins/[^/]+/(src|migrations)/|packages/adapters/[^/]+/(src|migrations)/|docs/user-guide/[^/]+\.md|docs/user-guide/screenshots/)' || exit 0
 export PATH="/opt/homebrew/opt/node@24/bin:$PATH"
