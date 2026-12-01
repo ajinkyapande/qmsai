@@ -292,6 +292,13 @@ async function main(): Promise<void> {
   expect(reassigned.includes("Owner reassigned"), "document controller reassigned the owner");
   expect((await controller.get("/admin/document-access")).includes("Roles with document permissions"), "document controller opens document access");
   expect((await author.get("/admin/document-access")).includes("Only document controllers"), "others are refused document access settings");
+  // Audit trail (DOC-REQ-093) and QMS scope (DOC-REQ-072): readable by the controller; no scope is changed here.
+  const auditPage = (await controller.get(`${page}/audit`)).replace(/<!-- -->/g, "");
+  expect(auditPage.includes("Audit trail") && auditPage.includes("doc.document.created") && auditPage.includes("kernel.esign.signed"), "audit trail of the document shows creation and signatures");
+  const csv = await fetch(`${BASE}${page}/audit/csv`, { headers: { cookie: controller.cookieHeader } });
+  expect(csv.status === 200 && (await csv.text()).startsWith("seq,occurred_at_utc,actor,action"), "audit trail exports as CSV");
+  const badScope = await controller.submit("/admin/scope", (f) => f.html.includes('name="statement"'), { statement: "Smoke scope", reason: "smoke", password: "wrong-password" });
+  expect(badScope.includes("e-signature rejected"), "QMS scope refused without a valid signature");
   // Retention (DOC-REQ-080): rules need the controller's signature; no rule is changed here.
   const retentionPage = await controller.get("/admin/retention");
   expect(retentionPage.includes("Rules per document type") && retentionPage.includes("Old revisions"), "document controller opens retention");

@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Audit trail view and QMS scope (branches plugin/doc-14, app/audit-scope; DOC-REQ-072, 093)
+- "☰ Audit trail" on each document (document controllers): every event of the document, its revisions, workflow,
+  signatures and files; CSV export.
+- Administration → QMS scope: signed, versioned scope statement, regulatory roles and clause applicability with
+  justification (exclusions only in clauses 6-8), linked to the Quality Manual. Not filled in the demo (HoQ decision).
+- Smoke test 70 checks.
+
+
 ### Importing existing documents (branches kernel/workflow-start-at, plugin/doc-13, app/import; KER-REQ-162, DOC-REQ-016, 096, 097)
 - "Import from Word" on a draft fills its sections from a company-template .docx for the author to check.
 - Administration → Import: check a legacy SOP (dates, duplicates, history vs header, annexures, sections, signed copy),
