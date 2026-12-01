@@ -18,3 +18,4 @@ export { completePeriodicReview, configurePeriodicReview, type PeriodicReviewRes
 export { configureLayout, renderRevisionPdf, revisionPdfForDownload, storeApprovedPdf } from "./pdf";
 export { reassignOwner, setRoleScope, viewRevision } from "./access";
 export { acknowledgeRevision, acknowledgementRecord, configureReadAcknowledgement, getDistribution, listMyAcknowledgements, setDistribution } from "./distribution";
+export { compareRevisions, diffLines, searchDocuments, type SearchHit, type SectionComparison } from "./search";
