@@ -145,6 +145,26 @@ copy and is handed out stamped like rendered SOPs; a new revision starts from th
 ### `MAX_DOCUMENT_FILE_BYTES`
 `20 * 1024 * 1024` — the largest file accepted. · DOC-REQ-013
 
+## External documents register
+
+### `registerExternalDocument`
+`registerExternalDocument(client, { identifier, title, edition, source, ownerUserId, distribution, checkIntervalMonths, lastChecked }): Promise<id>`
+— needs `doc.admin`. A standard or regulation the QMS relies on (e.g. ISO 11607-1, EN 868-5). Identifiers are unique;
+the owner must be active. Schedules a reminder to the owner ("Check … for a newer edition") on
+`lastChecked + checkIntervalMonths`. Audited. · DOC-REQ-070
+
+### `recordExternalCheck`
+`recordExternalCheck(client, { externalId, checkedOn, outcome: "current" | "newer_edition", newEdition?, note? })` — the
+owner or a document controller. Logs the check permanently; a newer edition updates the register; the next check date
+and reminder move. Refused for withdrawn entries. Audited. · DOC-REQ-070
+
+### `withdrawExternalDocument`
+`withdrawExternalDocument(client, { externalId, reason })` — needs `doc.admin`; stops the reminders. Audited. · DOC-REQ-070
+
+### `listExternalDocuments`
+`listExternalDocuments(client): Promise<ExternalDocument[]>` — the register with owner name, last check, next check
+due and `overdue`; active entries first. · DOC-REQ-070
+
 ## Search and comparison
 
 ### `searchDocuments`
