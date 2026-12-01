@@ -1,6 +1,7 @@
 "use server";
 // PROTOTYPE server actions: parse forms, call tested packages, redirect with a message. No business rules here.
 import { actOnRevision, completePeriodicReview, createDocument, saveSection, startRevision, type RevisionAction } from "@qms/doc";
+import { markNotificationsRead } from "@qms/kernel";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import {
@@ -11,7 +12,7 @@ import {
   verifyTraining,
   type QuestionInput,
 } from "@qms/peo";
-import { asUser, currentUser, deliverEvents, qms, verifierFor } from "../lib/server";
+import { afterAction, asUser, currentUser, qms, verifierFor } from "../lib/server";
 
 const text = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -101,7 +102,7 @@ export async function revisionAction(form: FormData): Promise<void> {
       },
     ),
   );
-  if (result.ok) await deliverEvents();
+  if (result.ok) await afterAction();
   const target = result.ok
     ? withParam(`/documents/${revisionId}`, "ok", `"${action}" done — status is now ${result.status}.`)
     : withParam(
@@ -147,7 +148,7 @@ export async function periodicReviewAction(form: FormData): Promise<void> {
         credentials: { password: String(form.get("password") ?? "") },
       }),
     );
-    if (result.ok) await deliverEvents();
+    if (result.ok) await afterAction();
     if (!result.ok) target = withParam(`/documents/${revisionId}`, "error", `Periodic review refused (${result.code}): ${result.message}`);
     else if (result.newRevisionId) target = withParam(`/documents/${result.newRevisionId}`, "ok", "Periodic review recorded. A new revision draft was opened.");
     else target = withParam(`/documents/${revisionId}`, "ok", `Periodic review recorded. Next review due ${result.nextDueDate}.`);
@@ -246,10 +247,86 @@ export async function verifyTrainingAction(form: FormData): Promise<void> {
   let target: string;
   try {
     const r = await asUser(user, (c) => verifyTraining(c, verifierFor(user), { assignmentId, credentials: { password: String(form.get("password") ?? "") } }));
-    if (r.ok) await deliverEvents();
+    if (r.ok) await afterAction();
     target = r.ok ? withParam("/training", "ok", "Training verified.") : withParam("/training", "error", `Verification refused (${r.code}): ${r.message}`);
   } catch (e) {
     target = withParam("/training", "error", message(e));
+  }
+  redirect(target);
+}
+
+// ---------------------------------------------------------------- notifications
+
+export async function markAllReadAction(): Promise<void> {
+  const user = await currentUser();
+  await asUser(user, (c) => markNotificationsRead(c, user.userId));
+  redirect("/notifications");
+}
+
+// ---------------------------------------------------------------- user administration (AUTH-REQ-006..009)
+
+const roleKeys = (form: FormData) => form.getAll("roleKeys").map(String);
+
+async function adminAction(okMessage: string, fn: (adminUserId: string) => Promise<unknown>): Promise<never> {
+  const user = await currentUser();
+  let target: string;
+  try {
+    await fn(user.userId);
+    await afterAction();
+    target = withParam("/admin/users", "ok", okMessage);
+  } catch (e) {
+    target = withParam("/admin/users", "error", message(e));
+  }
+  redirect(target);
+}
+
+export async function inviteUserAction(form: FormData): Promise<void> {
+  const email = text(form, "email");
+  await adminAction(`Invitation sent to ${email}.`, (adminId) => qms().users.inviteUser(adminId, { email, name: text(form, "name"), roleKeys: roleKeys(form) }));
+}
+
+export async function resendInvitationAction(form: FormData): Promise<void> {
+  await adminAction("Invitation sent again.", (adminId) => qms().users.resendInvitation(adminId, text(form, "userId")));
+}
+
+export async function setUserRolesAction(form: FormData): Promise<void> {
+  await adminAction("Roles saved.", (adminId) =>
+    qms().users.setUserRoles(adminId, { userId: text(form, "userId"), roleKeys: roleKeys(form), reason: text(form, "reason") }),
+  );
+}
+
+export async function setUserActiveAction(form: FormData): Promise<void> {
+  const active = text(form, "active") === "true";
+  await adminAction(active ? "User enabled." : "User disabled.", (adminId) =>
+    qms().users.setUserActive(adminId, { userId: text(form, "userId"), active, reason: text(form, "reason") || (active ? "Re-enabled" : "Disabled") }),
+  );
+}
+
+// ---------------------------------------------------------------- passwords (public pages)
+
+export async function forgotPasswordAction(form: FormData): Promise<void> {
+  try {
+    await qms().users.requestPasswordReset(text(form, "email"));
+  } catch (e) {
+    console.error("password reset request failed", e);
+  }
+  // Same answer whether or not the address exists (AUTH-REQ-007).
+  redirect(withParam("/forgot-password", "ok", "If this address has an account, a link to choose a new password is on its way."));
+}
+
+export async function resetPasswordAction(form: FormData): Promise<void> {
+  const token = text(form, "token");
+  const password = String(form.get("password") ?? "");
+  let target: string;
+  if (password !== String(form.get("confirm") ?? "")) {
+    target = `/reset-password?token=${encodeURIComponent(token)}&error=${encodeURIComponent("The two passwords do not match.")}`;
+  } else {
+    try {
+      await qms().users.resetPassword(token, password);
+      target = withParam("/login", "ok", "Password saved. Sign in with your e-mail and new password.");
+    } catch (e) {
+      target = `/reset-password?token=${encodeURIComponent(token)}&error=${encodeURIComponent(message(e))}`;
+    }
   }
   redirect(target);
 }

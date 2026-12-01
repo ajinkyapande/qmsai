@@ -2,6 +2,7 @@
  * Upgrades the remote demo database in place (PROTOTYPE tooling): applies pending migrations and adds what newer
  * releases need, without touching existing users or passwords. Safe to run again: every step checks first.
  *  - periodic review: reviewer role/user, review settings
+ *  - administration: admin role and user (invitations by e-mail)
  *  - training (PEO): trainer/training-admin/staff roles, trainer user, everyone in "staff", training settings and
  *    matrix, then delivers past DOC events so existing approved/effective SOPs get their training assignments
  *
@@ -52,12 +53,14 @@ for (const dir of [KERNEL_MIGRATIONS_DIR, docManifest.migrationsDir, peoManifest
 await admin.end();
 
 const ROLES = [
+  { key: "admin", name: "Administrator", permissions: ["kernel.user.admin"] },
   { key: "reviewer", name: "Periodic reviewer", permissions: ["doc.revision.review"] },
   { key: "trainer", name: "Trainer", permissions: ["peo.assessment.author", "peo.training.verify"] },
   { key: "training_admin", name: "Training administrator", permissions: ["peo.admin"] },
   { key: "staff", name: "Staff (trained on SOPs)", permissions: [] },
 ];
 const NEW_USERS = [
+  { email: "admin@qms-demo.example", name: "Adi Admin", roles: ["admin"], does: "administrator: invites users, assigns roles" },
   { email: "reviewer@qms-demo.example", name: "Ravi Reviewer", roles: ["reviewer"], does: "periodic reviews of effective documents" },
   { email: "trainer@qms-demo.example", name: "Tara Trainer", roles: ["trainer"], does: "writes assessment questions, verifies training" },
 ];

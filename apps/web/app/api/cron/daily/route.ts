@@ -2,7 +2,7 @@
 // date has come (and whose training gate now passes), reminders/escalations.
 // Vercel sends "Authorization: Bearer <CRON_SECRET>"; anything else is refused. Both jobs are idempotent.
 import { activateDueRevisions } from "@qms/doc";
-import { dispatchEvents, runDueScan } from "@qms/kernel";
+import { deliverNotifications, dispatchEvents, runDueScan } from "@qms/kernel";
 import { reconcileAssignments } from "@qms/peo";
 import { qms, SUBSCRIBERS } from "../../../../lib/server";
 
@@ -20,5 +20,6 @@ export async function GET(request: Request): Promise<Response> {
   // Activation publishes events (e.g. superseded): deliver them in the same run.
   const events2 = await dispatchEvents(appPool, tenantId, SUBSCRIBERS);
   const due = await runDueScan(appPool, tenantId);
-  return Response.json({ ok: true, events: { delivered: events.delivered + events2.delivered, failed: events.failed + events2.failed }, training, activation, due });
+  const mail = await deliverNotifications(appPool, tenantId, qms().notifier);
+  return Response.json({ ok: true, mail, events: { delivered: events.delivered + events2.delivered, failed: events.failed + events2.failed }, training, activation, due });
 }

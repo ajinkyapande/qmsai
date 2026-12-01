@@ -2,8 +2,10 @@ import { ThemeToggle } from "../../components/theme-toggle";
 import { Flash } from "../../components/ui";
 import { signIn } from "../actions";
 
-export default async function LoginPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
-  const { error } = await searchParams;
+import Link from "next/link";
+
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ error?: string; ok?: string }> }) {
+  const { error, ok } = await searchParams;
   return (
     <div className="auth">
       <section className="auth-brand">
@@ -28,7 +30,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
               <h2>Sign in</h2>
               <ThemeToggle />
             </div>
-            <Flash error={error} />
+            <Flash error={error} ok={ok} />
             <form action={signIn} className="form">
               <label className="field">E-mail
                 <input name="email" type="email" required autoComplete="username" />
@@ -38,7 +40,8 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
               </label>
               <button type="submit">Sign in</button>
             </form>
-            <p className="small muted" style={{ marginBottom: 0 }}>Accounts are created by the administrator. Ask them for your login.</p>
+            <p className="small"><Link href="/forgot-password">Forgot your password?</Link></p>
+            <p className="small muted" style={{ marginBottom: 0 }}>Accounts are created by the administrator, who sends you an invitation by e-mail.</p>
           </div>
         </div>
       </section>

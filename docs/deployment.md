@@ -19,7 +19,18 @@
 
 ## Environment variables (production, all secret)
 `DATABASE_URL`, `AUTH_DATABASE_URL`, `QMS_TENANT_ID`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `ENABLE_EXPERIMENTAL_COREPACK`,
-`CRON_SECRET` (Vercel sends it to `/api/cron/daily`, daily 00:30 UTC; without it the route refuses every call).
+`CRON_SECRET` (Vercel sends it to `/api/cron/daily`, daily 00:30 UTC; without it the route refuses every call),
+`RESEND_API_KEY` (injected by the Resend Marketplace integration) and `EMAIL_FROM` (e.g. `QMS <noreply@your-domain>`).
+Without `RESEND_API_KEY` mails are only printed in the function log.
+
+## E-mail (Resend)
+- Installed through the Vercel Marketplace (Resend integration), which injects `RESEND_API_KEY`.
+- Until a domain is verified, `EMAIL_FROM=QMS <onboarding@resend.dev>` delivers **only to the Resend account owner's
+  address**; other recipients fail with 403 (visible as failed deliveries in `kernel.notification`, and as an error
+  when inviting). A `*.vercel.app` address can never send mail.
+- To mail everyone: buy or attach a domain in Vercel (Domains → Buy), add it in Resend (Domains → Add → Auto
+  Configure, which writes the DNS records into Vercel), wait for "Verified", set `EMAIL_FROM=QMS <noreply@<domain>>`
+  and redeploy.
 The Supabase integration also injects `POSTGRES_*` / `SUPABASE_*` variables; the app does not use them at runtime.
 
 ## Steps (repeatable)

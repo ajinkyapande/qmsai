@@ -141,6 +141,11 @@ async function screens(): Promise<void> {
 
     const checker = await signIn(browser, "checker");
     await shot(checker, "09-checker-tasks", "My tasks");
+    const topbar = await checker.$(".topbar");
+    await topbar?.screenshot({ path: path.join(SHOTS, "24-bell.png") as `${string}.png` });
+    console.log("  shot 24-bell");
+    await checker.goto(`${BASE}/notifications`, { waitUntil: "networkidle0" });
+    await shot(checker, "25-notifications");
     await checker.goto(docUrl, { waitUntil: "networkidle0" });
     await shot(checker, "10-check", "Password");
     await submitForm(checker, 'input[name="action"][value="check"]', { password: pw("checker") });
@@ -194,6 +199,26 @@ async function screens(): Promise<void> {
     await submitForm(reviewer, 'select[name="outcome"]', { outcome: "no_change", password: pw("reviewer") });
     await shot(reviewer, "15-periodic-draft");
 
+
+    // Administration: invite a user; the invitation link opens the choose-password page.
+    const adminPage = await signIn(browser, "admin");
+    await adminPage.goto(`${BASE}/admin/users`, { waitUntil: "networkidle0" });
+    await adminPage.type('input[name="name"]', "Neha Sharma");
+    const invitee = `neha.${Date.now()}@qms-demo.example`;
+    await adminPage.type('input[name="email"]', invitee);
+    const checkerRole = await adminPage.$('input[name="roleKeys"][value="checker"]');
+    await checkerRole?.click();
+    await shot(adminPage, "26-invite", "Invite a user");
+    await afterSubmit(adminPage, adminPage.url(), () => adminPage.click('form#invite button[type="submit"]'));
+    await shot(adminPage, "27-users");
+    const outbox = readFileSync(path.join(ROOT, "apps/web/.mail-outbox.local"), "utf8").split("\n").filter((l) => l.includes(invitee)).at(-1) ?? "";
+    const link = /(https?:\/\/\S+\/api\/auth\/reset-password\/[^\s"\\]+)/.exec(outbox)?.[1];
+    if (link === undefined) throw new Error("no invitation link in the local mail outbox");
+    const visitor = await (await browser.createBrowserContext()).newPage();
+    await visitor.setViewport({ width: 1280, height: 860 });
+    await visitor.emulateMediaFeatures([{ name: "prefers-color-scheme", value: "light" }]);
+    await visitor.goto(link, { waitUntil: "networkidle0" });
+    await shot(visitor, "28-set-password");
 
     await author.emulateMediaFeatures([{ name: "prefers-color-scheme", value: "dark" }]);
     await author.goto(`${BASE}/`, { waitUntil: "networkidle0" });

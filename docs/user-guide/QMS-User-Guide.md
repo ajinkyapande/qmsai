@@ -31,6 +31,7 @@ this text on every commit that changes the app or the guide, so it always matche
 | Every user (trainee) | Take the training assessment, or confirm "read and understood" | "Trained — assessment submitted" / "Read and understood" |
 | Periodic reviewer (Ravi Reviewer) | **Record review** of an effective document | "Reviewed — no change required" / "Reviewed — revision required" |
 | Document controller (Dev Controller) | Set up document types, templates, numbering and review rules | — |
+| Administrator (Adi Admin) | Invite employees by e-mail, assign roles, disable users who leave | — |
 
 **Separation of duties** is enforced by the system: the checker cannot be the author, and the approver can be neither
 the author nor the checker of the same revision.
@@ -48,12 +49,41 @@ A change always means a new revision with a reason.
 
 ## 2. Signing in
 
-Open the address you were given and sign in with your e-mail and password. There is no self-registration: accounts are
-created by the administrator. After 12 hours you are asked to sign in again.
+Open the address you were given and sign in with your e-mail and password. There is no self-registration: the
+administrator invites you by e-mail (chapter 11). The invitation link opens a page where you choose your password: at
+least 12 characters. That password is also your electronic signature, so keep it to yourself. If you forget it, use
+**Forgot your password?** on the sign-in page; a link valid for one hour is e-mailed to you. After 12 hours you are
+asked to sign in again.
+
+![Choose your password](screenshots/28-set-password.png)
 
 ![Sign-in page](screenshots/01-sign-in.png)
 
-## 3. The dashboard
+## 3. Notifications: the bell and e-mails
+
+The bell at the top right of every page shows how many notifications you have not read yet.
+
+![Notification bell](screenshots/24-bell.png)
+
+You are notified in the app **and by e-mail** when something needs you or concerns your work:
+
+| When | Who is notified |
+|---|---|
+| An author submits a revision | Everyone who may check it (not the author): "Approval request: please check …" |
+| A checker checks it | Everyone who may approve it (not the author or checker): "Approval request: please approve …" |
+| An approver approves it | The author and the checker: "Approved: …, effective …" |
+| A revision is returned, rejected or withdrawn | The author |
+| Training is assigned / verified | The trainee |
+| Training is passed and waits for verification | The trainers (not the trainee) |
+| A reminder or an overdue warning is due | The person responsible |
+
+E-mails contain only the subject and a link into the QMS, never the content of the document. Click the bell to see
+**Needs your attention** (your open tasks) and all notifications, newest first. Opening a notification marks it read;
+**Mark all read** clears the badge.
+
+![Notifications page](screenshots/25-notifications.png)
+
+## 4. The dashboard
 
 **My tasks** lists everything waiting for *you*, oldest first: drafts to submit, revisions to check or approve, and
 documents due for periodic review within 30 days. The **Training** card lists training to take or to verify. The tiles show document counts, and **Notifications** lists
@@ -61,7 +91,7 @@ reminders and escalations from the daily check.
 
 ![Dashboard](screenshots/02-dashboard.png)
 
-## 4. Creating a document (Author)
+## 5. Creating a document (Author)
 
 ### Step 1 — Open Documents
 
@@ -109,7 +139,7 @@ After submitting, the revision is **In review** and the draft is locked.
 
 ![Revision in review](screenshots/08-in-review.png)
 
-## 5. Checking (Checker)
+## 6. Checking (Checker)
 
 The revision appears in the checker's **My tasks**.
 
@@ -122,7 +152,7 @@ Open it, read the content, and either:
 
 ![Check with e-signature](screenshots/10-check.png)
 
-## 6. Approving (Approver)
+## 7. Approving (Approver)
 
 Open the revision from **My tasks**, choose the **effective date** (today or later) and sign "Approved for issue".
 **Reject** sends it back to the author with a reason.
@@ -142,7 +172,7 @@ The document page shows all three e-signatures with names and times (below) and 
 
 ![Signatures and history](screenshots/13-signatures.png)
 
-## 7. Training on a new revision (Trainer and trainees)
+## 8. Training on a new revision (Trainer and trainees)
 
 When a revision that requires training is **approved**, everyone the company's training matrix names gets a training
 task with a due date (14 days in the demo), plus reminders. In this demo, everyone is trained on every SOP. In real use
@@ -197,7 +227,7 @@ The document's **Training** card is the training record: trainee, status, attemp
 When a newer revision replaces this one, open training on the old revision is cancelled, and new training is
 assigned for the new revision. Completed training records are kept.
 
-## 8. Periodic review (Reviewer)
+## 9. Periodic review (Reviewer)
 
 Every effective document must be reviewed before its **review-due date**. The owner gets reminders before the due date
 (30, 15 and 0 days in the demo). If the review is overdue, it escalates to the document controller after 7 days.
@@ -213,11 +243,11 @@ Open the document and use **Periodic review**:
 
 ![Periodic review](screenshots/14-periodic-review.png)
 
-The new draft opened by the review then follows chapters 4–7.
+The new draft opened by the review then follows chapters 5–8.
 
 ![Draft opened by the periodic review](screenshots/15-periodic-draft.png)
 
-## 9. Other actions
+## 10. Other actions
 
 - **Start revision** (on an effective document with no open draft): substantive change or periodic revision without
   change. A reason is required.
@@ -226,7 +256,25 @@ The new draft opened by the review then follows chapters 4–7.
 - **Actions you are not allowed to do** may be shown with the permission they need. The system refuses them when you
   try, and nothing changes.
 
-## 10. Appearance: dark mode and phones
+## 11. Administration: inviting users (Administrator)
+
+Only administrators see **Administration → Users**. To add an employee, enter their name and e-mail, tick their
+roles (for example Checker), and click **Send invitation**.
+
+![Invite a user](screenshots/26-invite.png)
+
+The employee receives an e-mail "You are invited to the QMS" with a **Set my password** button. The link works once,
+for 72 hours. **Send invitation again** sends a fresh link.
+
+The users list shows everyone with their roles and status. Under **Manage** you can:
+- change roles: give a reason, which is kept in the audit trail;
+- **Disable user** for someone who left: they can no longer sign in, and their records stay.
+
+Administrators cannot remove their own administrator role or disable themselves, so the company is never locked out.
+
+![Users](screenshots/27-users.png)
+
+## 12. Appearance: dark mode and phones
 
 The app follows your device's light or dark setting. The theme button at the bottom of the menu switches between
 **Auto**, **Light** and **Dark**.
@@ -237,8 +285,8 @@ On a phone, the menu moves to the top and tables become cards.
 
 ![Phone view (mobile)](screenshots/17-mobile.png)
 
-## 11. Questions and limits of this prototype
+## 13. Questions and limits of this prototype
 
-- Demo data only. User administration, password reset and multi-factor sign-in screens are not built yet.
+- Demo data only. Multi-factor sign-in is not built yet.
 - Training-matrix and training-rule settings have no screens yet; they are set up by the administrator.
 - Report problems with a screenshot and the time they happened. Every action is in the audit trail.

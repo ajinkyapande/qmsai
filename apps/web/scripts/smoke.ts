@@ -5,9 +5,12 @@
  * and checks the refusals in between.
  * Usage: pnpm --filter @qms/web smoke   (BASE_URL defaults to http://localhost:3000)
  */
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 
 const BASE = process.env.BASE_URL ?? "http://localhost:3000";
+/** Locally, mails are written to apps/web/.mail-outbox.local, so invitation links can be followed. */
+const LOCAL = /localhost|127\.0\.0\.1/.test(BASE);
+const OUTBOX = new URL("../.mail-outbox.local", import.meta.url);
 /** Logins come from the seed's credentials file: "<name> <email> <password> <description>". */
 const LOGINS = Object.fromEntries(
   readFileSync(new URL("../.demo-credentials.local", import.meta.url), "utf8")
@@ -47,14 +50,23 @@ function forms(html: string): Form[] {
 
 class Browser {
   private cookie = "";
+  get cookieHeader(): string {
+    return this.cookie;
+  }
   constructor(private readonly who: string) {}
 
   async signIn(): Promise<void> {
-    const res = await fetch(`${BASE}/api/auth/sign-in/email`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Origin: BASE },
-      body: JSON.stringify({ email: this.who, password: passwordOf(this.who) }),
-    });
+    let res: Response;
+    // Better Auth rate-limits sign-ins per client address in production (HTTP 429): wait and retry like a person would.
+    for (let attempt = 0; ; attempt++) {
+      res = await fetch(`${BASE}/api/auth/sign-in/email`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Origin: BASE },
+        body: JSON.stringify({ email: this.who, password: passwordOf(this.who) }),
+      });
+      if (res.status !== 429 || attempt >= 5) break;
+      await new Promise((resolve) => setTimeout(resolve, 5_000));
+    }
     if (res.status !== 200) throw new Error(`sign-in of ${this.who} failed: ${res.status}`);
     this.cookie = res.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
   }
@@ -126,6 +138,18 @@ async function main(): Promise<void> {
   expect(badPassword.includes("signature_rejected"), "submit refused with a wrong password");
   expect((await author.submit(page, (f) => f.fields.action === "submit", { password: pw.author })).includes("status is now in_review"), "author submitted (Prepared)");
 
+  // Notifications: the checker is asked to check, sees the bell badge, and opening the notification marks it read.
+  const docNo = /RGI-SOP-SCM-\d+/.exec(created)?.[0] as string;
+  const checkerInbox = await checker.get("/notifications");
+  const request = new RegExp(`href="/notifications/([0-9a-f-]{36})"[\\s\\S]{0,400}?Approval request: please check ${docNo} Rev 00`).exec(checkerInbox);
+  expect(request !== null, "checker notified: approval request to check");
+  expect(/class="bell-badge">\d+/.test(checkerInbox), "bell shows unread notifications");
+  const opened = await fetch(`${BASE}/notifications/${request?.[1]}`, { headers: { cookie: checker.cookieHeader }, redirect: "manual" });
+  expect((opened.headers.get("location") ?? "").endsWith(page), "opening the notification goes to the document");
+  const after = await checker.get("/notifications");
+  expect(!new RegExp(`class="unread"><a href="/notifications/${request?.[1]}"`).test(after), "opened notification is marked read");
+  expect(!(await author.get("/notifications")).includes(`please check ${docNo}`), "the author is not asked to check their own SOP");
+
   const authorChecks = await author.submit(page, (f) => f.fields.action === "check", { password: pw.author });
   expect(authorChecks.includes("permission_denied"), "author cannot check");
   expect((await checker.submit(page, (f) => f.fields.action === "check", { password: pw.checker })).includes("status is now pending_approval"), "checker checked");
@@ -182,6 +206,31 @@ async function main(): Promise<void> {
   expect(reviewed.includes("Periodic review recorded") && !reviewed.startsWith(page), "periodic review (no change) opened a new revision draft");
   const draft = await author.get(reviewed.split("?")[0] as string);
   expect(draft.includes("No change, periodic revision"), "draft carries the reason 'No change, periodic revision'");
+  // Administration: only the admin manages users; locally, an invitation is followed through to a first sign-in.
+  expect((await author.get("/admin/users")).includes("Only administrators can manage users."), "non-admin is refused the user administration");
+  const adminUser = new Browser("admin@qms-demo.example");
+  await adminUser.signIn();
+  expect((await adminUser.get("/admin/users")).includes("Invite a user"), "admin opens user administration");
+  if (LOCAL) {
+    const invitee = `new.checker.${Date.now()}@qms-demo.example`;
+    const invited = await adminUser.submit("/admin/users", (f) => f.html.includes('name="name"'), { name: "Neha Checker", email: invitee, roleKeys: "checker" });
+    expect(invited.includes(`Invitation sent to ${invitee}`), "admin invited a user with the Checker role");
+    const mail = existsSync(OUTBOX) ? readFileSync(OUTBOX, "utf8").split("\n").filter((l) => l.includes(invitee)).at(-1) : undefined;
+    const link = mail ? /(https?:\/\/\S+\/api\/auth\/reset-password\/[^\s"\\]+)/.exec(mail)?.[1] : undefined;
+    expect(link !== undefined, "invitation e-mail contains a set-password link");
+    const landing = await fetch(link as string, { redirect: "manual" });
+    const resetPage = new URL(landing.headers.get("location") as string, BASE);
+    expect(resetPage.pathname === "/reset-password" && resetPage.searchParams.has("token"), "link opens the choose-password page");
+    const visitor = new Browser(invitee);
+    const saved = await visitor.submit(`${resetPage.pathname}${resetPage.search}`, (f) => "token" in f.fields, { password: "neha chooses this one", confirm: "neha chooses this one" });
+    expect(saved.includes("Password saved"), "invitee chose a password");
+    const signIn = await fetch(`${BASE}/api/auth/sign-in/email`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Origin: BASE },
+      body: JSON.stringify({ email: invitee, password: "neha chooses this one" }),
+    });
+    expect(signIn.status === 200, "invited user signs in with the new password");
+  }
   console.log("\nSmoke test passed.");
 }
 

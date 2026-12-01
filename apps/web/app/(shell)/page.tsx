@@ -117,7 +117,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           <ul className="timeline">
             {inbox.map((n) => (
               <li key={n.id}>
-                <Link href={n.link}>{n.title}</Link>
+                <a href={`/notifications/${n.id}`} className={n.readAt === null ? "strong" : ""}>{n.title}</a>
                 <div className="when">{n.createdAt.toISOString().replace("T", " ").slice(0, 16)} UTC</div>
               </li>
             ))}

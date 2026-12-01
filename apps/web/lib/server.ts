@@ -1,5 +1,7 @@
-import { createAuth, createAuthPool, passwordVerifier, resolveAppUser } from "@qms/auth";
-import { dispatchEvents, GateRegistry, withTenant } from "@qms/kernel";
+import { appendFileSync } from "node:fs";
+import { createAuth, createAuthPool, createUserAdmin, passwordVerifier, resolveAppUser, type UserMail } from "@qms/auth";
+import { composeEmail, consoleSender, notifierFor, resendSender, type SendEmail } from "@qms/email";
+import { deliverNotifications, dispatchEvents, GateRegistry, withTenant } from "@qms/kernel";
 import { peoSubscriber, registerPeoGates } from "@qms/peo";
 import { nextCookies } from "better-auth/next-js";
 import { headers } from "next/headers";
@@ -10,6 +12,27 @@ function env(name: string): string {
   const value = process.env[name];
   if (!value) throw new Error(`Missing ${name}: run "pnpm --filter @qms/web seed" to create .env.local`);
   return value;
+}
+
+/**
+ * Resend when RESEND_API_KEY and EMAIL_FROM are set (EMAIL-REQ-001); otherwise mails are printed, and in local
+ * development also appended to apps/web/.mail-outbox.local (git-ignored) so the smoke test can follow invitation links.
+ */
+function mailSender(): SendEmail {
+  const apiKey = process.env.RESEND_API_KEY;
+  if (apiKey) return resendSender({ apiKey, from: env("EMAIL_FROM") });
+  const local = process.env.NODE_ENV !== "production";
+  return consoleSender((line) => {
+    console.log(line);
+    if (local) appendFileSync(".mail-outbox.local", `${JSON.stringify({ at: new Date().toISOString(), mail: line })}\n`);
+  });
+}
+
+/** Wording of invitation and password-reset mails (only a link; no record content). */
+function userMail(m: UserMail) {
+  return m.kind === "invitation"
+    ? composeEmail(m.to, "You are invited to the QMS", `Hello ${m.name}, ${m.invitedBy} has invited you to the QMS. Choose your password with this link (valid 72 hours).`, "Set my password", m.url)
+    : composeEmail(m.to, "Reset your QMS password", `Hello ${m.name}, use this link within one hour to choose a new password. If you did not ask for it, ignore this mail.`, "Choose a new password", m.url);
 }
 
 const globals = globalThis as unknown as { qms?: ReturnType<typeof create> };
@@ -28,7 +51,18 @@ function create() {
   });
   const gates = new GateRegistry();
   registerPeoGates(gates); // PEO answers doc.revision.make_effective (QM p47, per tenant setting)
-  return { appPool, authPool, auth, tenantId: env("QMS_TENANT_ID"), gates };
+  const tenantId = env("QMS_TENANT_ID");
+  const baseURL = env("BETTER_AUTH_URL");
+  const send = mailSender();
+  const users = createUserAdmin({
+    appPool,
+    tenantId,
+    authPool,
+    secret: env("BETTER_AUTH_SECRET"),
+    baseURL,
+    sendMail: (m) => send(userMail(m)),
+  });
+  return { appPool, authPool, auth, tenantId, gates, users, notifier: notifierFor(send, baseURL), mailMode: process.env.RESEND_API_KEY ? "resend" : "console" };
 }
 
 /** One set of pools per server process (dev hot reload keeps them on globalThis). */
@@ -77,4 +111,20 @@ export async function deliverEvents(): Promise<void> {
   } catch (e) {
     console.error("event delivery failed; the daily job retries", e);
   }
+}
+
+/** Sends queued notifications by e-mail; failures stay queued for the daily job (KER-REQ-176). */
+export async function deliverMail(): Promise<void> {
+  const { appPool, tenantId, notifier } = qms();
+  try {
+    await deliverNotifications(appPool, tenantId, notifier);
+  } catch (e) {
+    console.error("mail delivery failed; the daily job retries", e);
+  }
+}
+
+/** After an action: deliver events (which may add notifications), then mail the notifications. */
+export async function afterAction(): Promise<void> {
+  await deliverEvents();
+  await deliverMail();
 }
