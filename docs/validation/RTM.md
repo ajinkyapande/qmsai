@@ -152,3 +152,4 @@ cannot check, Checked, Approved for issue -> effective, signatures and generated
 | AUTH-REQ-008 Role changes with reason; no self-lockout | 5.5.1 | packages/adapters/auth/test/users.test.ts | Pass |
 | AUTH-REQ-009 Disable / re-enable users | 5.5.1 | packages/adapters/auth/test/users.test.ts | Pass |
 | DOC-REQ-100 Approval request / decision notifications | 5.5.3, 4.2.4 | packages/plugins/doc/test/notifications.test.ts | Pass |
+| PEO-REQ-041 Training notifications | 6.2, 5.5.3 | packages/plugins/peo/test/notifications.test.ts | Pass |

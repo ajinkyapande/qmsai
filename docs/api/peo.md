@@ -7,6 +7,10 @@ to [docs/requirements/PEO.md](../requirements/PEO.md). A test fails if an export
 PEO never imports DOC: it learns about revisions from DOC's events and answers DOC through the gate
 `doc.revision.make_effective`.
 
+Notifications (PEO-REQ-041, in-app and e-mail through the kernel Notifier): `peo.training_assigned` to the trainee
+when an assignment is created; `peo.training_to_verify` to trainers (not the trainee) after a pass or acknowledgement;
+`peo.training_completed` to the trainee after verification.
+
 ## Setup
 
 ### `peoManifest`

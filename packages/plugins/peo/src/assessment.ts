@@ -1,4 +1,4 @@
-import { appendAuditEvent, signRecord, type CredentialVerifier, type Credentials } from "@qms/kernel";
+import { appendAuditEvent, createNotifications, signRecord, type CredentialVerifier, type Credentials } from "@qms/kernel";
 import type pg from "pg";
 import { attemptsOf, currentUserId, loadAssignment, type AssignmentRow, type AttemptSummary } from "./assignment";
 import { isCorrect, loadBank } from "./questions";
@@ -98,6 +98,22 @@ async function record(
     recordVersion: attemptNo,
     after: { revisionId: a.revision_id, revisionNo: a.revision_no, score: fields.score, maxScore: fields.maxScore, percent: fields.percent, passed: fields.passed },
   });
+  if (fields.passed) {
+    // PEO-REQ-041: trainers (never the trainee) are asked to verify.
+    const trainers = await client.query<{ id: string }>(
+      `SELECT DISTINCT u.id FROM kernel.app_user u JOIN kernel.user_role ur ON ur.user_id = u.id
+         JOIN kernel.role_permission rp ON rp.role_key = ur.role_key AND rp.permission = 'peo.training.verify'
+        WHERE u.status = 'active' AND u.id <> $1`,
+      [a.user_id],
+    );
+    await createNotifications(client, {
+      userIds: trainers.rows.map((t) => t.id),
+      kind: "peo.training_to_verify",
+      title: `Training to verify: ${a.doc_number} Rev ${String(a.revision_no).padStart(2, "0")}`,
+      link: "/training",
+      dedupeKey: `peo:verify:${a.id}`,
+    });
+  }
   return { ok: true, attemptNo, passed: fields.passed, score: fields.score, maxScore: fields.maxScore, percent: fields.percent };
 }
 

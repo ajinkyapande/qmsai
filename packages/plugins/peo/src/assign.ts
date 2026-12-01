@@ -1,4 +1,4 @@
-import { appendAuditEvent, completeDueItem, scheduleDueItem, withTenant, type DomainEvent, type Subscriber } from "@qms/kernel";
+import { appendAuditEvent, completeDueItem, createNotifications, scheduleDueItem, withTenant, type DomainEvent, type Subscriber } from "@qms/kernel";
 import type pg from "pg";
 import { z } from "zod";
 import { requiredTrainees } from "./matrix";
@@ -57,6 +57,14 @@ async function assignRevision(client: pg.ClientBase, rev: TrackedRevision, setti
       dueAt: new Date(`${row.due}T00:00:00Z`),
       reminderDays: settings.reminderDays,
       assigneeUserId: userId,
+    });
+    // PEO-REQ-041: the trainee hears about it at once (in the app and by e-mail).
+    await createNotifications(client, {
+      userIds: [userId],
+      kind: "peo.training_assigned",
+      title: `Training assigned: ${rev.doc_number} Rev ${String(rev.revision_no).padStart(2, "0")}, due ${row.due}`,
+      link: `/training/${row.id}`,
+      dedupeKey: `peo:assigned:${row.id}`,
     });
     created.push(userId);
   }

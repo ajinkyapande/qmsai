@@ -1,4 +1,4 @@
-import { appendAuditEvent, completeDueItem, publishEvent, signRecord, type CredentialVerifier, type Credentials } from "@qms/kernel";
+import { appendAuditEvent, completeDueItem, createNotifications, publishEvent, signRecord, type CredentialVerifier, type Credentials } from "@qms/kernel";
 import type pg from "pg";
 import { TRAINING_KIND } from "./assign";
 import { attemptsOf, loadAssignment } from "./assignment";
@@ -42,5 +42,12 @@ export async function verifyTraining(
   const facts = { assignmentId: a.id, userId: a.user_id, documentId: a.document_id, revisionId: a.revision_id, docNumber: a.doc_number, revisionNo: a.revision_no };
   await appendAuditEvent(client, { action: "peo.training.completed", recordType: "peo.assignment", recordId: a.id, recordVersion: passed.attemptNo, after: facts });
   await publishEvent(client, { type: "peo.training.completed", version: 1, payload: facts });
+  await createNotifications(client, {
+    userIds: [a.user_id],
+    kind: "peo.training_completed",
+    title: `Training complete: ${a.doc_number} Rev ${String(a.revision_no).padStart(2, "0")}`,
+    link: `/training/${a.id}`,
+    dedupeKey: `peo:done:${a.id}`,
+  });
   return { ok: true };
 }
