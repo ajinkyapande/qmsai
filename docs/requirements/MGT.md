@@ -20,3 +20,19 @@ seed fills them and is marked as demo.
 | MGT-REQ-006 | An action that names a controlled document is completed automatically when a new revision of that document becomes effective after the change was approved (DOC event; MGT does not read DOC) | brief M-05 (link M-01) | M |
 | MGT-REQ-007 | The QA Head closes the change with closure evidence and an e-signature only when every action is done or cancelled; a closed, rejected or cancelled change cannot be changed. Assessors, action owners, the QA Head and the initiator are notified at their steps | 4.1.4, 4.2.5; brief M-05 | M |
 | MGT-REQ-008 | Change register and "my change tasks" lists; per-change audit trail; every MGT table tenant-isolated; actions need `mgt.admin`, `mgt.change.raise`, `mgt.change.assess` or `mgt.change.approve` | 4.2.5; CLAUDE.md | M |
+
+## Part 2: quality policy and objectives (brief M-04; ISO 13485 5.3, 5.4.1)
+
+Sources: brief M-04 (objective statement, KPI metric, target value, owner, timeline; actual vs target with RAG status;
+escalation if Red for 2 consecutive periods; roles Management Representative and department heads); D1 gap analysis
+5.3 ("understood" needs evidence such as acknowledgement), 5.4.1 (measurable objectives), §4 (RAG mechanism and
+escalation are optional, Q-035). Auto-pulled KPI values need QEV/CUS (later); the quarterly PDF/PPT report is later.
+
+| ID | Requirement | ISO / source | Priority |
+|---|---|---|---|
+| MGT-REQ-010 | Top management (`mgt.policy.approve`) publishes the quality policy as a new numbered version with an e-signature and an optional review-due date; every version is kept and the current one is shown to all users | 5.3; brief M-04 | M |
+| MGT-REQ-011 | Publishing a policy version notifies every active user, who confirms they have read and understood it; the system lists who has and has not confirmed the current version | 5.3 (communicated, understood); D1 5.3 | M |
+| MGT-REQ-012 | The Management Representative (`mgt.objective.manage`) defines measurable quality objectives: reference, statement, KPI metric and unit, direction (higher or lower is better), target, owner, department, measurement period and timeline. Changes and retirement need a reason and are audited with before/after | 5.4.1; brief M-04 | M |
+| MGT-REQ-013 | The objective owner or the Management Representative records the actual value for a period; a second value for the same period is a correction with a reason, and earlier values are kept | 5.4.1, 4.2.5 | M |
+| MGT-REQ-014 | Each period is rated against the target: met (green) or not met (red); if the tenant sets an amber band (percent of target), a miss within the band is amber. Optionally (tenant setting, off by default) holders of a chosen permission are notified after N consecutive red periods | brief M-04; D1 §4 (optional, Q-035) | S |
+| MGT-REQ-015 | Objectives dashboard: every active objective with its latest value, status and trend, and each objective's full measurement history | 5.4.1; brief M-04 | M |

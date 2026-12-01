@@ -5,3 +5,19 @@ export { actOnChange, changeAuditTrail, editChange, getChange, listChanges, list
 export { assessChange, type AssessResult } from "./assessment";
 export { addAction, cancelAction, completeAction, mgtSubscriber } from "./actions";
 export { registerMgtGates } from "./gate";
+export { acknowledgePolicy, policyAcknowledgements, publishQualityPolicy, qualityPolicyVersions, type PolicyVersion, type PublishPolicyResult } from "./policy";
+export {
+  configureObjectives,
+  defineObjective,
+  getObjective,
+  objectivesDashboard,
+  rate,
+  recordMeasurement,
+  updateObjective,
+  type Measurement,
+  type ObjectiveFields,
+  type ObjectiveSettings,
+  type ObjectiveSummary,
+  type ObjectiveView,
+  type Rating,
+} from "./objectives";

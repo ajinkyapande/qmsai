@@ -3,7 +3,7 @@
 **Generated** by `pnpm rtm` from `docs/requirements/*.md` and the `@req(…)` tags in package tests. Do not edit by hand.
 A requirement is *tested* when at least one test carries its tag; the tests pass when `pnpm verify` is green.
 
-Requirements: 166 · tested: 163 · not yet built: 3 (of which must-have: DOC-REQ-023)
+Requirements: 172 · tested: 169 · not yet built: 3 (of which must-have: DOC-REQ-023)
 
 | Requirement | ISO / source | Priority | Test file(s) | Status |
 |---|---|---|---|---|
@@ -157,6 +157,12 @@ Requirements: 166 · tested: 163 · not yet built: 3 (of which must-have: DOC-RE
 | MGT-REQ-006 An action that names a controlled document is completed automatically when a new revision of that document bec | brief M-05 (link M-01) | M | packages/plugins/mgt/test/change.test.ts | Tested |
 | MGT-REQ-007 The QA Head closes the change with closure evidence and an e-signature only when every action is done or cance | 4.1.4, 4.2.5; brief M-05 | M | packages/plugins/mgt/test/change.test.ts | Tested |
 | MGT-REQ-008 Change register and "my change tasks" lists; | 4.2.5; CLAUDE.md | M | packages/plugins/mgt/test/change.test.ts<br>packages/plugins/mgt/test/manifest.test.ts | Tested |
+| MGT-REQ-010 Top management (mgt.policy.approve) publishes the quality policy as a new numbered version with an e-signature | 5.3; brief M-04 | M | packages/plugins/mgt/test/policy-objectives.test.ts | Tested |
+| MGT-REQ-011 Publishing a policy version notifies every active user, who confirms they have read and understood it; | 5.3 (communicated, understood); D1 5.3 | M | packages/plugins/mgt/test/policy-objectives.test.ts | Tested |
+| MGT-REQ-012 The Management Representative (mgt.objective.manage) defines measurable quality objectives: reference, stateme | 5.4.1; brief M-04 | M | packages/plugins/mgt/test/policy-objectives.test.ts | Tested |
+| MGT-REQ-013 The objective owner or the Management Representative records the actual value for a period; | 5.4.1, 4.2.5 | M | packages/plugins/mgt/test/policy-objectives.test.ts | Tested |
+| MGT-REQ-014 Each period is rated against the target: met (green) or not met (red); | brief M-04; D1 §4 (optional, Q-035) | S | packages/plugins/mgt/test/policy-objectives.test.ts | Tested |
+| MGT-REQ-015 Objectives dashboard: every active objective with its latest value, status and trend, and each objective's ful | 5.4.1; brief M-04 | M | packages/plugins/mgt/test/policy-objectives.test.ts | Tested |
 | PEO-REQ-001 A PEO admin configures training per tenant: when training is assigned (on **approval** or on **effectivity** o | 6.2; QM p47; Q-001, Q-040 | M | packages/plugins/peo/test/setup.test.ts | Tested |
 | PEO-REQ-002 Training matrix: for a document type and a department (or every department) the tenant lists the roles whose h | 6.2(a); QM p56; Q-060 | M | packages/plugins/peo/test/setup.test.ts | Tested |
 | PEO-REQ-010 When a revision that requires training reaches the configured point (approved or effective), every active user | 6.2(b), 6.2(e) | M | packages/plugins/peo/test/assign.test.ts | Tested |
