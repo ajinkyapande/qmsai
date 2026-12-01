@@ -4,6 +4,7 @@ import { Flash, rev2, StatusBadge } from "../../../../components/ui";
 import { asUser, currentUser } from "../../../../lib/server";
 import { hasPermission } from "@qms/kernel";
 import { DistributionCard } from "./distribution-card";
+import { FormSchemaCard } from "./form-schema-card";
 import { TrainingCard } from "./training-card";
 import { attachFileAction, importDocxIntoDraftAction, reassignOwnerAction } from "../../../actions";
 import { periodicReviewAction, revisionAction, saveSectionAction, startRevisionAction } from "../../../actions";
@@ -93,6 +94,7 @@ export default async function RevisionPage({
         )
       ).rows,
       canReview: await hasPermission(c, user.userId, "doc.revision.review"),
+      mayAuthor: await hasPermission(c, user.userId, "doc.revision.author"),
       pdfSha256: (await c.query<{ pdf_sha256: string | null }>(`SELECT pdf_sha256 FROM doc.revision WHERE id = $1`, [revisionId])).rows[0]?.pdf_sha256 ?? null,
       openRevision: (
         await c.query(`SELECT 1 FROM doc.revision WHERE document_id = $1 AND status IN ('draft','in_review','pending_approval','approved')`, [
@@ -117,6 +119,8 @@ export default async function RevisionPage({
   const actions = state === null ? [] : DOC_REVISION_WORKFLOW.transitions.filter((t) => t.from.includes(state));
   const today = new Date().toISOString().slice(0, 10);
   const editable = rev.status === "draft" && rev.authoringMode === "structured";
+  // DOC-REQ-071: the package checks the author's scope; the page only hides the editor from non-authors.
+  const canEditFormFields = data.mayAuthor;
   const current = stepIndex(rev.status);
   const signerFor = (meaning: string | null) =>
     meaning === null ? undefined : [...data.signatures].reverse().find((s) => s.meaning === meaning)?.display_name;
@@ -377,6 +381,7 @@ export default async function RevisionPage({
           <ul className="timeline">{data.forms.map((f) => <li key={f.documentId}><span className="docnum">{f.docNumber}</span> {f.title}</li>)}</ul>
         </div>
       ) : null}
+      {rev.displayNumber !== rev.docNumber ? <FormSchemaCard rev={rev} canEdit={canEditFormFields} /> : null}
       <DistributionCard user={user} rev={rev} />
       <TrainingCard user={user} revisionId={rev.revisionId} revisionNo={rev.revisionNo} status={rev.status} />
     </>

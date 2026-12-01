@@ -1,6 +1,6 @@
 "use server";
 // PROTOTYPE server actions: parse forms, call tested packages, redirect with a message. No business rules here.
-import { acknowledgeRevision, actOnRevision, attachRevisionFile, setQmsScope, checkLegacyImport, disposeRevision, importDocxIntoDraft, importLegacyDocument, parseSopDocx, setRetentionClass, completePeriodicReview, createDocument, reassignOwner, recordExternalCheck, registerExternalDocument, saveSection, setDistribution, setRoleScope, startRevision, withdrawExternalDocument, type RevisionAction } from "@qms/doc";
+import { acknowledgeRevision, actOnRevision, setFormSchema, attachRevisionFile, setQmsScope, checkLegacyImport, disposeRevision, importDocxIntoDraft, importLegacyDocument, parseSopDocx, setRetentionClass, completePeriodicReview, createDocument, reassignOwner, recordExternalCheck, registerExternalDocument, saveSection, setDistribution, setRoleScope, startRevision, withdrawExternalDocument, type RevisionAction } from "@qms/doc";
 import { markNotificationsRead } from "@qms/kernel";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
@@ -627,4 +627,28 @@ export async function setQmsScopeAction(form: FormData): Promise<void> {
     target = withParam("/admin/scope", "error", message(e));
   }
   redirect(target);
+}
+
+/** DOC-REQ-071: parses "key | label | type | required | options" lines into a form schema and saves it on the draft. */
+export async function setFormSchemaAction(form: FormData): Promise<void> {
+  const user = await currentUser();
+  const revisionId = text(form, "revisionId");
+  let target: string;
+  try {
+    const fields = text(form, "fields").split("\n").map((l) => l.trim()).filter(Boolean).map((line) => {
+      const [key = "", label = "", type = "text", required = "", options = ""] = line.split("|").map((p) => p.trim());
+      return {
+        key,
+        label,
+        type,
+        ...(/^req/i.test(required) ? { required: true } : {}),
+        ...(type === "select" ? { options: options.split(";").map((o) => o.trim()).filter(Boolean) } : {}),
+      };
+    });
+    await asUser(user, (c) => setFormSchema(c, { revisionId, schema: { fields } as Parameters<typeof setFormSchema>[1]["schema"] }));
+    target = withParam(`/documents/${revisionId}`, "ok", `Saved ${fields.length} form field${fields.length === 1 ? "" : "s"}.`);
+  } catch (e) {
+    target = withParam(`/documents/${revisionId}`, "error", message(e));
+  }
+  redirect(`${target}#form-schema`);
 }
