@@ -18,6 +18,7 @@
     "@qms/doc": "workspace:*",
     "@qms/email": "workspace:*",
     "@qms/kernel": "workspace:*",
+    "@qms/mgt": "workspace:*",
     "@qms/peo": "workspace:*",
     "@qms/storage": "workspace:*",
     "better-auth": "1.7.25",

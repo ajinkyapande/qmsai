@@ -2,7 +2,7 @@
  * End-to-end smoke test of the PROTOTYPE UI against a running dev server (pnpm dev) with seeded demo data.
  * Drives the real forms like a browser without JavaScript: create an SOP, fill sections, then
  * submit (author) -> check (checker) -> approve (approver) -> training (trainer, author) -> periodic review (reviewer),
- * and checks the refusals in between.
+ * then a change request through impact assessment, approval, actions and closure (MGT), and checks the refusals in between.
  * Usage: pnpm --filter @qms/web smoke   (BASE_URL defaults to http://localhost:3000)
  */
 import { existsSync, readFileSync } from "node:fs";
@@ -121,6 +121,56 @@ const SECTIONS: Record<string, string> = {
   annexures: "RGI-SOP-SCM-007-F01-00 Vendor Evaluation Report",
 };
 const NOT_APPLICABLE = ["definition", "health_safety", "material", "calibrations", "process_map", "reference", "cross_reference"];
+
+/**
+ * Change control (MGT-REQ-002..008): the author raises and submits a process change, QA (checker) and Production
+ * (reviewer) sign their impact assessments, the QA Head (approver) approves, adds an action, the actions are completed
+ * with evidence and the QA Head closes the change. Gates and signatures are checked on the way.
+ */
+async function changeControl(author: Browser, qa: Browser, production: Browser, qaHead: Browser): Promise<void> {
+  const raised = await author.submit("/changes", (f) => f.html.includes('name="riskAssessment"'), {
+    typeCode: "PROCESS",
+    title: "Raise pouch sealing temperature (smoke)",
+    description: "Sealing temperature from 160 to 170 °C on line 2.",
+    reason: "Seal strength below specification on the new film lot.",
+    impacted: "Pouch sealing\n7.5.6",
+    riskAssessment: "Low: 170 °C is inside the validated range.",
+    targetDate: "2027-03-31",
+    resources: "Production engineer, 2 days",
+  });
+  const page = raised.split("?")[0] as string;
+  const number = /RGI-CC-\d+/.exec(raised)?.[0] as string;
+  expect(/^\/changes\/[0-9a-f-]{36}$/.test(page) && number !== undefined, `author raised change ${number}`);
+  expect((await author.submit(page, (f) => f.fields.action === "submit", { password: passwordOf("author@qms-demo.example") })).includes("Submitted for impact assessment"), "author submitted the change (signed)");
+  expect((await qa.get("/changes")).includes("Assess impact"), "QA assessor sees the assessment task");
+  const early = await qaHead.submit(page, (f) => f.fields.action === "approve", { password: passwordOf("approver@qms-demo.example") });
+  expect(early.includes("gate failed: mgt.change.disposition"), "approval refused before every function has assessed");
+  const assessment = { qmsImpact: "SOP for pouch sealing needs the new set point.", deviceImpact: "None: inside the validated range.", authorityNotification: "no" };
+  const badSig = await qa.submit(page, (f) => f.fields.functionKey === "qa", { ...assessment, password: "wrong-password" });
+  expect(badSig.includes("e-signature rejected"), "assessment refused with a wrong password");
+  expect((await qa.submit(page, (f) => f.fields.functionKey === "qa", { ...assessment, password: passwordOf("checker@qms-demo.example") })).includes("Impact assessment signed"), "QA signed its impact assessment");
+  expect((await production.submit(page, (f) => f.fields.functionKey === "production", { ...assessment, password: passwordOf("reviewer@qms-demo.example") })).includes("Impact assessment signed"), "Production signed its impact assessment");
+  expect((await qaHead.submit(page, (f) => f.fields.action === "approve", { password: passwordOf("approver@qms-demo.example") })).includes("Approved for implementation"), "QA Head approved (signed); checklist generated");
+  const authorId = /<option value="([0-9a-f-]{36})">Asha Author</.exec(await qaHead.get(page))?.[1] as string;
+  const added = await qaHead.submit(page, (f) => f.html.includes('name="ownerUserId"'), { kind: "other", title: "Update the line 2 set-point label", ownerUserId: authorId });
+  expect(added.includes("Action added"), "QA Head added an action");
+  const tooEarly = await qaHead.submit(page, (f) => f.fields.action === "close", { closureEvidence: "smoke", password: passwordOf("approver@qms-demo.example") });
+  expect(tooEarly.includes("gate failed: mgt.change.closure"), "closure refused while actions are open");
+  const ids = [...new Set([...(await author.get(page)).matchAll(/name="actionId" value="([0-9a-f-]{36})"/g)].map((m) => m[1] as string))];
+  expect(ids.length === 4, "the owner sees four open actions (three from the template, one added)");
+  for (const actionId of ids) {
+    const r = await author.submit(page, (f) => f.fields.actionId === actionId, { evidence: "Done in smoke", mode: "complete" });
+    if (!r.includes("Action completed")) throw new Error(`FAILED: completing action: ${r}`);
+  }
+  console.log("  ok  author completed every action with evidence");
+  expect((await qaHead.get("/")).includes("Close change"), "QA Head is asked to close the change");
+  const closed = await qaHead.submit(page, (f) => f.fields.action === "close", { closureEvidence: "Seal strength verified on three lots.", password: passwordOf("approver@qms-demo.example") });
+  expect(closed.includes("Closed."), "QA Head closed the change (signed)");
+  const register = (await author.get("/changes")).replace(/<!-- -->/g, "");
+  expect(new RegExp(`${number}[\\s\\S]*?Closed`).test(register), "register shows the change as closed");
+  const finalPage = await author.get(page);
+  expect(finalPage.includes("mgt.change.raised") && finalPage.includes("Seal strength verified"), "change page shows closure evidence and audit trail");
+}
 
 async function main(): Promise<void> {
   const author = new Browser("author@qms-demo.example");
@@ -335,6 +385,7 @@ async function main(): Promise<void> {
     });
     expect(signIn.status === 200, "invited user signs in with the new password");
   }
+  await changeControl(author, checker, reviewerBrowser, approver);
   console.log("\nSmoke test passed.");
 }
 

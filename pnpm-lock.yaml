@@ -221,6 +221,9 @@ importers:
       '@qms/kernel':
         specifier: workspace:*
         version: link:../../packages/kernel
+      '@qms/mgt':
+        specifier: workspace:*
+        version: link:../../packages/plugins/mgt
       '@qms/peo':
         specifier: workspace:*
         version: link:../../packages/plugins/peo

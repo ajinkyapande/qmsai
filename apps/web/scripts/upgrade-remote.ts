@@ -6,6 +6,7 @@
  *  - PDFs: layout settings, private Supabase Storage bucket, stored PDF for every approved revision
  *  - training (PEO): trainer/training-admin/staff roles, trainer user, everyone in "staff", training settings and
  *    matrix, then delivers past DOC events so existing approved/effective SOPs get their training assignments
+ *  - change control (MGT): demo roles for the existing users, numbering, functions and the six change types
  *
  * Usage (from apps/web, after `vercel env pull .env.supabase.local`):
  *   SEED_TARGET_URL=$POSTGRES_URL_NON_POOLING npx tsx scripts/upgrade-remote.ts
@@ -18,11 +19,12 @@ import { fileURLToPath } from "node:url";
 import { createAuth, createAuthPool } from "@qms/auth";
 import { configurePeriodicReview, docManifest } from "@qms/doc";
 import { assignRole, createUser, defineRole, dispatchEvents, KERNEL_MIGRATIONS_DIR, runMigrations, withTenant } from "@qms/kernel";
+import { mgtManifest } from "@qms/mgt";
 import { peoManifest, peoSubscriber, reconcileAssignments } from "@qms/peo";
 import pg from "pg";
 import { configureReadAcknowledgement, storeApprovedPdf } from "@qms/doc";
 import { supabaseFileStore } from "@qms/storage";
-import { setupFormsAndExternal, setupLayout, setupTraining } from "./seed";
+import { setupChangeControl, setupChangeControlRoles, setupFormsAndExternal, setupLayout, setupTraining } from "./seed";
 
 const TLS = "?uselibpqcompat=true&sslmode=require";
 const withTls = (u: string) => `${u.split("?")[0]}${TLS}`;
@@ -50,7 +52,7 @@ function strongPassword(): string {
 }
 
 const admin = new pg.Pool({ connectionString: withTls(target) });
-for (const dir of [KERNEL_MIGRATIONS_DIR, docManifest.migrationsDir, peoManifest.migrationsDir, AUTH_MIGRATIONS]) {
+for (const dir of [KERNEL_MIGRATIONS_DIR, docManifest.migrationsDir, peoManifest.migrationsDir, mgtManifest.migrationsDir, AUTH_MIGRATIONS]) {
   for (const name of await runMigrations(admin, dir)) console.log(`migrated ${name}`);
 }
 await admin.end();
@@ -102,6 +104,10 @@ const created = await withTenant(app, { tenantId }, async (c) => {
   if ((await c.query(`SELECT 1 FROM kernel.user_role WHERE user_id = $1 AND role_key = 'training_admin'`, [controller.id])).rowCount === 0) {
     await assignRole(c, { userId: controller.id, roleKey: "training_admin", reason: "Demo upgrade" });
   }
+  if ((await c.query(`SELECT 1 FROM kernel.role WHERE key = 'qa_head'`)).rowCount === 0) {
+    await setupChangeControlRoles(c);
+    console.log("defined change-control roles for the demo users");
+  }
   return { made, controllerId: controller.id };
 });
 
@@ -133,6 +139,10 @@ await withTenant(app, { tenantId, userId: created.controllerId }, async (c) => {
   if ((await c.query(`SELECT 1 FROM doc.document_type WHERE code = 'FORM'`)).rowCount === 0) {
     await setupFormsAndExternal(c, created.controllerId);
     console.log("defined form type FORM and registered 3 external standards");
+  }
+  if ((await c.query(`SELECT 1 FROM mgt.settings`)).rowCount === 0) {
+    await setupChangeControl(c);
+    console.log("installed change control (numbering RGI-CC, functions QA/Production, six change types)");
   }
   if ((await c.query(`SELECT 1 FROM peo.settings`)).rowCount === 0) {
     await setupTraining(c);

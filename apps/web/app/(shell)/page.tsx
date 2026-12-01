@@ -1,9 +1,11 @@
 import { documentStats, listMyTasks } from "@qms/doc";
 import { listInbox } from "@qms/kernel";
+import { listMyChangeTasks } from "@qms/mgt";
 import { listMyTraining, listVerificationQueue } from "@qms/peo";
 import Link from "next/link";
 import { age, Flash, rev2, StatusBadge } from "../../components/ui";
 import { asUser, currentUser } from "../../lib/server";
+import { TASK_LABEL } from "./changes/labels";
 
 export const dynamic = "force-dynamic";
 
@@ -12,8 +14,9 @@ const ACTION_LABEL = { submit: "Prepare & submit", check: "Check", approve: "App
 export default async function Dashboard({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const { error } = await searchParams;
   const user = await currentUser();
-  const { tasks, stats, inbox, training, toVerify } = await asUser(user, async (c) => ({
+  const { tasks, stats, inbox, training, toVerify, changeTasks } = await asUser(user, async (c) => ({
     tasks: await listMyTasks(c, user.userId),
+    changeTasks: await listMyChangeTasks(c, user.userId),
     training: (await listMyTraining(c, user.userId)).filter((t) => t.stage === "to_do"),
     toVerify: await listVerificationQueue(c, user.userId),
     stats: await documentStats(c, { dueWithinDays: 60 }),
@@ -26,7 +29,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         <div>
           <h1>Good to see you, {firstName}</h1>
           <p>{(() => {
-              const n = tasks.length + training.length + toVerify.length;
+              const n = tasks.length + training.length + toVerify.length + changeTasks.length;
               return n === 0 ? "Nothing is waiting for you." : `${n} item${n === 1 ? "" : "s"} waiting for your action.`;
             })()}</p>
         </div>
@@ -99,6 +102,29 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                     <span className="task-title">{t.traineeName}</span>
                   </span>
                   <span className="task-action">Verify training</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+
+      {changeTasks.length > 0 ? (
+        <div className="card">
+          <div className="card-head">
+            <h2>Change control</h2>
+            <Link href="/changes" className="small">All changes →</Link>
+          </div>
+          <ul className="tasks">
+            {changeTasks.map((t, i) => (
+              <li key={`${t.changeId}-${t.task}-${i}`}>
+                <Link href={`/changes/${t.changeId}`} className="task" style={{ textDecoration: "none" }}>
+                  <span className="task-main">
+                    <span className="docnum">{t.number}</span>
+                    <span className="task-title">{t.title}</span>
+                    {t.detail ? <span className="muted small">{t.detail}</span> : null}
+                  </span>
+                  <span className="task-action">{TASK_LABEL[t.task]}</span>
                 </Link>
               </li>
             ))}

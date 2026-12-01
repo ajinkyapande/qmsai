@@ -21,7 +21,7 @@ export default async function ShellLayout({ children }: { children: ReactNode })
         <div className="brand">
           <span className="brand-mark">Q</span>
           <span>
-            QMS<small>ISO 13485 · documents &amp; training</small>
+            QMS<small>ISO 13485 · documents, training &amp; change</small>
           </span>
         </div>
         <nav className="nav" aria-label="Main">
@@ -29,6 +29,7 @@ export default async function ShellLayout({ children }: { children: ReactNode })
           <NavLink href="/">⌂ Dashboard</NavLink>
           <NavLink href="/documents">▤ Documents</NavLink>
           <NavLink href="/training">✎ Training</NavLink>
+          <NavLink href="/changes">⇄ Changes</NavLink>
           {isAdmin || isDocAdmin ? <span className="nav-label">Administration</span> : null}
           {isAdmin ? <NavLink href="/admin/users">☺ Users</NavLink> : null}
           {isDocAdmin ? <NavLink href="/admin/document-access">⚿ Document access</NavLink> : null}

@@ -5,6 +5,7 @@ import { storeApprovedPdf } from "@qms/doc";
 import { deliverNotifications, dispatchEvents, GateRegistry, withTenant, type FileStore, type Subscriber } from "@qms/kernel";
 import { supabaseFileStore } from "@qms/storage";
 import { localFileStore } from "./local-files";
+import { mgtSubscriber, registerMgtGates } from "@qms/mgt";
 import { peoSubscriber, registerPeoGates } from "@qms/peo";
 import { nextCookies } from "better-auth/next-js";
 import { headers } from "next/headers";
@@ -62,6 +63,7 @@ function create() {
   });
   const gates = new GateRegistry();
   registerPeoGates(gates); // PEO answers doc.revision.make_effective (QM p47, per tenant setting)
+  registerMgtGates(gates); // MGT-REQ-004, 007: assessments before approval, actions before closure
   const tenantId = env("QMS_TENANT_ID");
   const baseURL = env("BETTER_AUTH_URL");
   const send = mailSender();
@@ -128,7 +130,7 @@ const pdfSubscriber: Subscriber = {
     await storeApprovedPdf(appPool, tenantId, files, (event.payload as { revisionId: string }).revisionId);
   },
 };
-export const SUBSCRIBERS = [peoSubscriber, pdfSubscriber];
+export const SUBSCRIBERS = [peoSubscriber, pdfSubscriber, mgtSubscriber];
 
 /**
  * Delivers pending domain events right after an action, so e.g. training appears at once. The daily cron delivers

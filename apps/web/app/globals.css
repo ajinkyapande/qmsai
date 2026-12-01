@@ -146,6 +146,14 @@ code, pre { font-family: var(--mono); }
 .badge.approved { background: var(--info-soft); color: var(--info); }
 .badge.effective { background: var(--success-soft); color: var(--success); }
 .badge.superseded, .badge.withdrawn, .badge.obsolete { background: var(--danger-soft); color: var(--danger); }
+/* Change control statuses (MGT) */
+.badge.assessment { background: var(--warning-soft); color: var(--warning); }
+.badge.implementation { background: var(--info-soft); color: var(--info); }
+.badge.closed { background: var(--success-soft); color: var(--success); }
+.badge.rejected, .badge.cancelled { background: var(--danger-soft); color: var(--danger); }
+.meta { display: grid; grid-template-columns: minmax(140px, 220px) 1fr; gap: 6px 16px; margin: 0 0 12px; }
+.meta dt { font-weight: 600; color: var(--text-muted); font-size: 0.85rem; }
+.meta dd { margin: 0; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .chip { font-size: 0.8rem; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border); color: var(--text-muted); background: var(--surface-2); }
 
@@ -189,6 +197,7 @@ textarea { min-height: 96px; resize: vertical; line-height: 1.5; }
 
 /* Approval stepper */
 .stepper { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0; margin: 18px 0 0; padding: 0; list-style: none; counter-reset: step; }
+.stepper.four { grid-template-columns: repeat(4, 1fr); }
 .step { position: relative; text-align: center; padding: 0 6px; font-size: 0.8rem; color: var(--text-muted); }
 .step::before { counter-increment: step; content: counter(step); width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; margin: 0 auto 8px; font-weight: 700; background: var(--neutral-soft); border: 2px solid var(--border); color: var(--text-muted); position: relative; z-index: 1; }
 .step::after { content: ""; position: absolute; top: 15px; left: calc(-50% + 18px); right: calc(50% + 18px); height: 2px; background: var(--border); }
@@ -261,7 +270,8 @@ textarea { min-height: 96px; resize: vertical; line-height: 1.5; }
   .table tr { border: 1px solid var(--border); border-radius: var(--radius-sm); margin-bottom: 10px; padding: 6px 4px; background: var(--surface-2); }
   .table td { border: none; padding: 6px 10px; display: flex; justify-content: space-between; gap: 12px; text-align: right; }
   .table td::before { content: attr(data-label); font-weight: 600; color: var(--text-muted); font-size: 0.8rem; text-align: left; }
-  .stepper { grid-template-columns: 1fr; gap: 10px; }
+  .stepper, .stepper.four { grid-template-columns: 1fr; gap: 10px; }
+  .meta { grid-template-columns: 1fr; }
   .step { text-align: left; display: flex; align-items: center; gap: 10px; padding: 0; }
   .step::before { margin: 0; flex: none; }
   .step::after { display: none; }
