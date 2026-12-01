@@ -10,9 +10,10 @@ import { signOut } from "../actions";
 
 export default async function ShellLayout({ children }: { children: ReactNode }) {
   const user = await currentUser();
-  const { unread, isAdmin } = await asUser(user, async (c) => ({
+  const { unread, isAdmin, isDocAdmin } = await asUser(user, async (c) => ({
     unread: await countUnread(c, user.userId),
     isAdmin: await hasPermission(c, user.userId, USER_ADMIN_PERMISSION),
+    isDocAdmin: await hasPermission(c, user.userId, "doc.admin"),
   }));
   return (
     <div className="shell">
@@ -28,12 +29,9 @@ export default async function ShellLayout({ children }: { children: ReactNode })
           <NavLink href="/">⌂ Dashboard</NavLink>
           <NavLink href="/documents">▤ Documents</NavLink>
           <NavLink href="/training">✎ Training</NavLink>
-          {isAdmin ? (
-            <>
-              <span className="nav-label">Administration</span>
-              <NavLink href="/admin/users">☺ Users</NavLink>
-            </>
-          ) : null}
+          {isAdmin || isDocAdmin ? <span className="nav-label">Administration</span> : null}
+          {isAdmin ? <NavLink href="/admin/users">☺ Users</NavLink> : null}
+          {isDocAdmin ? <NavLink href="/admin/document-access">⚿ Document access</NavLink> : null}
         </nav>
         <div className="sidebar-footer">
           <div className="who">

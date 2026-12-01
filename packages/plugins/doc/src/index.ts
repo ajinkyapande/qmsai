@@ -17,3 +17,4 @@ export { documentStats, listMyTasks, type DocumentStats, type RevisionTask } fro
 export { completePeriodicReview, configurePeriodicReview, type PeriodicReviewResult } from "./periodic-review";
 export { configureLayout, renderRevisionPdf, revisionPdfForDownload, storeApprovedPdf } from "./pdf";
 export { reassignOwner, setRoleScope, viewRevision } from "./access";
+export { acknowledgeRevision, acknowledgementRecord, configureReadAcknowledgement, getDistribution, listMyAcknowledgements, setDistribution } from "./distribution";

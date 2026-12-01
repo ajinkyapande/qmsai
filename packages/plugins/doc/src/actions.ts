@@ -2,6 +2,7 @@ import { appendAuditEvent, hasPermission, publishEvent, transition, withTenant, 
 import type { Credentials } from "@qms/kernel";
 import type pg from "pg";
 import { getRevision, revisionSignedContent, type RevisionView } from "./documents";
+import { cancelAcknowledgements, distributeRevision } from "./distribution";
 import { notifyAfterAction } from "./notify";
 import { userMay } from "./permissions";
 import { DOC_REVISION_WORKFLOW } from "./workflow";
@@ -79,6 +80,7 @@ async function activateRevision(client: pg.ClientBase, gates: GateRegistry, rev:
   if (previousId !== null) {
     await client.query(`UPDATE doc.revision SET status = 'superseded' WHERE id = $1`, [previousId]);
     await closeReview(client, previousId, "cancelled");
+    await cancelAcknowledgements(client, previousId);
     await publishEvent(client, {
       type: "doc.revision.superseded",
       version: 1,
@@ -87,6 +89,7 @@ async function activateRevision(client: pg.ClientBase, gates: GateRegistry, rev:
   }
   await client.query(`UPDATE doc.revision SET status = 'effective' WHERE id = $1`, [rev.revisionId]);
   await scheduleReview(client, rev, rev.revisionDueDate as string);
+  await distributeRevision(client, rev);
   await publishEvent(client, {
     type: "doc.revision.effective",
     version: 1,
@@ -159,6 +162,7 @@ export async function actOnRevision(
     if (wasEffective) {
       await client.query(`UPDATE doc.document SET status = 'withdrawn' WHERE id = $1`, [rev.documentId]);
       await closeReview(client, rev.revisionId, "cancelled");
+      await cancelAcknowledgements(client, rev.revisionId);
       await publishEvent(client, {
         type: "doc.revision.obsoleted",
         version: 1,

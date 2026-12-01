@@ -132,6 +132,35 @@ again. Scopes are enforced when creating and editing documents, on workflow acti
 user (e.g. when the owner leaves); the open periodic review follows the document; signatures and history are not
 touched. Audited with before/after and reason. · DOC-REQ-095
 
+## Distribution and read acknowledgement
+
+### `setDistribution`
+`setDistribution(client, { documentId, roleKeys[], userIds[] })` — document controllers, or authors of that document
+type/department. Replaces the list of roles and named (active) users who receive each new effective revision.
+Audited. Distribution by department follows once users carry a department in the kernel. · DOC-REQ-051
+
+### `getDistribution`
+`getDistribution(client, documentId): Promise<{ roleKeys, userIds }>` — the current list. · DOC-REQ-051
+
+### `configureReadAcknowledgement`
+`configureReadAcknowledgement(client, { mode: "off" | "all" | "when_no_training" })` — needs `doc.admin`. Q-059: until
+set, people are only informed. `when_no_training`: the training record replaces the confirmation when the revision
+requires training. Audited. · DOC-REQ-052
+
+### `acknowledgeRevision`
+`acknowledgeRevision(client, revisionId)` — the signed-in user confirms "read and understood" (timestamped, audited,
+never changeable). Refused when there is nothing to confirm. · DOC-REQ-052
+
+### `listMyAcknowledgements`
+`listMyAcknowledgements(client, userId)` — revisions waiting for the user's confirmation, oldest first. · DOC-REQ-052
+
+### `acknowledgementRecord`
+`acknowledgementRecord(client, revisionId)` — everyone asked, with status (`pending`, `acknowledged`, `cancelled`) and
+time. · DOC-REQ-052
+
+When a revision becomes effective, everyone on the list is notified ("please read and confirm" or "for your
+information"); when it is superseded or withdrawn, open requests are cancelled and confirmations kept.
+
 ## PDF (layout, stored approved copy, stamps)
 
 ### `configureLayout`

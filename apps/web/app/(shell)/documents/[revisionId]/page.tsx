@@ -1,9 +1,10 @@
-import { DOC_REVISION_WORKFLOW, getRevision, linkWarnings, revisionHistory, type RevisionView } from "@qms/doc";
+import { DOC_REVISION_WORKFLOW, linkWarnings, revisionHistory, viewRevision, type RevisionView } from "@qms/doc";
 import Link from "next/link";
 import { Flash, rev2, StatusBadge } from "../../../../components/ui";
 import { asUser, currentUser } from "../../../../lib/server";
 import { hasPermission } from "@qms/kernel";
 import { TrainingCard } from "./training-card";
+import { reassignOwnerAction } from "../../../actions";
 import { periodicReviewAction, revisionAction, saveSectionAction, startRevisionAction } from "../../../actions";
 
 export const dynamic = "force-dynamic";
@@ -55,10 +56,20 @@ export default async function RevisionPage({
   const { revisionId } = await params;
   const { error, ok } = await searchParams;
   const user = await currentUser();
+  // DOC-REQ-050: who may open which revision is decided by the DOC package; refusals are shown, not crashed on.
+  let refusal: string | null = null;
   const data = await asUser(user, async (c) => {
-    const rev = await getRevision(c, revisionId);
+    const rev = await viewRevision(c, revisionId);
     return {
       rev,
+      owner: (
+        await c.query<{ id: string | null; name: string | null }>(
+          `SELECT u.id, u.display_name AS name FROM doc.document d LEFT JOIN kernel.app_user u ON u.id = d.owner_user_id WHERE d.id = $1`,
+          [rev.documentId],
+        )
+      ).rows[0],
+      isDocAdmin: await hasPermission(c, user.userId, "doc.admin"),
+      activeUsers: (await c.query<{ id: string; name: string }>(`SELECT id, display_name AS name FROM kernel.app_user WHERE status = 'active' ORDER BY display_name`)).rows,
       history: await revisionHistory(c, rev.documentId),
       warnings: await linkWarnings(c, revisionId),
       signatures: (
@@ -84,7 +95,18 @@ export default async function RevisionPage({
         ])
       ).rowCount,
     };
+  }).catch((e: unknown) => {
+    refusal = e instanceof Error ? e.message : String(e);
+    return null;
   });
+  if (data === null) {
+    return (
+      <>
+        <p><Link href="/documents">← Documents</Link></p>
+        <div className="alert error" role="alert">{refusal}</div>
+      </>
+    );
+  }
   const { rev } = data;
   const state = workflowState(rev);
   const actions = state === null ? [] : DOC_REVISION_WORKFLOW.transitions.filter((t) => t.from.includes(state));
@@ -122,6 +144,10 @@ export default async function RevisionPage({
           {data.pdfSha256 ? <span className="chip" title={`SHA-256 ${data.pdfSha256}`}>Approved PDF stored · SHA-256 {data.pdfSha256.slice(0, 12)}…</span> : null}
         </div>
         {rev.reason ? <p className="muted small" style={{ marginBottom: 0 }}>Reason for revision: “{rev.reason}”</p> : null}
+        <p className="muted small" style={{ marginBottom: 0 }}>Owner: {data.owner?.name ?? "—"}</p>
+        {["superseded", "obsolete", "withdrawn"].includes(rev.status) ? (
+          <div className="alert warn" role="status">This revision is no longer current. Use the effective revision for your work.</div>
+        ) : null}
         {rev.status !== "withdrawn" ? (
           <ol className="stepper" aria-label="Approval progress">
             {STEPS.map((s, i) => (
@@ -303,6 +329,22 @@ export default async function RevisionPage({
           </div>
         </div>
       </div>
+      {data.isDocAdmin ? (
+        <form action={reassignOwnerAction} className="card form">
+          <div className="card-head"><h2>Owner</h2><span className="muted small">document controller only · audited</span></div>
+          <input type="hidden" name="documentId" value={rev.documentId} />
+          <input type="hidden" name="revisionId" value={rev.revisionId} />
+          <div className="form-row">
+            <label className="field">New owner
+              <select name="newOwnerUserId" defaultValue={data.owner?.id ?? ""}>
+                {data.activeUsers.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
+              </select>
+            </label>
+            <label className="field">Reason<input name="reason" required placeholder="e.g. previous owner left the company" /></label>
+          </div>
+          <button type="submit" className="ghost">Reassign owner</button>
+        </form>
+      ) : null}
       <TrainingCard user={user} revisionId={rev.revisionId} revisionNo={rev.revisionNo} status={rev.status} />
     </>
   );
