@@ -8,6 +8,7 @@ import { localFileStore } from "./local-files";
 import { mgtSubscriber, registerMgtGates } from "@qms/mgt";
 import { registerSupGates } from "@qms/sup";
 import { registerQevGates } from "@qms/qev";
+import { registerCusGates } from "@qms/cus";
 import { peoSubscriber, registerPeoGates } from "@qms/peo";
 import { nextCookies } from "better-auth/next-js";
 import { headers } from "next/headers";
@@ -68,6 +69,7 @@ function create() {
   registerMgtGates(gates); // MGT-REQ-004, 007: assessments before approval, actions before closure
   registerSupGates(gates); // SUP-REQ-004: class and required quality agreement before approval
   registerQevGates(gates); // QEV-REQ-005, 007, 008: NCR closure, CAPA plan, implementation, check date
+  registerCusGates(gates); // CUS-REQ-006: complaint closure after decision, reports and response
   const tenantId = env("QMS_TENANT_ID");
   const baseURL = env("BETTER_AUTH_URL");
   const send = mailSender();

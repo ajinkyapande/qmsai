@@ -10,6 +10,7 @@ import { configureLayout, configurePeriodicReview, configureReadAcknowledgement,
 import { defineChangeType, defineFunction, installMgt, mgtManifest } from "@qms/mgt";
 import { defineCriterion, defineScope, defineSupplierClass, installSup, supManifest } from "@qms/sup";
 import { configureAudits, defineSeverity, installQev, qevManifest } from "@qms/qev";
+import { cusManifest, defineReportType, defineScreeningQuestion, installCus } from "@qms/cus";
 import { configureTraining, installPeo, peoManifest, setMatrixRule } from "@qms/peo";
 import { assignRole, createUser, defineNumberingScheme, defineRole, KERNEL_MIGRATIONS_DIR, runMigrations, withTenant } from "@qms/kernel";
 import pg from "pg";
@@ -253,6 +254,39 @@ export async function setupInternalAudit(c: pg.ClientBase): Promise<void> {
   await configureAudits(c, { auditScheme: "ia" });
 }
 
+/**
+ * Complaints and regulatory reporting (CUS), DEMO roles and values. Screening questions, jurisdictions and deadlines
+ * are open (Q-017; the brief only gives "e.g. 10/15/30 days"): the demo ones are marked "(demo)" and must be replaced
+ * by regulatory affairs before real use.
+ */
+export const COMPLAINT_ROLES = [
+  { key: "cus_admin", name: "Complaint handling administrator", permissions: ["cus.admin"], users: ["controller@qms-demo.example"] },
+  { key: "customer_service", name: "Customer service (complaint logging)", permissions: ["cus.complaint.log"], users: ["author@qms-demo.example"] },
+  { key: "qa_complaints", name: "QA (complaint investigation and closure)", permissions: ["cus.complaint.investigate", "cus.complaint.close"], users: ["checker@qms-demo.example"] },
+  { key: "regulatory_affairs", name: "Regulatory affairs (reportability, reports)", permissions: ["cus.reportability.decide", "cus.report.submit"], users: ["approver@qms-demo.example"] },
+] as const;
+
+export async function setupComplaintRoles(c: pg.ClientBase): Promise<void> {
+  for (const r of COMPLAINT_ROLES) {
+    await defineRole(c, { key: r.key, name: r.name, permissions: [...r.permissions] });
+    for (const email of r.users) {
+      const user = (await c.query<{ id: string }>(`SELECT id FROM kernel.app_user WHERE email = $1`, [email])).rows[0];
+      if (user !== undefined) await assignRole(c, { userId: user.id, roleKey: r.key, reason: "Demo seed: complaints" });
+    }
+  }
+}
+
+/** Installs CUS with RGI-CMP / RGI-VIG numbering and demo screening questions and report types (runs as the CUS admin). */
+export async function setupComplaints(c: pg.ClientBase): Promise<void> {
+  await defineNumberingScheme(c, { key: "cmp", pattern: "RGI-CMP-{SEQ}", padding: 3 });
+  await defineNumberingScheme(c, { key: "vig", pattern: "RGI-VIG-{SEQ}", padding: 3 });
+  await installCus(c, { complaintScheme: "cmp", reportScheme: "vig" });
+  await defineScreeningQuestion(c, { key: "harm", text: "Did or could the event lead to death or serious deterioration of health? (demo)", position: 1 });
+  await defineScreeningQuestion(c, { key: "recurrence", text: "Could the malfunction recur and lead to harm? (demo)", position: 2 });
+  await defineReportType(c, { key: "demo_serious", jurisdiction: "Demo authority", name: "Serious incident (demo)", deadlineDays: 15 });
+  await defineReportType(c, { key: "demo_other", jurisdiction: "Demo authority", name: "Other reportable event (demo)", deadlineDays: 30 });
+}
+
 export async function setupFormsAndExternal(c: pg.ClientBase, ownerUserId: string): Promise<void> {
   await defineDocumentType(c, { code: "FORM", name: "Form template", numberingScheme: "form", formNumbering: true, usesDepartment: false, authoringMode: "file", reviewIntervalMonths: 24 });
   for (const [identifier, title, edition] of [
@@ -290,7 +324,7 @@ async function main(): Promise<void> {
   const { adminUrl, appUrl: runtimeAppUrl, authUrl } = await prepareDatabase(appRolePassword, authRolePassword);
 
   const admin = new pg.Pool({ connectionString: adminUrl });
-  for (const dir of [KERNEL_MIGRATIONS_DIR, docManifest.migrationsDir, peoManifest.migrationsDir, mgtManifest.migrationsDir, supManifest.migrationsDir, qevManifest.migrationsDir, AUTH_MIGRATIONS]) {
+  for (const dir of [KERNEL_MIGRATIONS_DIR, docManifest.migrationsDir, peoManifest.migrationsDir, mgtManifest.migrationsDir, supManifest.migrationsDir, qevManifest.migrationsDir, cusManifest.migrationsDir, AUTH_MIGRATIONS]) {
     for (const name of await runMigrations(admin, dir)) console.log(`migrated ${name}`);
   }
   await admin.query(`GRANT qms_app_role TO ${APP_ROLE}`);
@@ -329,6 +363,7 @@ async function main(): Promise<void> {
     await setupChangeControlRoles(c);
     await setupSupplierRoles(c);
     await setupQualityRoles(c);
+    await setupComplaintRoles(c);
     return out;
   });
   const controllerId = ids.doc_admin;
@@ -366,6 +401,7 @@ async function main(): Promise<void> {
     await setupChangeControl(c);
     await setupSuppliers(c);
     await setupQualityEvents(c);
+    await setupComplaints(c);
   });
   await app.end();
 

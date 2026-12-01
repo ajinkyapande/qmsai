@@ -8,6 +8,11 @@
   decision from tenant screening questions, creating regulatory reports per jurisdiction with deadlines counted from
   awareness (tenant report types, Q-017); report workflow draft → submitted (signed, authority reference, proof) →
   acknowledged → closed with FSCA and overdue flags; customer response; gated signed closure; registers and tasks.
+- Menu "☎ Complaints": tasks, report and complaint registers (overdue flags), log form; complaint page
+  (investigation, reportability decision creating reports, customer response, closure, cancel, history); report page
+  (submission with proof, acknowledgement, FSCA, closure). Dashboard card. Demo: RGI-CMP / RGI-VIG numbering,
+  screening questions and report types marked "(demo)" (Q-017); author = customer service, checker = QA, approver =
+  regulatory affairs. Smoke 161 checks locally (records created locally only).
 
 ### Internal audit — QEV part 2 (branches plugin/qev-2, app/internal-audit; QEV-REQ-010..015)
 - Audit programme (numbered, planned / for cause, scope, clauses, planned date, auditor, auditees); the auditor must

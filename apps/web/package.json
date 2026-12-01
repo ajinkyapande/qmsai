@@ -15,6 +15,7 @@
   },
   "dependencies": {
     "@qms/auth": "workspace:*",
+    "@qms/cus": "workspace:*",
     "@qms/doc": "workspace:*",
     "@qms/email": "workspace:*",
     "@qms/kernel": "workspace:*",
