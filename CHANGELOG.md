@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Training in the app (branch app/peo)
+- **Training** page (my training, verification queue), assessment page (no answer keys shown, e-signature), Training
+  card on documents (who is trained, question bank editor, copy from previous revision), dashboard training tasks.
+- Events are delivered right after each action and by the daily job, which also assigns missing training.
+- Demo: trainer user Tara Trainer; everyone trained on every SOP; demo rules (pass mark 80%, 3 attempts, 14 days)
+  pending Q-001/Q-040. Smoke test 35 checks. User guide chapter 7 "Training" with 6 new screenshots.
+
 ### PEO plugin: training & competence (branch plugin/peo-1, PEO-REQ-001..050)
 - Per-tenant training rules with no built-in defaults (pass mark Q-001, assign on approval or effectivity Q-040,
   attempts, due days, reminders) and a training matrix (document type + department -> roles).

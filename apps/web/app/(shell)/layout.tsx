@@ -13,13 +13,14 @@ export default async function ShellLayout({ children }: { children: ReactNode })
         <div className="brand">
           <span className="brand-mark">Q</span>
           <span>
-            QMS<small>ISO 13485 · document control</small>
+            QMS<small>ISO 13485 · documents &amp; training</small>
           </span>
         </div>
         <nav className="nav" aria-label="Main">
           <span className="nav-label">Workspace</span>
           <NavLink href="/">⌂ Dashboard</NavLink>
           <NavLink href="/documents">▤ Documents</NavLink>
+          <NavLink href="/training">✎ Training</NavLink>
         </nav>
         <div className="sidebar-footer">
           <div className="who">

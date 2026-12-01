@@ -32,7 +32,8 @@ The Supabase integration also injects `POSTGRES_*` / `SUPABASE_*` variables; the
 
 ## Upgrading the live demo (keeps users and passwords)
 `SEED_TARGET_URL=$POSTGRES_URL_NON_POOLING npx tsx apps/web/scripts/upgrade-remote.ts` applies pending migrations and
-adds what newer releases need (so far: periodic reviewer role/user, periodic review settings). Safe to run again.
+adds what newer releases need (periodic reviewer role/user and review settings; training: trainer/training-admin/staff
+roles, trainer user, demo training rules and matrix, delivery of past DOC events). Safe to run again.
 New logins are appended to `apps/web/.demo-credentials.vercel.local`. Then `vercel deploy --prod`.
 Note: review reminders exist only for revisions that became effective after the upgrade.
 

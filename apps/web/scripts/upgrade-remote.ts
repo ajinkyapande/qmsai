@@ -1,7 +1,9 @@
 /**
  * Upgrades the remote demo database in place (PROTOTYPE tooling): applies pending migrations and adds what newer
- * releases need (periodic reviewer role and user, periodic review settings). Existing users and passwords are kept.
- * Safe to run again: every step checks first.
+ * releases need, without touching existing users or passwords. Safe to run again: every step checks first.
+ *  - periodic review: reviewer role/user, review settings
+ *  - training (PEO): trainer/training-admin/staff roles, trainer user, everyone in "staff", training settings and
+ *    matrix, then delivers past DOC events so existing approved/effective SOPs get their training assignments
  *
  * Usage (from apps/web, after `vercel env pull .env.supabase.local`):
  *   SEED_TARGET_URL=$POSTGRES_URL_NON_POOLING npx tsx scripts/upgrade-remote.ts
@@ -13,8 +15,10 @@ import { appendFileSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { createAuth, createAuthPool } from "@qms/auth";
 import { configurePeriodicReview, docManifest } from "@qms/doc";
-import { assignRole, createUser, defineRole, KERNEL_MIGRATIONS_DIR, runMigrations, withTenant } from "@qms/kernel";
+import { assignRole, createUser, defineRole, dispatchEvents, KERNEL_MIGRATIONS_DIR, runMigrations, withTenant } from "@qms/kernel";
+import { peoManifest, peoSubscriber, reconcileAssignments } from "@qms/peo";
 import pg from "pg";
+import { setupTraining } from "./seed";
 
 const TLS = "?uselibpqcompat=true&sslmode=require";
 const withTls = (u: string) => `${u.split("?")[0]}${TLS}`;
@@ -42,51 +46,75 @@ function strongPassword(): string {
 }
 
 const admin = new pg.Pool({ connectionString: withTls(target) });
-for (const dir of [KERNEL_MIGRATIONS_DIR, docManifest.migrationsDir, AUTH_MIGRATIONS]) {
+for (const dir of [KERNEL_MIGRATIONS_DIR, docManifest.migrationsDir, peoManifest.migrationsDir, AUTH_MIGRATIONS]) {
   for (const name of await runMigrations(admin, dir)) console.log(`migrated ${name}`);
 }
 await admin.end();
 
+const ROLES = [
+  { key: "reviewer", name: "Periodic reviewer", permissions: ["doc.revision.review"] },
+  { key: "trainer", name: "Trainer", permissions: ["peo.assessment.author", "peo.training.verify"] },
+  { key: "training_admin", name: "Training administrator", permissions: ["peo.admin"] },
+  { key: "staff", name: "Staff (trained on SOPs)", permissions: [] },
+];
+const NEW_USERS = [
+  { email: "reviewer@qms-demo.example", name: "Ravi Reviewer", roles: ["reviewer"], does: "periodic reviews of effective documents" },
+  { email: "trainer@qms-demo.example", name: "Tara Trainer", roles: ["trainer"], does: "writes assessment questions, verifies training" },
+];
+
 const app = new pg.Pool({ connectionString: withTls(need("DATABASE_URL")) });
-const reviewer = { email: "reviewer@qms-demo.example", name: "Ravi Reviewer" };
-const state = await withTenant(app, { tenantId }, async (c) => {
-  const role = await c.query(`SELECT 1 FROM kernel.role WHERE key = 'reviewer'`);
-  if (role.rowCount === 0) {
-    await defineRole(c, { key: "reviewer", name: "Periodic reviewer", permissions: ["doc.revision.review"] });
-    console.log("defined role reviewer");
+const created = await withTenant(app, { tenantId }, async (c) => {
+  for (const r of ROLES) {
+    if ((await c.query(`SELECT 1 FROM kernel.role WHERE key = $1`, [r.key])).rowCount === 0) {
+      await defineRole(c, r);
+      console.log(`defined role ${r.key}`);
+    }
   }
-  const existing = await c.query(`SELECT id FROM kernel.app_user WHERE email = $1`, [reviewer.email]);
-  let created = false;
-  if (existing.rowCount === 0) {
-    const userId = await createUser(c, { email: reviewer.email, displayName: reviewer.name });
-    await assignRole(c, { userId, roleKey: "reviewer", reason: "Demo upgrade: periodic review" });
-    created = true;
-    console.log("created user reviewer");
+  const made: typeof NEW_USERS = [];
+  for (const u of NEW_USERS) {
+    if ((await c.query(`SELECT 1 FROM kernel.app_user WHERE email = $1`, [u.email])).rowCount !== 0) continue;
+    const userId = await createUser(c, { email: u.email, displayName: u.name });
+    for (const role of u.roles) await assignRole(c, { userId, roleKey: role, reason: "Demo upgrade" });
+    made.push(u);
+    console.log(`created user ${u.email}`);
   }
-  const controller = await c.query<{ id: string }>(`SELECT id FROM kernel.app_user WHERE email = 'controller@qms-demo.example'`);
-  const settings = await c.query<{ mode: string | null }>(`SELECT periodic_no_change_mode AS mode FROM doc.settings`);
-  return { created, controllerId: (controller.rows as [{ id: string }])[0].id, configured: settings.rows[0]?.mode != null };
+  const missing = await c.query<{ id: string; email: string }>(
+    `SELECT u.id, u.email FROM kernel.app_user u WHERE NOT EXISTS (SELECT 1 FROM kernel.user_role r WHERE r.user_id = u.id AND r.role_key = 'staff')`,
+  );
+  for (const u of missing.rows) await assignRole(c, { userId: u.id, roleKey: "staff", reason: "Demo upgrade: training matrix" });
+  if (missing.rows.length > 0) console.log(`added ${missing.rows.length} users to role staff`);
+  const controller = (await c.query<{ id: string }>(`SELECT id FROM kernel.app_user WHERE email = 'controller@qms-demo.example'`)).rows[0] as { id: string };
+  if ((await c.query(`SELECT 1 FROM kernel.user_role WHERE user_id = $1 AND role_key = 'training_admin'`, [controller.id])).rowCount === 0) {
+    await assignRole(c, { userId: controller.id, roleKey: "training_admin", reason: "Demo upgrade" });
+  }
+  return { made, controllerId: controller.id };
 });
 
-if (state.created) {
-  const password = strongPassword();
+if (created.made.length > 0) {
   const authPool = createAuthPool(withTls(need("AUTH_DATABASE_URL")), "role");
   const auth = createAuth({ authPool, secret: randomBytes(32).toString("base64url"), baseURL: need("BETTER_AUTH_URL"), plugins: [], allowSignUp: true });
-  await auth.api.signUpEmail({ body: { email: reviewer.email, password, name: reviewer.name } });
+  for (const u of created.made) {
+    const password = strongPassword();
+    await auth.api.signUpEmail({ body: { email: u.email, password, name: u.name } });
+    appendFileSync(new URL("../.demo-credentials.vercel.local", import.meta.url), `${u.name.padEnd(16)} ${u.email.padEnd(28)} ${password}   ${u.does}\n`, { mode: 0o600 });
+    console.log(`login for ${u.email} added to .demo-credentials.vercel.local`);
+  }
   await authPool.end();
-  appendFileSync(
-    new URL("../.demo-credentials.vercel.local", import.meta.url),
-    `${reviewer.name.padEnd(16)} ${reviewer.email.padEnd(28)} ${password}   periodic reviews of effective documents\n`,
-    { mode: 0o600 },
-  );
-  console.log("reviewer login added to .demo-credentials.vercel.local");
 }
 
-if (!state.configured) {
-  await withTenant(app, { tenantId, userId: state.controllerId }, (c) =>
-    configurePeriodicReview(c, { noChangeMode: "new_revision", reminderDays: [30, 15, 0], escalateAfterDays: 7, escalateToPermission: "doc.admin" }),
-  );
-  console.log("configured periodic review (new revision; reminders 30/15/0; escalate after 7 days)");
-}
+await withTenant(app, { tenantId, userId: created.controllerId }, async (c) => {
+  if ((await c.query(`SELECT periodic_no_change_mode FROM doc.settings WHERE periodic_no_change_mode IS NOT NULL`)).rowCount === 0) {
+    await configurePeriodicReview(c, { noChangeMode: "new_revision", reminderDays: [30, 15, 0], escalateAfterDays: 7, escalateToPermission: "doc.admin" });
+    console.log("configured periodic review");
+  }
+  if ((await c.query(`SELECT 1 FROM peo.settings`)).rowCount === 0) {
+    await setupTraining(c);
+    console.log("configured training (demo rules) and matrix");
+  }
+});
+
+const events = await dispatchEvents(app, tenantId, [peoSubscriber]);
+const training = await reconcileAssignments(app, tenantId);
+console.log(`events delivered ${events.delivered} (failed ${events.failed}); training assignments added ${training.assigned}`);
 await app.end();
 console.log("remote demo is up to date");

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Flash, rev2, StatusBadge } from "../../../../components/ui";
 import { asUser, currentUser } from "../../../../lib/server";
 import { hasPermission } from "@qms/kernel";
+import { TrainingCard } from "./training-card";
 import { periodicReviewAction, revisionAction, saveSectionAction, startRevisionAction } from "../../../actions";
 
 export const dynamic = "force-dynamic";
@@ -295,6 +296,7 @@ export default async function RevisionPage({
           </div>
         </div>
       </div>
+      <TrainingCard user={user} revisionId={rev.revisionId} revisionNo={rev.revisionNo} status={rev.status} />
     </>
   );
 }

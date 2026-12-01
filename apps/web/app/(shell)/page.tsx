@@ -1,5 +1,6 @@
 import { documentStats, listMyTasks } from "@qms/doc";
 import { listInbox } from "@qms/kernel";
+import { listMyTraining, listVerificationQueue } from "@qms/peo";
 import Link from "next/link";
 import { age, Flash, rev2, StatusBadge } from "../../components/ui";
 import { asUser, currentUser } from "../../lib/server";
@@ -11,8 +12,10 @@ const ACTION_LABEL = { submit: "Prepare & submit", check: "Check", approve: "App
 export default async function Dashboard({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const { error } = await searchParams;
   const user = await currentUser();
-  const { tasks, stats, inbox } = await asUser(user, async (c) => ({
+  const { tasks, stats, inbox, training, toVerify } = await asUser(user, async (c) => ({
     tasks: await listMyTasks(c, user.userId),
+    training: (await listMyTraining(c, user.userId)).filter((t) => t.stage === "to_do"),
+    toVerify: await listVerificationQueue(c, user.userId),
     stats: await documentStats(c, { dueWithinDays: 60 }),
     inbox: (await listInbox(c, user.userId)).slice(0, 6),
   }));
@@ -22,7 +25,10 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       <div className="page-head">
         <div>
           <h1>Good to see you, {firstName}</h1>
-          <p>{tasks.length === 0 ? "Nothing is waiting for you." : `${tasks.length} item${tasks.length === 1 ? "" : "s"} waiting for your action.`}</p>
+          <p>{(() => {
+              const n = tasks.length + training.length + toVerify.length;
+              return n === 0 ? "Nothing is waiting for you." : `${n} item${n === 1 ? "" : "s"} waiting for your action.`;
+            })()}</p>
         </div>
         <Link className="btn" href="/documents#new">+ New document</Link>
       </div>
@@ -66,6 +72,39 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           </ul>
         )}
       </div>
+
+      {training.length + toVerify.length > 0 ? (
+        <div className="card">
+          <div className="card-head">
+            <h2>Training</h2>
+            <Link href="/training" className="small">All training →</Link>
+          </div>
+          <ul className="tasks">
+            {training.map((t) => (
+              <li key={t.assignmentId}>
+                <Link href={`/training/${t.assignmentId}`} className="task" style={{ textDecoration: "none" }}>
+                  <span className="task-main">
+                    <span className="docnum">{t.docNumber} · Rev {rev2(t.revisionNo)}</span>
+                    <span className="muted small">due {t.dueDate}{t.overdue ? " · overdue" : ""}</span>
+                  </span>
+                  <span className="task-action">Take training</span>
+                </Link>
+              </li>
+            ))}
+            {toVerify.map((t) => (
+              <li key={t.assignmentId}>
+                <Link href="/training" className="task" style={{ textDecoration: "none" }}>
+                  <span className="task-main">
+                    <span className="docnum">{t.docNumber} · Rev {rev2(t.revisionNo)}</span>
+                    <span className="task-title">{t.traineeName}</span>
+                  </span>
+                  <span className="task-action">Verify training</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
 
       <div className="card">
         <div className="card-head">

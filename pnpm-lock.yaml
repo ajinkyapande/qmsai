@@ -218,6 +218,9 @@ importers:
       '@qms/kernel':
         specifier: workspace:*
         version: link:../../packages/kernel
+      '@qms/peo':
+        specifier: workspace:*
+        version: link:../../packages/plugins/peo
       better-auth:
         specifier: 1.7.25
         version: 1.7.25(next@16.4.6(@types/node@24.19.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(pg@8.23.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.1.0)

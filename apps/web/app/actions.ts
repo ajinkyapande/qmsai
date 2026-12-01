@@ -3,7 +3,15 @@
 import { actOnRevision, completePeriodicReview, createDocument, saveSection, startRevision, type RevisionAction } from "@qms/doc";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { asUser, currentUser, qms, verifierFor } from "../lib/server";
+import {
+  acknowledgeTraining,
+  copyQuestionBank,
+  setQuestionBank,
+  submitAssessment,
+  verifyTraining,
+  type QuestionInput,
+} from "@qms/peo";
+import { asUser, currentUser, deliverEvents, qms, verifierFor } from "../lib/server";
 
 const text = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -93,6 +101,7 @@ export async function revisionAction(form: FormData): Promise<void> {
       },
     ),
   );
+  if (result.ok) await deliverEvents();
   const target = result.ok
     ? withParam(`/documents/${revisionId}`, "ok", `"${action}" done — status is now ${result.status}.`)
     : withParam(
@@ -138,11 +147,109 @@ export async function periodicReviewAction(form: FormData): Promise<void> {
         credentials: { password: String(form.get("password") ?? "") },
       }),
     );
+    if (result.ok) await deliverEvents();
     if (!result.ok) target = withParam(`/documents/${revisionId}`, "error", `Periodic review refused (${result.code}): ${result.message}`);
     else if (result.newRevisionId) target = withParam(`/documents/${result.newRevisionId}`, "ok", "Periodic review recorded. A new revision draft was opened.");
     else target = withParam(`/documents/${revisionId}`, "ok", `Periodic review recorded. Next review due ${result.nextDueDate}.`);
   } catch (e) {
     target = withParam(`/documents/${revisionId}`, "error", message(e));
+  }
+  redirect(target);
+}
+
+// ---------------------------------------------------------------- training (PEO)
+
+/**
+ * Question bank text, one question per line (marks last):
+ *   TF | Vendors are evaluated once a year. | true | 2
+ *   FILL | A purchase is made against a ____ order. | Purchase; Work | 2
+ */
+function parseQuestions(raw: string): QuestionInput[] {
+  return raw
+    .split("\n")
+    .map((l) => l.trim())
+    .filter((l) => l !== "")
+    .map((line, i) => {
+      const [kind, qText, answer, marks] = line.split("|").map((p) => p.trim());
+      const where = `line ${i + 1}`;
+      if (!qText || !answer || !marks) throw new Error(`${where}: expected "TF | question | true/false | marks" or "FILL | question | answer; answer | marks"`);
+      const m = Number(marks);
+      if (kind?.toUpperCase() === "TF") {
+        if (!/^(true|false)$/i.test(answer)) throw new Error(`${where}: the key of a true/false question must be true or false`);
+        return { kind: "true_false", text: qText, keyTrue: answer.toLowerCase() === "true", marks: m };
+      }
+      if (kind?.toUpperCase() === "FILL") return { kind: "fill_in", text: qText, accepted: answer.split(";").map((a) => a.trim()).filter(Boolean), marks: m };
+      throw new Error(`${where}: start with TF or FILL`);
+    });
+}
+
+export async function setQuestionBankAction(form: FormData): Promise<void> {
+  const user = await currentUser();
+  const revisionId = text(form, "revisionId");
+  let target: string;
+  try {
+    const n = await asUser(user, (c) => setQuestionBank(c, { revisionId, questions: parseQuestions(String(form.get("questions") ?? "")) }));
+    target = withParam(`/documents/${revisionId}`, "ok", `Saved ${n} assessment question${n === 1 ? "" : "s"}.`);
+  } catch (e) {
+    target = withParam(`/documents/${revisionId}`, "error", `Question bank not saved: ${message(e)}`);
+  }
+  redirect(`${target}#training`);
+}
+
+export async function copyQuestionBankAction(form: FormData): Promise<void> {
+  const user = await currentUser();
+  const revisionId = text(form, "revisionId");
+  let target: string;
+  try {
+    const n = await asUser(user, (c) => copyQuestionBank(c, revisionId));
+    target = withParam(`/documents/${revisionId}`, "ok", `Copied ${n} questions from the previous revision.`);
+  } catch (e) {
+    target = withParam(`/documents/${revisionId}`, "error", message(e));
+  }
+  redirect(`${target}#training`);
+}
+
+export async function submitAssessmentAction(form: FormData): Promise<void> {
+  const user = await currentUser();
+  const assignmentId = text(form, "assignmentId");
+  const answers: Record<string, unknown> = {};
+  for (const [k, v] of form.entries()) {
+    if (!k.startsWith("q_")) continue;
+    const id = k.slice(2);
+    answers[id] = v === "true" ? true : v === "false" ? false : String(v);
+  }
+  const password = String(form.get("password") ?? "");
+  let target: string;
+  try {
+    const r = await asUser(user, (c) =>
+      form.get("mode") === "acknowledgement"
+        ? acknowledgeTraining(c, verifierFor(user), { assignmentId, credentials: { password } })
+        : submitAssessment(c, verifierFor(user), { assignmentId, answers, credentials: { password } }),
+    );
+    if (!r.ok) target = withParam(`/training/${assignmentId}`, "error", `Refused (${r.code}): ${r.message}`);
+    else if (r.score === null) target = withParam(`/training/${assignmentId}`, "ok", "Read and understood — recorded. Your trainer verifies it next.");
+    else
+      target = withParam(
+        `/training/${assignmentId}`,
+        r.passed ? "ok" : "error",
+        `Attempt ${r.attemptNo}: ${r.score}/${r.maxScore} (${r.percent}%) — ${r.passed ? "passed. Your trainer verifies it next." : "not passed. Read the SOP again and retry."}`,
+      );
+  } catch (e) {
+    target = withParam(`/training/${assignmentId}`, "error", message(e));
+  }
+  redirect(target);
+}
+
+export async function verifyTrainingAction(form: FormData): Promise<void> {
+  const user = await currentUser();
+  const assignmentId = text(form, "assignmentId");
+  let target: string;
+  try {
+    const r = await asUser(user, (c) => verifyTraining(c, verifierFor(user), { assignmentId, credentials: { password: String(form.get("password") ?? "") } }));
+    if (r.ok) await deliverEvents();
+    target = r.ok ? withParam("/training", "ok", "Training verified.") : withParam("/training", "error", `Verification refused (${r.code}): ${r.message}`);
+  } catch (e) {
+    target = withParam("/training", "error", message(e));
   }
   redirect(target);
 }

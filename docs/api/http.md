@@ -24,7 +24,7 @@ Sign-up is closed (AUTH-REQ-004); invitations/user administration screens come l
 
 | Method | Path | Headers | Result |
 |---|---|---|---|
-| GET | `/api/cron/daily` | `Authorization: Bearer <CRON_SECRET>` (sent by Vercel Cron) | 200 `{ ok, activation, due }`: revisions whose effective date has come are made effective (DOC-REQ-029), due items send reminders/escalations (KER-REQ-170..178); 401 without the secret or when `CRON_SECRET` is not set |
+| GET | `/api/cron/daily` | `Authorization: Bearer <CRON_SECRET>` (sent by Vercel Cron) | 200 `{ ok, events, training, activation, due }`: pending domain events are delivered (e.g. to PEO), missing training is assigned (PEO-REQ-011), revisions whose effective date has come are made effective if their gate passes (DOC-REQ-026, 027), due items send reminders/escalations (KER-REQ-170..178); 401 without the secret or when `CRON_SECRET` is not set |
 
 Vercel calls it daily at 00:30 UTC (06:00 IST) per `apps/web/vercel.json`. Both jobs are idempotent, so a repeated
 call changes nothing.
