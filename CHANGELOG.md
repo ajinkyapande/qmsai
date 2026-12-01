@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### Nonconformance and CAPA — QEV part 1 (branches plugin/qev-1, app/quality-events; QEV-REQ-001..009)
+- New plugin `@qms/qev`: numbered NCRs (stage, product/lot, severity) with signed evaluation (investigation
+  justification, external party, post-delivery customer-notification and field-action assessment), signed disposition
+  by the severity's approver (concession with justification and regulatory confirmation; rework with approved
+  procedure and re-verification), gated signed closure (mandatory CAPA, passed rework).
+- Numbered CAPAs (corrective/preventive, from NCR or other source) on a versioned workflow: RCA and actions before
+  plan review, signed plan approval, actions with reminders and evidence, effectiveness check not before its date,
+  "not effective" re-opens, QA Head signs closure; registers, task lists and history. Severity classes and the
+  effectiveness delay (Q-023) are tenant settings without defaults.
+
 ### Supplier quality — SUP part 1 (branches plugin/sup-1, app/suppliers; SUP-REQ-001..008)
 - New plugin `@qms/sup`: supplier classes with their controls and approval scopes (incl. outsourced processes);
   supplier register linked to SAP by Business Partner code; approval per supplier × scope on a versioned, signed
