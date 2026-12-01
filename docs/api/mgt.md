@@ -65,6 +65,10 @@ generates the action checklist from the type's template (owner = initiator, due 
 `{ ok: true, complete }` (complete = all functions in, QA Heads notified) or a refusal code `not_in_assessment`,
 `not_required`, `already_assessed`, `not_your_function`, `signature_rejected`. · MGT-REQ-004
 
+### `changeAuditTrail`
+`changeAuditTrail(client, changeId): Promise<ChangeAuditEntry[]>` — the change's audit events and those of its
+workflow instance (transitions, signatures), oldest first, with actor name and reason. · MGT-REQ-008
+
 ### `listChanges`
 `listChanges(client): Promise<ChangeListItem[]>` — the register, newest first, with type name, status, target date
 and open-action count. · MGT-REQ-008
@@ -74,7 +78,7 @@ and open-action count. · MGT-REQ-008
 `act` (their open actions), `approve` / `close` (for QA Heads, when the gate would pass). · MGT-REQ-008
 
 ### Types
-`ChangeAction`, `ChangeActionResult`, `ChangeFields`, `ChangeListItem`, `ChangeTask`, `ChangeView`, `AssessResult` —
+`ChangeAction`, `ChangeActionResult`, `ChangeAuditEntry`, `ChangeFields`, `ChangeListItem`, `ChangeTask`, `ChangeView`, `AssessResult` —
 see the source.
 
 ## Actions

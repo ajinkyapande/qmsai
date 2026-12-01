@@ -2,7 +2,7 @@ import { withTenant } from "@qms/kernel";
 import { describe, expect, it } from "vitest";
 import { addAction, cancelAction, completeAction } from "../src/actions";
 import { assessChange } from "../src/assessment";
-import { actOnChange, editChange, getChange, listChanges, listMyChangeTasks, raiseChange, type ChangeAction } from "../src/changes";
+import { actOnChange, changeAuditTrail, editChange, getChange, listChanges, listMyChangeTasks, raiseChange, type ChangeAction } from "../src/changes";
 import { defineChangeType, defineFunction, installMgt } from "../src/setup";
 import { adminPool, appPool, as, docEffective, request, secret, setupTenant, signature, verifier, type MgtSetup } from "./helpers";
 
@@ -194,6 +194,9 @@ describe('@req("MGT-REQ-008") register, tasks and isolation', () => {
       await as(app, s, s.initiator, (c) => completeAction(c, { actionId: a.actionId, evidence: "done" }));
     }
     expect((await tasksOf(s.qaHead)).map((t) => t.task)).toEqual(["close"]);
+    const trail = await as(app, s, s.outsider, (c) => changeAuditTrail(c, changeId));
+    expect(trail.map((e) => e.action)).toEqual(expect.arrayContaining(["mgt.change.raised", "mgt.change.assessed", "mgt.action.added", "mgt.action.done"]));
+    expect(trail.find((e) => e.action === "mgt.change.raised")?.actorName).toBe("initiator");
     const other = await setupTenant(app, admin);
     expect(await as(app, other, other.outsider, (c) => listChanges(c))).toEqual([]);
     await expect(as(app, other, other.initiator, (c) => getChange(c, changeId))).rejects.toThrow(/unknown change/);

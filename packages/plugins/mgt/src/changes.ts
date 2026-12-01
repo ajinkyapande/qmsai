@@ -270,3 +270,22 @@ export async function listMyChangeTasks(client: pg.ClientBase, userId: string): 
   );
   return rows;
 }
+
+export interface ChangeAuditEntry {
+  at: Date;
+  actorName: string | null;
+  action: string;
+  reason: string | null;
+}
+
+/** The audit trail of one change: its own events and its workflow's, oldest first (MGT-REQ-008). */
+export async function changeAuditTrail(client: pg.ClientBase, changeId: string): Promise<ChangeAuditEntry[]> {
+  const c = await getChange(client, changeId);
+  const { rows } = await client.query<ChangeAuditEntry>(
+    `SELECT e.occurred_at AS at, u.display_name AS "actorName", e.action, e.reason
+       FROM kernel.audit_event e LEFT JOIN kernel.app_user u ON u.id = e.actor_user_id
+      WHERE e.record_id IN ($1, $2) ORDER BY e.seq`,
+    [c.changeId, c.workflowInstanceId],
+  );
+  return rows;
+}
