@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Validation — VAL part 1 (branches plugin/val-1, app/validation; VAL-REQ-001..008)
+- New plugin `@qms/val`: register of validated items (special processes, sterile barrier systems, sterilization
+  processes, software with version, supplier, intended use and risk class); signed IQ / OQ / PQ (processes) or risk
+  assessment / software test (software) stage records per validation cycle; QA approval gated on passing required
+  stages; revalidation by interval with reminders or on change (software version change triggers it); status per
+  date for other modules; flagged register and history. Q-012 / Q-014 scope is tenant data.
+
 ### Environment monitoring — EQP part 2 (branches plugin/eqp-2, app/environment; EQP-REQ-010..015)
 - Monitored areas (classification, entry checklist) and parameters with optional alert / action limits (Q-029);
   append-only readings rated against the limits, corrections as new readings with a reason; excursions opened
