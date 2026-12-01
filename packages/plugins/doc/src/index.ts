@@ -23,3 +23,5 @@ export { attachRevisionFile, MAX_DOCUMENT_FILE_BYTES } from "./files";
 export { listExternalDocuments, recordExternalCheck, registerExternalDocument, withdrawExternalDocument, type ExternalDocument } from "./external";
 export { disposeRevision, listRetention, retentionClasses, setRetentionClass } from "./retention";
 export { checkLegacyImport, importDocxIntoDraft, importLegacyDocument, parseSopDocx, type ImportIssue, type LegacyImport, type ParsedSop } from "./legacy";
+export { documentAuditTrail, type AuditEntry } from "./audit";
+export { getQmsScope, setQmsScope, type QmsScope } from "./scope";
