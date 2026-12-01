@@ -9,6 +9,8 @@ const config: NextConfig = {
   agentRules: false,
   // Keep the dev-mode badge out of the screens (it covered the theme button in user-guide screenshots).
   devIndicators: false,
+  // DOC-REQ-013: uploaded PDFs of file-based documents (the package limit is 20 MB; Vercel functions accept ~4.5 MB).
+  experimental: { serverActions: { bodySizeLimit: "20mb" } },
 };
 
 export default config;

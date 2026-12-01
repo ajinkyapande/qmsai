@@ -22,7 +22,7 @@ import { peoManifest, peoSubscriber, reconcileAssignments } from "@qms/peo";
 import pg from "pg";
 import { configureReadAcknowledgement, storeApprovedPdf } from "@qms/doc";
 import { supabaseFileStore } from "@qms/storage";
-import { setupLayout, setupTraining } from "./seed";
+import { setupFormsAndExternal, setupLayout, setupTraining } from "./seed";
 
 const TLS = "?uselibpqcompat=true&sslmode=require";
 const withTls = (u: string) => `${u.split("?")[0]}${TLS}`;
@@ -129,6 +129,10 @@ await withTenant(app, { tenantId, userId: created.controllerId }, async (c) => {
   if ((await c.query(`SELECT 1 FROM doc.settings WHERE company_name IS NOT NULL`)).rowCount === 0) {
     await setupLayout(c);
     console.log("configured PDF layout");
+  }
+  if ((await c.query(`SELECT 1 FROM doc.document_type WHERE code = 'FORM'`)).rowCount === 0) {
+    await setupFormsAndExternal(c, created.controllerId);
+    console.log("defined form type FORM and registered 3 external standards");
   }
   if ((await c.query(`SELECT 1 FROM peo.settings`)).rowCount === 0) {
     await setupTraining(c);
