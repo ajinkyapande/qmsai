@@ -8,6 +8,10 @@
 - Measurable quality objectives (KPI, unit, direction, target, owner, period, timeline); values recorded per period by
   the owner, corrections with a reason (append-only); green/red against target, optional amber band and optional
   escalation after N red periods (tenant settings, off by default; Q-035); dashboard with trend.
+- Menu "◔ Objectives" (dashboard, objective page with values and corrections, rating rules) and "❖ Quality policy"
+  (current text, confirm, confirmations list, signed publication). Dashboard reminds users to confirm a new policy.
+  Demo roles: approver = top management, controller = Management Representative; no policy text is seeded (the
+  wording belongs to top management). Smoke 99 checks locally (publishing and objective values run locally only).
 
 ### Controlled form templates (branches plugin/doc-15, app/form-schema; DOC-REQ-071)
 - A form revision carries its field schema (text, textarea, number, date, yes/no, choice). It is signed with the

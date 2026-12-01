@@ -125,6 +125,9 @@ export const CHANGE_ROLES = [
   { key: "production_assessor", name: "Production impact assessor", permissions: ["mgt.change.assess"], user: "reviewer@qms-demo.example" },
   { key: "qa_head", name: "QA Head (change disposition)", permissions: ["mgt.change.approve"], user: "approver@qms-demo.example" },
   { key: "mgt_admin", name: "Change control administrator", permissions: ["mgt.admin"], user: "controller@qms-demo.example" },
+  // Policy and objectives (MGT part 2), DEMO mapping: approver = top management, controller = Management Representative.
+  { key: "top_management", name: "Top management (quality policy)", permissions: ["mgt.policy.approve"], user: "approver@qms-demo.example" },
+  { key: "management_rep", name: "Management Representative (objectives)", permissions: ["mgt.objective.manage"], user: "controller@qms-demo.example" },
 ] as const;
 
 /** Defines the demo change-control roles and gives them to the demo users (runs without a signed-in user). */

@@ -172,6 +172,32 @@ async function changeControl(author: Browser, qa: Browser, production: Browser, 
   expect(finalPage.includes("mgt.change.raised") && finalPage.includes("Seal strength verified"), "change page shows closure evidence and audit trail");
 }
 
+/**
+ * Quality policy and objectives (MGT-REQ-010..015). Live, only pages and refusals are checked so the demo is not filled
+ * with smoke data; locally a policy is published and confirmed and an objective gets values.
+ */
+async function policyAndObjectives(author: Browser, approver: Browser, controller: Browser): Promise<void> {
+  const refused = await approver.submit("/policy", (f) => f.html.includes('name="statement"'), { statement: "Smoke policy", password: "wrong-password" });
+  expect(refused.includes("e-signature rejected"), "policy publication refused without a valid signature");
+  expect((await controller.get("/objectives")).includes("New objective"), "Management Representative opens the objectives");
+  if (!LOCAL) return;
+  const published = await approver.submit("/policy", (f) => f.html.includes('name="statement"'), { statement: "We deliver safe, effective sterilization packaging (smoke).", password: passwordOf("approver@qms-demo.example") });
+  expect(published.includes("Published quality policy version"), "top management published the quality policy (signed)");
+  expect((await author.get("/")).includes("A new quality policy has been published"), "dashboard asks the author to confirm the policy");
+  expect((await author.submit("/policy", (f) => "version" in f.fields, {})).includes("confirmation is recorded"), "author confirmed read and understood");
+  expect((await approver.get("/policy")).replace(/<!-- -->/g, "").includes("Asha Author ("), "confirmations list shows the author");
+  const authorId = /<option value="([0-9a-f-]{36})">Asha Author</.exec(await controller.get("/objectives"))?.[1] as string;
+  const defined = await controller.submit("/objectives", (f) => f.html.includes('name="ref"'), {
+    ref: `QO-SMOKE-${Date.now()}`, statement: "On-time delivery (smoke)", metric: "Orders delivered on time", unit: "%", direction: "higher", target: "95",
+    ownerUserId: authorId, period: "monthly", startDate: "2027-01-01", endDate: "2027-12-31",
+  });
+  const objective = defined.split("?")[0] as string;
+  expect(/^\/objectives\/[0-9a-f-]{36}$/.test(objective) && defined.includes("defined"), "Management Representative defined an objective");
+  expect((await author.submit(objective, (f) => f.html.includes('name="actual"'), { periodStart: "2027-01-01", actual: "90" })).includes("Value recorded: red"), "owner recorded a value below target (red)");
+  expect((await author.submit(objective, (f) => f.html.includes('name="actual"'), { periodStart: "2027-01-01", actual: "96" })).includes("give a reason"), "a second value needs a correction reason");
+  expect((await author.submit(objective, (f) => f.html.includes('name="actual"'), { periodStart: "2027-01-01", actual: "96", reason: "Late entry corrected" })).includes("Value recorded: green"), "owner corrected the value with a reason");
+}
+
 async function main(): Promise<void> {
   const author = new Browser("author@qms-demo.example");
   const checker = new Browser("checker@qms-demo.example");
@@ -393,6 +419,9 @@ async function main(): Promise<void> {
     expect(signIn.status === 200, "invited user signs in with the new password");
   }
   await changeControl(author, checker, reviewerBrowser, approver);
+  const mr = new Browser("controller@qms-demo.example");
+  await mr.signIn();
+  await policyAndObjectives(author, approver, mr);
   console.log("\nSmoke test passed.");
 }
 
