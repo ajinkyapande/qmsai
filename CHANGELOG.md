@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Supplier quality — SUP part 1 (branches plugin/sup-1, app/suppliers; SUP-REQ-001..008)
+- New plugin `@qms/sup`: supplier classes with their controls and approval scopes (incl. outsourced processes);
+  supplier register linked to SAP by Business Partner code; approval per supplier × scope on a versioned, signed
+  workflow (pending, approved, conditional, suspended, disqualified, discontinued) with a gate for class and required
+  quality agreement; quality agreements (effective, reviewed, terminated; review reminders); weighted, signed
+  evaluations with optional thresholds and next-evaluation reminders; Approved Vendor List and `approvalFor`.
+  Open HoQ items (Q-004, Q-005, Q-013, Q-037) are tenant settings without defaults.
+
 ### Roles, responsibilities and communication — MGT part 3 (branches plugin/mgt-3, app/organisation; MGT-REQ-020..024)
 - Positions with reporting lines, holders and the system roles they need (holders lacking a role are flagged; access
   itself stays in the kernel RBAC); processes and RACI matrix; signed, numbered organisation approvals (org change or
