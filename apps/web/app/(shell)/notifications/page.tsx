@@ -1,4 +1,4 @@
-import { listMyTasks } from "@qms/doc";
+import { listMyAcknowledgements, listMyTasks } from "@qms/doc";
 import { listInbox } from "@qms/kernel";
 import { listMyTraining, listVerificationQueue } from "@qms/peo";
 import Link from "next/link";
@@ -12,14 +12,15 @@ const fmt = (d: Date) => d.toISOString().replace("T", " ").slice(0, 16) + " UTC"
 
 export default async function NotificationsPage() {
   const user = await currentUser();
-  const { inbox, tasks, training, toVerify } = await asUser(user, async (c) => ({
+  const { inbox, tasks, training, toVerify, toRead } = await asUser(user, async (c) => ({
     inbox: await listInbox(c, user.userId),
     tasks: await listMyTasks(c, user.userId),
     training: (await listMyTraining(c, user.userId)).filter((t) => t.stage === "to_do"),
     toVerify: await listVerificationQueue(c, user.userId),
+    toRead: await listMyAcknowledgements(c, user.userId),
   }));
   const unread = inbox.filter((n) => n.readAt === null).length;
-  const waiting = tasks.length + training.length + toVerify.length;
+  const waiting = tasks.length + training.length + toVerify.length + toRead.length;
   return (
     <>
       <div className="page-head">
@@ -43,6 +44,14 @@ export default async function NotificationsPage() {
                 <Link href={`/documents/${t.revisionId}`} className="task" style={{ textDecoration: "none" }}>
                   <span className="task-main"><span className="docnum">{t.docNumber} · Rev {rev2(t.revisionNo)}</span><span className="task-title">{t.title}</span></span>
                   <span className="task-action">{t.action === "submit" ? "Submit" : t.action === "check" ? "Check" : t.action === "approve" ? "Approve" : "Periodic review"}</span>
+                </Link>
+              </li>
+            ))}
+            {toRead.map((a) => (
+              <li key={a.revisionId}>
+                <Link href={`/documents/${a.revisionId}`} className="task" style={{ textDecoration: "none" }}>
+                  <span className="task-main"><span className="docnum">{a.docNumber} · Rev {rev2(a.revisionNo)}</span><span className="task-title">{a.title}</span></span>
+                  <span className="task-action">Read and confirm</span>
                 </Link>
               </li>
             ))}

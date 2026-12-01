@@ -20,7 +20,7 @@ import { configurePeriodicReview, docManifest } from "@qms/doc";
 import { assignRole, createUser, defineRole, dispatchEvents, KERNEL_MIGRATIONS_DIR, runMigrations, withTenant } from "@qms/kernel";
 import { peoManifest, peoSubscriber, reconcileAssignments } from "@qms/peo";
 import pg from "pg";
-import { storeApprovedPdf } from "@qms/doc";
+import { configureReadAcknowledgement, storeApprovedPdf } from "@qms/doc";
 import { supabaseFileStore } from "@qms/storage";
 import { setupLayout, setupTraining } from "./seed";
 
@@ -121,6 +121,10 @@ await withTenant(app, { tenantId, userId: created.controllerId }, async (c) => {
   if ((await c.query(`SELECT periodic_no_change_mode FROM doc.settings WHERE periodic_no_change_mode IS NOT NULL`)).rowCount === 0) {
     await configurePeriodicReview(c, { noChangeMode: "new_revision", reminderDays: [30, 15, 0], escalateAfterDays: 7, escalateToPermission: "doc.admin" });
     console.log("configured periodic review");
+  }
+  if ((await c.query(`SELECT 1 FROM doc.settings WHERE read_ack_mode IS NOT NULL`)).rowCount === 0) {
+    await configureReadAcknowledgement(c, { mode: "when_no_training" });
+    console.log("configured read acknowledgement (when_no_training)");
   }
   if ((await c.query(`SELECT 1 FROM doc.settings WHERE company_name IS NOT NULL`)).rowCount === 0) {
     await setupLayout(c);

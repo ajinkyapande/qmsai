@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Flash, rev2, StatusBadge } from "../../../../components/ui";
 import { asUser, currentUser } from "../../../../lib/server";
 import { hasPermission } from "@qms/kernel";
+import { DistributionCard } from "./distribution-card";
 import { TrainingCard } from "./training-card";
 import { reassignOwnerAction } from "../../../actions";
 import { periodicReviewAction, revisionAction, saveSectionAction, startRevisionAction } from "../../../actions";
@@ -345,6 +346,7 @@ export default async function RevisionPage({
           <button type="submit" className="ghost">Reassign owner</button>
         </form>
       ) : null}
+      <DistributionCard user={user} rev={rev} />
       <TrainingCard user={user} revisionId={rev.revisionId} revisionNo={rev.revisionNo} status={rev.status} />
     </>
   );

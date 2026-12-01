@@ -6,7 +6,7 @@ import { randomBytes } from "node:crypto";
 import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { createAuth, createAuthPool } from "@qms/auth";
-import { configureLayout, configurePeriodicReview, defineDocTemplate, defineDocumentType, docManifest, installDoc, type TemplateSection } from "@qms/doc";
+import { configureLayout, configurePeriodicReview, configureReadAcknowledgement, defineDocTemplate, defineDocumentType, docManifest, installDoc, type TemplateSection } from "@qms/doc";
 import { configureTraining, installPeo, peoManifest, setMatrixRule } from "@qms/peo";
 import { assignRole, createUser, defineNumberingScheme, defineRole, KERNEL_MIGRATIONS_DIR, runMigrations, withTenant } from "@qms/kernel";
 import pg from "pg";
@@ -113,6 +113,8 @@ async function prepareDatabase(appRolePassword: string, authRolePassword: string
 
 /** Demo PDF layout data (DOC-REQ-060): RGI's SOP template form number and a confidentiality note (tenant config). */
 export async function setupLayout(c: pg.ClientBase): Promise<void> {
+  // Demo pick for Q-059: confirm "read and understood" unless the revision needs training (training replaces it).
+  await configureReadAcknowledgement(c, { mode: "when_no_training" });
   await configureLayout(c, {
     companyName: "Reach Global India Pvt. Ltd. (demo)",
     confidentialityNote: "Confidential: property of the company. Do not copy or distribute without approval.",

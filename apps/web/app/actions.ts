@@ -1,6 +1,6 @@
 "use server";
 // PROTOTYPE server actions: parse forms, call tested packages, redirect with a message. No business rules here.
-import { actOnRevision, completePeriodicReview, createDocument, reassignOwner, saveSection, setRoleScope, startRevision, type RevisionAction } from "@qms/doc";
+import { acknowledgeRevision, actOnRevision, completePeriodicReview, createDocument, reassignOwner, saveSection, setDistribution, setRoleScope, startRevision, type RevisionAction } from "@qms/doc";
 import { markNotificationsRead } from "@qms/kernel";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
@@ -364,6 +364,36 @@ export async function setRoleScopeAction(form: FormData): Promise<void> {
     target = withParam("/admin/document-access", "ok", "Scope saved.");
   } catch (e) {
     target = withParam("/admin/document-access", "error", message(e));
+  }
+  redirect(target);
+}
+
+// ---------------------------------------------------------------- distribution and read acknowledgement (DOC-REQ-051, 052)
+
+export async function setDistributionAction(form: FormData): Promise<void> {
+  const user = await currentUser();
+  const revisionId = text(form, "revisionId");
+  let target: string;
+  try {
+    await asUser(user, (c) =>
+      setDistribution(c, { documentId: text(form, "documentId"), roleKeys: form.getAll("roleKeys").map(String), userIds: form.getAll("userIds").map(String) }),
+    );
+    target = withParam(`/documents/${revisionId}`, "ok", "Distribution list saved.");
+  } catch (e) {
+    target = withParam(`/documents/${revisionId}`, "error", message(e));
+  }
+  redirect(`${target}#distribution`);
+}
+
+export async function acknowledgeAction(form: FormData): Promise<void> {
+  const user = await currentUser();
+  const revisionId = text(form, "revisionId");
+  let target: string;
+  try {
+    await asUser(user, (c) => acknowledgeRevision(c, revisionId));
+    target = withParam(`/documents/${revisionId}`, "ok", "Recorded: read and understood.");
+  } catch (e) {
+    target = withParam(`/documents/${revisionId}`, "error", message(e));
   }
   redirect(target);
 }
