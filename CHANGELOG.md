@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### File-based documents, external standards, form numbers (branches plugin/doc-11, app/files-forms; DOC-REQ-003, 013, 070)
+- Upload the PDF of a file-based draft (Quality Manual, drawings, scans); signatures bind to its hash; it becomes the
+  approved copy.
+- Documents → External documents register: ISO/EN standards with owner, edition and periodic checks for newer editions.
+- Forms are created under a parent document and numbered <parent>-Fnn; the revision suffix is computed.
+- Smoke test 62 checks.
+
+
 ### Search and revision comparison (branches plugin/doc-10, app/search-compare; DOC-REQ-025, 091)
 - Documents page: full-text search over effective documents with highlighted matches.
 - "⇄ Compare with Rev NN" on a document: section-by-section comparison with line diff. Smoke test 59 checks.

@@ -1,6 +1,6 @@
 "use server";
 // PROTOTYPE server actions: parse forms, call tested packages, redirect with a message. No business rules here.
-import { acknowledgeRevision, actOnRevision, completePeriodicReview, createDocument, reassignOwner, saveSection, setDistribution, setRoleScope, startRevision, type RevisionAction } from "@qms/doc";
+import { acknowledgeRevision, actOnRevision, attachRevisionFile, completePeriodicReview, createDocument, reassignOwner, recordExternalCheck, registerExternalDocument, saveSection, setDistribution, setRoleScope, startRevision, withdrawExternalDocument, type RevisionAction } from "@qms/doc";
 import { markNotificationsRead } from "@qms/kernel";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
@@ -36,10 +36,16 @@ export async function signOut(): Promise<void> {
 export async function createDocumentAction(form: FormData): Promise<void> {
   const user = await currentUser();
   const department = text(form, "department");
+  const parentDocumentId = text(form, "parentDocumentId");
   let target: string;
   try {
     const created = await asUser(user, (c) =>
-      createDocument(c, { typeCode: text(form, "typeCode"), title: text(form, "title"), ...(department ? { department } : {}) }),
+      createDocument(c, {
+        typeCode: text(form, "typeCode"),
+        title: text(form, "title"),
+        ...(department ? { department } : {}),
+        ...(parentDocumentId ? { parentDocumentId } : {}),
+      }),
     );
     target = withParam(`/documents/${created.revisionId}`, "ok", `Created ${created.docNumber} revision 00 (draft).`);
   } catch (e) {
@@ -396,4 +402,71 @@ export async function acknowledgeAction(form: FormData): Promise<void> {
     target = withParam(`/documents/${revisionId}`, "error", message(e));
   }
   redirect(target);
+}
+
+// ---------------------------------------------------------------- file-based documents (DOC-REQ-013)
+
+export async function attachFileAction(form: FormData): Promise<void> {
+  const user = await currentUser();
+  const revisionId = text(form, "revisionId");
+  const file = form.get("file");
+  let target: string;
+  try {
+    if (!(file instanceof Blob) || file.size === 0) throw new Error("choose a PDF file");
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const name = "name" in file && typeof file.name === "string" && file.name !== "" ? file.name : "document.pdf";
+    await asUser(user, (c) => attachRevisionFile(c, qms().files, { revisionId, fileName: name, contentType: file.type || "application/pdf", bytes }));
+    target = withParam(`/documents/${revisionId}`, "ok", `Attached ${name}.`);
+  } catch (e) {
+    target = withParam(`/documents/${revisionId}`, "error", message(e));
+  }
+  redirect(target);
+}
+
+// ---------------------------------------------------------------- external documents register (DOC-REQ-070)
+
+async function externalAction(okMessage: string, fn: (c: Parameters<Parameters<typeof asUser>[1]>[0]) => Promise<unknown>): Promise<never> {
+  const user = await currentUser();
+  let target: string;
+  try {
+    await asUser(user, fn);
+    target = withParam("/documents/external", "ok", okMessage);
+  } catch (e) {
+    target = withParam("/documents/external", "error", message(e));
+  }
+  redirect(target);
+}
+
+export async function registerExternalAction(form: FormData): Promise<void> {
+  await externalAction(`Registered ${text(form, "identifier")}.`, (c) =>
+    registerExternalDocument(c, {
+      identifier: text(form, "identifier"),
+      title: text(form, "title"),
+      edition: text(form, "edition"),
+      source: text(form, "source"),
+      ownerUserId: text(form, "ownerUserId"),
+      distribution: text(form, "distribution"),
+      checkIntervalMonths: Number(text(form, "checkIntervalMonths")),
+      lastChecked: text(form, "lastChecked"),
+    }),
+  );
+}
+
+export async function recordExternalCheckAction(form: FormData): Promise<void> {
+  const outcome = text(form, "outcome") as "current" | "newer_edition";
+  const newEdition = text(form, "newEdition");
+  const note = text(form, "note");
+  await externalAction("Check recorded.", (c) =>
+    recordExternalCheck(c, {
+      externalId: text(form, "externalId"),
+      checkedOn: text(form, "checkedOn"),
+      outcome,
+      ...(newEdition ? { newEdition } : {}),
+      ...(note ? { note } : {}),
+    }),
+  );
+}
+
+export async function withdrawExternalAction(form: FormData): Promise<void> {
+  await externalAction("Withdrawn from the register.", (c) => withdrawExternalDocument(c, { externalId: text(form, "externalId"), reason: text(form, "reason") }));
 }

@@ -1,11 +1,11 @@
-import { DOC_REVISION_WORKFLOW, linkWarnings, revisionHistory, viewRevision, type RevisionView } from "@qms/doc";
+import { DOC_REVISION_WORKFLOW, linkWarnings, listForms, revisionHistory, viewRevision, type RevisionView } from "@qms/doc";
 import Link from "next/link";
 import { Flash, rev2, StatusBadge } from "../../../../components/ui";
 import { asUser, currentUser } from "../../../../lib/server";
 import { hasPermission } from "@qms/kernel";
 import { DistributionCard } from "./distribution-card";
 import { TrainingCard } from "./training-card";
-import { reassignOwnerAction } from "../../../actions";
+import { attachFileAction, reassignOwnerAction } from "../../../actions";
 import { periodicReviewAction, revisionAction, saveSectionAction, startRevisionAction } from "../../../actions";
 
 export const dynamic = "force-dynamic";
@@ -70,6 +70,7 @@ export default async function RevisionPage({
         )
       ).rows[0],
       isDocAdmin: await hasPermission(c, user.userId, "doc.admin"),
+      forms: await listForms(c, rev.documentId),
       previousId: (
         await c.query<{ id: string }>(`SELECT id FROM doc.revision WHERE document_id = $1 AND revision_no < $2 ORDER BY revision_no DESC LIMIT 1`, [rev.documentId, rev.revisionNo])
       ).rows[0]?.id ?? null,
@@ -129,7 +130,7 @@ export default async function RevisionPage({
       <div className="card">
         <div className="card-head" style={{ marginBottom: 4 }}>
           <div>
-            <div className="docnum">{rev.docNumber} · Rev {rev2(rev.revisionNo)}</div>
+            <div className="docnum">{rev.displayNumber === rev.docNumber ? `${rev.docNumber} · Rev ${rev2(rev.revisionNo)}` : rev.displayNumber}</div>
             <h1 style={{ marginTop: 4 }}>{rev.title}</h1>
           </div>
           <span className="head-actions">
@@ -351,6 +352,21 @@ export default async function RevisionPage({
           </div>
           <button type="submit" className="ghost">Reassign owner</button>
         </form>
+      ) : null}
+      {rev.authoringMode === "file" && rev.status === "draft" ? (
+        <form action={attachFileAction} className="card form" encType="multipart/form-data">
+          <div className="card-head"><h2>Document file</h2><span className="muted small">PDF · the approved copy is exactly this file</span></div>
+          <input type="hidden" name="revisionId" value={rev.revisionId} />
+          <p className="small">{rev.sourceSha256 ? `Attached · SHA-256 ${rev.sourceSha256.slice(0, 12)}…` : "No file attached yet. A file is needed before submitting."}</p>
+          <label className="field">{rev.sourceSha256 ? "Replace with" : "PDF file"}<input type="file" name="file" accept="application/pdf" required /></label>
+          <button type="submit">Upload</button>
+        </form>
+      ) : null}
+      {data.forms.length > 0 ? (
+        <div className="card">
+          <div className="card-head"><h2>Forms</h2><span className="muted small">numbered from this document</span></div>
+          <ul className="timeline">{data.forms.map((f) => <li key={f.documentId}><span className="docnum">{f.docNumber}</span> {f.title}</li>)}</ul>
+        </div>
       ) : null}
       <DistributionCard user={user} rev={rev} />
       <TrainingCard user={user} revisionId={rev.revisionId} revisionNo={rev.revisionNo} status={rev.status} />

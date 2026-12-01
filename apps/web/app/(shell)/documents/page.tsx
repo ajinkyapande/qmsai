@@ -23,6 +23,7 @@ export default async function DocumentsPage({ searchParams }: { searchParams: Pr
         </div>
       </div>
       <Flash error={error} />
+      <p className="small"><Link href="/documents/external">External documents register →</Link></p>
       <form className="card form-row search" role="search" action="/documents">
         <label className="field">Search effective documents
           <input name="q" type="search" defaultValue={q ?? ""} placeholder="e.g. cleanroom gowning, &quot;rodent bait&quot;, RGI-SOP-QA-001" />
@@ -89,7 +90,7 @@ export default async function DocumentsPage({ searchParams }: { searchParams: Pr
       <div className="card" id="new">
         <div className="card-head">
           <h2>New document</h2>
-          <span className="muted small">Number comes from the tenant&apos;s scheme, e.g. RGI-SOP-SCM-001</span>
+          <span className="muted small">Number comes from the tenant&apos;s scheme, e.g. RGI-SOP-SCM-001; forms take their parent&apos;s number + Fnn</span>
         </div>
         <form action={createDocumentAction} className="form">
           <div className="form-row">
@@ -100,6 +101,12 @@ export default async function DocumentsPage({ searchParams }: { searchParams: Pr
             </label>
             <label className="field">Department (SOPs)
               <input name="department" placeholder="SCM" />
+            </label>
+            <label className="field">Parent document (forms only)
+              <select name="parentDocumentId" defaultValue="">
+                <option value="">—</option>
+                {documents.map((d) => <option key={d.documentId} value={d.documentId}>{d.docNumber} {d.title}</option>)}
+              </select>
             </label>
           </div>
           <label className="field">Title

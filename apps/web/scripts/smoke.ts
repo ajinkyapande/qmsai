@@ -77,12 +77,15 @@ class Browser {
     return res.text();
   }
 
-  /** Submits a form found on `path` by a predicate; returns the redirect target. */
-  async submit(path: string, pick: (f: Form) => boolean, values: Record<string, string>): Promise<string> {
+  /** Submits a form found on `path` by a predicate; returns the redirect target. Blob values are sent as files. */
+  async submit(path: string, pick: (f: Form) => boolean, values: Record<string, string | Blob>): Promise<string> {
     const form = forms(await this.get(path)).find(pick);
     if (!form) throw new Error(`form not found on ${path}`);
     const body = new FormData();
-    for (const [k, v] of Object.entries({ ...form.fields, ...values })) body.append(k, v);
+    for (const [k, v] of Object.entries({ ...form.fields, ...values })) {
+      if (typeof v === "string") body.append(k, v);
+      else body.append(k, v, "smoke.pdf");
+    }
     const res = await fetch(`${BASE}${path}`, { method: "POST", headers: { cookie: this.cookie, Origin: BASE }, body, redirect: "manual" });
     const location = res.headers.get("location");
     if (!location) throw new Error(`POST ${path} did not redirect (status ${res.status})`);
@@ -165,6 +168,23 @@ async function main(): Promise<void> {
   const final = await approver.get(page);
   expect(final.includes("Approved for issue") && final.includes("Checked — reviewed for adequacy") && final.includes("Prepared"), "three e-signatures shown");
   expect(final.includes("New issuance"), "revision history generated");
+  // Forms (DOC-REQ-003): a form under the SOP takes the SOP's number + F01.
+  const formCreated = await author.submit("/documents", (f) => f.html.includes('name="parentDocumentId"'), {
+    typeCode: "FORM",
+    title: "Vendor evaluation report (smoke)",
+    parentDocumentId: (new RegExp(`<option value="([0-9a-f-]{36})">${docNo} `).exec((await author.get("/documents")).replace(/<!-- -->/g, "")) ?? [])[1] as string,
+  });
+  expect(new RegExp(`Created ${docNo}-F\\d{2}`).test(formCreated), "form numbered from its parent SOP");
+  // File-based documents (DOC-REQ-013): a Quality Manual draft accepts a PDF upload.
+  const qmCreated = await author.submit("/documents", (f) => f.html.includes('name="parentDocumentId"'), { typeCode: "QM", title: "Quality Manual (smoke)", parentDocumentId: "" });
+  const qmPage = qmCreated.split("?")[0] as string;
+  const pdfBlob = new Blob([new TextEncoder().encode("%PDF-1.4\n1 0 obj << /Type /Catalog >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF")], { type: "application/pdf" });
+  expect((await author.submit(qmPage, (f) => f.html.includes('name="file"'), { file: pdfBlob })).includes("Attached"), "file-based draft accepts a PDF");
+  // External documents register (DOC-REQ-070).
+  const registerReader = new Browser("controller@qms-demo.example");
+  await registerReader.signIn();
+  expect((await registerReader.get("/documents/external")).includes("ISO 11607-1"), "external documents register lists ISO 11607-1");
+
   // Search (DOC-REQ-091): the effective SOP is found by its procedure text.
   const found = await checker.get(`/documents?q=${encodeURIComponent("\"three supplies\"")}`);
   expect(found.includes(docNo) && found.includes("<mark>three</mark>"), "search finds the effective SOP by its text");

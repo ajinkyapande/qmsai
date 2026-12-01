@@ -6,7 +6,7 @@ import { randomBytes } from "node:crypto";
 import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { createAuth, createAuthPool } from "@qms/auth";
-import { configureLayout, configurePeriodicReview, configureReadAcknowledgement, defineDocTemplate, defineDocumentType, docManifest, installDoc, type TemplateSection } from "@qms/doc";
+import { configureLayout, configurePeriodicReview, configureReadAcknowledgement, registerExternalDocument, defineDocTemplate, defineDocumentType, docManifest, installDoc, type TemplateSection } from "@qms/doc";
 import { configureTraining, installPeo, peoManifest, setMatrixRule } from "@qms/peo";
 import { assignRole, createUser, defineNumberingScheme, defineRole, KERNEL_MIGRATIONS_DIR, runMigrations, withTenant } from "@qms/kernel";
 import pg from "pg";
@@ -112,6 +112,18 @@ async function prepareDatabase(appRolePassword: string, authRolePassword: string
 }
 
 /** Demo PDF layout data (DOC-REQ-060): RGI's SOP template form number and a confidentiality note (tenant config). */
+/** Demo: form type (DOC-REQ-003) and external standards named in the Quality Manual §2.3 (DOC-REQ-070). */
+export async function setupFormsAndExternal(c: pg.ClientBase, ownerUserId: string): Promise<void> {
+  await defineDocumentType(c, { code: "FORM", name: "Form template", numberingScheme: "form", formNumbering: true, usesDepartment: false, authoringMode: "file", reviewIntervalMonths: 24 });
+  for (const [identifier, title, edition] of [
+    ["ISO 11607-1", "Packaging for terminally sterilized medical devices — Part 1: materials, sterile barrier systems and packaging systems", "2019"],
+    ["EN 868-5", "Packaging for terminally sterilized medical devices — Part 5: sealable pouches and reels", "2018"],
+    ["ISO 11140-1", "Sterilization of health care products — Chemical indicators — Part 1", "2014"],
+  ] as const) {
+    await registerExternalDocument(c, { identifier, title, edition, source: identifier.split(" ")[0] as string, ownerUserId, distribution: "QA, Production", checkIntervalMonths: 12, lastChecked: "2026-01-15" });
+  }
+}
+
 export async function setupLayout(c: pg.ClientBase): Promise<void> {
   // Demo pick for Q-059: confirm "read and understood" unless the revision needs training (training replaces it).
   await configureReadAcknowledgement(c, { mode: "when_no_training" });
@@ -207,6 +219,7 @@ async function main(): Promise<void> {
     await defineDocumentType(c, { code: "QM", name: "Quality Manual", numberingScheme: "qm", usesDepartment: false, authoringMode: "file", reviewIntervalMonths: 24 });
     await setupTraining(c);
     await setupLayout(c);
+    await setupFormsAndExternal(c, controllerId);
   });
   await app.end();
 
