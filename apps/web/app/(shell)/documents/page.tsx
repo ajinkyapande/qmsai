@@ -1,4 +1,4 @@
-import { listDocuments } from "@qms/doc";
+import { listDocuments, searchDocuments } from "@qms/doc";
 import Link from "next/link";
 import { Flash, rev2, StatusBadge } from "../../../components/ui";
 import { asUser, currentUser } from "../../../lib/server";
@@ -6,11 +6,12 @@ import { createDocumentAction } from "../../actions";
 
 export const dynamic = "force-dynamic";
 
-export default async function DocumentsPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
-  const { error } = await searchParams;
+export default async function DocumentsPage({ searchParams }: { searchParams: Promise<{ error?: string; q?: string }> }) {
+  const { error, q } = await searchParams;
   const user = await currentUser();
-  const { documents, types } = await asUser(user, async (c) => ({
+  const { documents, types, hits } = await asUser(user, async (c) => ({
     documents: await listDocuments(c),
+    hits: q ? await searchDocuments(c, q) : null,
     types: (await c.query<{ code: string; name: string }>(`SELECT code, name FROM doc.document_type ORDER BY code DESC`)).rows,
   }));
   return (
@@ -22,6 +23,38 @@ export default async function DocumentsPage({ searchParams }: { searchParams: Pr
         </div>
       </div>
       <Flash error={error} />
+      <form className="card form-row search" role="search" action="/documents">
+        <label className="field">Search effective documents
+          <input name="q" type="search" defaultValue={q ?? ""} placeholder="e.g. cleanroom gowning, &quot;rodent bait&quot;, RGI-SOP-QA-001" />
+        </label>
+        <button type="submit">Search</button>
+      </form>
+      {hits !== null ? (
+        <div className="card">
+          <div className="card-head"><h2>Search results</h2><span className="muted small">{hits.length} found · effective revisions only</span></div>
+          {hits.length === 0 ? (
+            <p className="muted">Nothing found for “{q}”.</p>
+          ) : (
+            <ul className="tasks">
+              {hits.map((h) => (
+                <li key={h.revisionId}>
+                  <Link href={`/documents/${h.revisionId}`} className="task" style={{ textDecoration: "none" }}>
+                    <span className="task-main">
+                      <span className="docnum">{h.docNumber} · Rev {rev2(h.revisionNo)}</span>
+                      <span className="task-title">{h.title}</span>
+                      <span className="muted small">
+                        {h.snippet.split(/(\[[^\]]*\])/).map((part, i) =>
+                          part.startsWith("[") && part.endsWith("]") ? <mark key={i}>{part.slice(1, -1)}</mark> : <span key={i}>{part}</span>,
+                        )}
+                      </span>
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      ) : null}
       <div className="card">
         {documents.length === 0 ? (
           <div className="empty"><div className="big">▤</div>No documents yet. Create the first one below.</div>

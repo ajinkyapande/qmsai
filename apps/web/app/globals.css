@@ -310,3 +310,12 @@ textarea { min-height: 96px; resize: vertical; line-height: 1.5; }
 .auth.single { grid-template-columns: 1fr; }
 .strong { font-weight: 700; }
 .head-actions { display: inline-flex; align-items: center; gap: 10px; }
+
+/* Search and comparison */
+.search { grid-template-columns: 1fr auto; }
+mark { background: var(--warning-soft); color: inherit; border-radius: 3px; padding: 0 2px; }
+.diff { white-space: pre-wrap; font: 0.85rem/1.5 ui-monospace, Menlo, monospace; margin: 0; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--surface-2); border: 1px solid var(--border); }
+.diff-add { display: block; background: var(--success-soft); color: var(--success); }
+.diff-del { display: block; background: var(--danger-soft); color: var(--danger); text-decoration: line-through; }
+.diff-same { display: block; color: var(--text-muted); }
+.chip.changed, .chip.added { background: var(--warning-soft); color: var(--warning); }
