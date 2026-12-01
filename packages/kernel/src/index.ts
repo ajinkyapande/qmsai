@@ -63,9 +63,11 @@ export {
 } from "./forms/records";
 export { parseFormSchema, validateFormData, type FormSchema, type FormSchemaInput } from "./forms/schema";
 export {
+  countUnread,
   createNotifications,
   deliverNotifications,
   listInbox,
+  markNotificationsRead,
   type InboxItem,
   type Notifier,
   type OutgoingNotification,

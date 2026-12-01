@@ -140,6 +140,7 @@ Sources: brief §5 (notifications, escalation), ARCHITECTURE §3 (due-scan), §5
 | KER-REQ-176 | Each notification is stored in the user's in-app inbox and sent through a `Notifier` port with only a title and a link (no record content). The delivery result is recorded; one failed delivery does not stop the others | ARCHITECTURE §10.2, §11 |
 | KER-REQ-177 | The due scan runs per tenant, can run any number of times without duplicating notifications, and catches up after missed runs | ARCHITECTURE §3 |
 | KER-REQ-178 | A workflow state can define a due period, assigned permission and escalation. Entering the state schedules a due item for the instance; leaving it completes the item | ARCHITECTURE §6 (SLA) |
+| KER-REQ-179 | Users see how many of their notifications are unread and mark their own notifications read (one or all); read notifications stay in the inbox; nobody can read or mark another user's notifications | 5.5.3 (internal communication) |
 
 ## 12. File store
 
