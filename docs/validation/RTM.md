@@ -3,7 +3,7 @@
 **Generated** by `pnpm rtm` from `docs/requirements/*.md` and the `@req(…)` tags in package tests. Do not edit by hand.
 A requirement is *tested* when at least one test carries its tag; the tests pass when `pnpm verify` is green.
 
-Requirements: 245 · tested: 242 · not yet built: 3 (of which must-have: DOC-REQ-023)
+Requirements: 254 · tested: 251 · not yet built: 3 (of which must-have: DOC-REQ-023)
 
 | Requirement | ISO / source | Priority | Test file(s) | Status |
 |---|---|---|---|---|
@@ -101,7 +101,7 @@ Requirements: 245 · tested: 242 · not yet built: 3 (of which must-have: DOC-RE
 | KER-REQ-001 The repository is a pnpm + Turborepo monorepo with packages/kernel and packages/plugins/*. | 4.1.6; CLAUDE.md (reproducible builds) |  | packages/kernel/test/build-rules.test.ts | Tested |
 | KER-REQ-002 CI fails unless line, branch, function and statement coverage are each 100% for every package. | CLAUDE.md (coverage rule) |  | packages/kernel/test/build-rules.test.ts | Tested |
 | KER-REQ-003 A lint rule fails the build when the kernel imports from a plugin, or a plugin imports from another plugin | CLAUDE.md architecture rule 1 |  | packages/kernel/test/boundaries.test.ts | Tested |
-| KER-REQ-004 Every exported function and constant of every package is documented in docs/api/<package>.md; | User request 2026-11-30; 4.1.6 (validation evidence) |  | packages/adapters/auth/test/api-docs.test.ts<br>packages/adapters/email/test/api-docs.test.ts<br>packages/adapters/storage/test/api-docs.test.ts<br>packages/kernel/test/api-docs.test.ts<br>packages/plugins/cus/test/api-docs.test.ts<br>packages/plugins/doc/test/api-docs.test.ts<br>packages/plugins/eqp/test/api-docs.test.ts<br>packages/plugins/mgt/test/api-docs.test.ts<br>packages/plugins/peo/test/api-docs.test.ts<br>packages/plugins/qev/test/api-docs.test.ts<br>packages/plugins/sup/test/api-docs.test.ts<br>packages/plugins/val/test/api-docs.test.ts | Tested |
+| KER-REQ-004 Every exported function and constant of every package is documented in docs/api/<package>.md; | User request 2026-11-30; 4.1.6 (validation evidence) |  | packages/adapters/auth/test/api-docs.test.ts<br>packages/adapters/email/test/api-docs.test.ts<br>packages/adapters/storage/test/api-docs.test.ts<br>packages/kernel/test/api-docs.test.ts<br>packages/plugins/cus/test/api-docs.test.ts<br>packages/plugins/doc/test/api-docs.test.ts<br>packages/plugins/eqp/test/api-docs.test.ts<br>packages/plugins/mgt/test/api-docs.test.ts<br>packages/plugins/ops/test/api-docs.test.ts<br>packages/plugins/peo/test/api-docs.test.ts<br>packages/plugins/qev/test/api-docs.test.ts<br>packages/plugins/sup/test/api-docs.test.ts<br>packages/plugins/val/test/api-docs.test.ts | Tested |
 | KER-REQ-010 Every tenant-owned table has tenant_id uuid NOT NULL, Row-Level Security enabled **and forced**, and a tenant- | 4.2.5 (security, integrity); CLAUDE.md |  | packages/kernel/test/rls.test.ts | Tested |
 | KER-REQ-011 The runtime database role cannot bypass RLS, does not own the tables, and has no DDL rights | CLAUDE.md |  | packages/kernel/test/rls.test.ts | Tested |
 | KER-REQ-012 The tenant is set only per transaction (SET LOCAL semantics) by the kernel withTenant helper. | CLAUDE.md |  | packages/kernel/test/with-tenant.test.ts | Tested |
@@ -205,6 +205,15 @@ Requirements: 245 · tested: 242 · not yet built: 3 (of which must-have: DOC-RE
 | MGT-REQ-033 Decisions are recorded as outputs tagged 5.6.3 a–d (improvement of the QMS, improvement of product for custome | 5.6.3; brief M-07; D1 5.6.3 | M | packages/plugins/mgt/test/review.test.ts | Tested |
 | MGT-REQ-034 The chair approves the minutes with an e-signature only when every input section has data or a note and at lea | 5.6.1, 4.2.5; brief M-07 | M | packages/plugins/mgt/test/review.test.ts | Tested |
 | MGT-REQ-035 Review register with status and open actions; | 5.6.2 i; brief M-07 | M | packages/plugins/mgt/test/review.test.ts | Tested |
+| OPS-REQ-001 An OPS admin sets the batch numbering and defines products with versioned routes: ordered steps with kind (ope | 7.5.1; brief M-15 | M | packages/plugins/ops/test/ops.test.ts | Tested |
+| OPS-REQ-002 A batch is opened for a product with a planned quantity on the product's current route version; | 7.5.1, 7.5.8; brief M-15 | M | packages/plugins/ops/test/ops.test.ts | Tested |
+| OPS-REQ-003 Steps are recorded in sequence, each e-signed by the operator with the parameter values and equipment used; | 7.5.1, 7.5.6, 7.6; brief M-15 | M | packages/plugins/ops/test/ops.test.ts | Tested |
+| OPS-REQ-004 A value outside its acceptance range is flagged as a deviation and QA is told; | 7.5.1, 8.3; brief M-15 | M | packages/plugins/ops/test/ops.test.ts | Tested |
+| OPS-REQ-005 After the last step the batch is completed with quantities produced and rejected (reconciliation) | 7.5.1 (quantity manufactured / approved); brief M-15 | M | packages/plugins/ops/test/ops.test.ts | Tested |
+| OPS-REQ-006 QA (ops.release) releases or rejects the batch with an e-signature; | 8.2.6, 7.5.8; D1 8.2.6 | M | packages/plugins/ops/test/ops.test.ts | Tested |
+| OPS-REQ-007 The device history record of a batch compiles route version, steps with values, operators, equipment, deviatio | 7.5.1, 4.2.5; brief M-15 | M | packages/plugins/ops/test/ops.test.ts | Tested |
+| OPS-REQ-008 Material lots consumed are recorded per batch; | 7.5.9, 8.3.3; brief M-17 | M | packages/plugins/ops/test/ops.test.ts | Tested |
+| OPS-REQ-009 Batch register with status, my production tasks, tenant isolation | 7.5.1, 4.2.5 | M | packages/plugins/ops/test/ops.test.ts | Tested |
 | PEO-REQ-001 A PEO admin configures training per tenant: when training is assigned (on **approval** or on **effectivity** o | 6.2; QM p47; Q-001, Q-040 | M | packages/plugins/peo/test/setup.test.ts | Tested |
 | PEO-REQ-002 Training matrix: for a document type and a department (or every department) the tenant lists the roles whose h | 6.2(a); QM p56; Q-060 | M | packages/plugins/peo/test/setup.test.ts | Tested |
 | PEO-REQ-010 When a revision that requires training reaches the configured point (approved or effective), every active user | 6.2(b), 6.2(e) | M | packages/plugins/peo/test/assign.test.ts | Tested |
