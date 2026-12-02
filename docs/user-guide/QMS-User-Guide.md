@@ -17,7 +17,7 @@ Build: {{BUILD}}
 ## 1. About this guide
 
 This guide walks through every step of the document-control workflow as it appears on screen (chapters 2–12), then
-through your profile and each management, quality-event, supplier and customer module (chapters 13–29). All screenshots come
+through your profile and each management, quality-event, supplier and customer module (chapters 13–30). All screenshots come
 from the real application, captured automatically by `pnpm --filter @qms/web guide:screens`. The PDF is rebuilt from
 this text on every commit that changes the app or the guide, so it always matches the code in the same commit.
 
@@ -555,7 +555,32 @@ required stage has passed. A validated item shows its **revalidation date**, and
   quantities. Complete their contact details afterwards.
 - A **complaint** whose lot matches a batch links to its batch record.
 
-## 29. Questions and limits of this prototype
+## 29. Design and development (ISO 13485 7.3)
+
+Design control is an option each company switches on, because it depends on whether 7.3 is in the scope of its
+quality system.
+
+1. **New project** (project manager): product, intended use, manager and the **plan**: stages (end a line with * for a
+   design review point), responsibilities and resources.
+2. **Inputs**: requirements with their source. The approver signs each one; an approved input is frozen.
+3. **Outputs**: specifications and documents, each naming the inputs it covers, approved with a signature.
+4. **Approve the plan** (signed): development starts. Inputs and outputs can still be added.
+5. **Reviews, verification, validation, transfer** (signed, never edited): a review per stage, a verification per
+   input (with the reason for the sample size), a validation (with the reason the product is representative) and the
+   transfer items.
+6. **Design changes**: proposed with their significance and effect on delivered product and risk, then approved or
+   rejected with a signature. Approval is passed on to change control.
+7. **Complete** (approver, signed): refused, with the reasons shown, until every approved input has an output and a
+   passing verification, validation passed, every review point has a "proceed" review, transfer items passed and no
+   change waits for a decision.
+
+The **Traceability** table shows each input with its outputs and verification result.
+
+![The design projects](screenshots/59-design.png)
+
+![A design project](screenshots/60-design-project.png)
+
+## 30. Questions and limits of this prototype
 
 - Demo data only. Multi-factor sign-in is not built yet.
 - Training-matrix and training-rule settings have no screens yet; they are set up by the administrator. The same holds
@@ -563,5 +588,5 @@ required stage has passed. A validated item shows its **revalidation date**, and
   equipment types, environment parameters, validation stages and production routes.
 - Values the company has not decided yet (Head of Quality questions) are demo settings and are marked as such. The
   demo product, route and limits are illustrations, not Reach Global's real ones.
-- Not built yet: SAP connection (incoming inspection, PO check), labelling and UDI, and design control.
+- Not built yet: SAP connection (incoming inspection, PO check), labelling and UDI, and the risk management file.
 - Report problems with a screenshot and the time they happened. Every action is in the audit trail.
