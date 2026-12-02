@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Smoke test no longer depends on a demo user's name (branch tooling/smoke-names)
+- The smoke test reads the author's current display name from the profile page instead of assuming "Asha Author",
+  so renaming a demo user (now possible) cannot break the live check.
+
 ### Production and traceability — OPS part 1 (branches plugin/ops-1, app/production; OPS-REQ-001..009)
 - New plugin `@qms/ops`: products with versioned routes (steps, parameters with acceptance ranges, equipment,
   validated process); batches numbered as lots (kernel lot in quarantine); steps recorded in sequence and signed by the
