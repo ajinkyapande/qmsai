@@ -347,6 +347,10 @@ async function screens2(): Promise<void> {
     await shot(author, "57-production");
     await first(author, "/production", "/production/");
     await shot(author, "58-batch");
+    await open(author, "/design");
+    await shot(author, "59-design");
+    await first(author, "/design", "/design/");
+    await shot(author, "60-design-project");
   } finally {
     await browser.close();
   }
