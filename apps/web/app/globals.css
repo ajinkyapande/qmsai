@@ -104,12 +104,15 @@ code, pre { font-family: var(--mono); }
 .brand { display: flex; align-items: center; gap: 10px; color: #fff; font-weight: 700; font-size: 1.05rem; padding: 0 8px; }
 .brand-mark { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: linear-gradient(135deg, #5b7cff, #22c1a6); color: #fff; font-weight: 800; }
 .brand small { display: block; font-weight: 500; font-size: 0.72rem; color: var(--sidebar-text); opacity: 0.8; }
-.nav { display: flex; flex-direction: column; gap: 4px; }
+.nav { display: flex; flex-direction: column; gap: 4px; flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.25) transparent; }
+.nav::-webkit-scrollbar { width: 6px; }
+.nav::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.25); border-radius: 3px; }
+.brand { flex: none; }
 .nav a { color: var(--sidebar-text); padding: 9px 12px; border-radius: var(--radius-sm); display: flex; align-items: center; gap: 10px; font-weight: 550; }
 .nav a:hover { background: var(--sidebar-active-bg); text-decoration: none; color: #fff; }
 .nav a[aria-current="page"] { background: var(--sidebar-active-bg); color: var(--sidebar-active); }
 .nav-label { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.08em; opacity: 0.6; padding: 6px 12px 0; }
-.sidebar-footer { margin-top: auto; display: flex; flex-direction: column; gap: 10px; padding: 0 6px; }
+.sidebar-footer { flex: none; margin-top: auto; display: flex; flex-direction: column; gap: 10px; padding: 12px 6px 0; border-top: 1px solid rgba(255, 255, 255, 0.12); }
 .who { display: flex; align-items: center; gap: 10px; }
 .avatar { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--primary-soft); color: var(--primary); font-weight: 700; flex: none; }
 .who-name { color: #fff; font-weight: 600; font-size: 0.9rem; }
@@ -257,9 +260,9 @@ textarea { min-height: 96px; resize: vertical; line-height: 1.5; }
   .shell { grid-template-columns: 1fr; }
   .sidebar { position: sticky; top: 0; z-index: 10; height: auto; flex-direction: row; align-items: center; gap: 12px; padding: 10px 14px; overflow-x: auto; }
   .brand small, .nav-label, .who-mail, .who-name { display: none; }
-  .nav { flex-direction: row; gap: 2px; }
+  .nav { flex-direction: row; gap: 2px; flex: 0 1 auto; overflow-y: visible; }
   .nav a { padding: 8px 10px; white-space: nowrap; }
-  .sidebar-footer { margin-top: 0; margin-left: auto; flex-direction: row; align-items: center; padding: 0; }
+  .sidebar-footer { margin-top: 0; margin-left: auto; flex-direction: row; align-items: center; padding: 0; border-top: none; }
   .page { padding: 18px 14px 48px; }
   .demo-banner { padding: 6px 14px; }
   h1 { font-size: 1.35rem; }
