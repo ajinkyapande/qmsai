@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Design control — DDV part 1 (branch plugin/ddv-1; DDV-REQ-001..012)
+- New plugin `@qms/ddv` (ISO 13485 7.3), enabled per tenant because Q-009 (is 7.3 in scope?) is open. Design projects with
+  a plan (stages, review points), signed plan approval, inputs and outputs (approved with e-signature, superseded with a
+  reason), signed reviews, verification per input (with sample-size rationale), validation (with representative-product
+  rationale), design transfer, design changes (publishes `ddv.change.approved`), a mandatory completion gate over the
+  whole design file, traceability matrix and history. The risk management file is a later part.
+
 ### Smoke test no longer depends on a demo user's name (branch tooling/smoke-names)
 - The smoke test reads the author's current display name from the profile page instead of assuming "Asha Author",
   so renaming a demo user (now possible) cannot break the live check.
