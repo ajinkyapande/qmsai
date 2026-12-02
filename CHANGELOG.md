@@ -5,6 +5,9 @@
 ### Smoke test no longer depends on a demo user's name (branch tooling/smoke-names)
 - The smoke test reads the author's current display name from the profile page instead of assuming "Asha Author",
   so renaming a demo user (now possible) cannot break the live check.
+### Lot hold from a nonconformance — QEV part 3 (branches plugin/qev-3, app/lot-links; QEV-REQ-016)
+- Raising an NCR for a registered lot puts the lot on hold; closing lifts the hold (reject / return to supplier also
+  reject the lot), cancelling lifts it; the NCR shows the lot's status and hold.
 
 ### Production and traceability — OPS part 1 (branches plugin/ops-1, app/production; OPS-REQ-001..009)
 - New plugin `@qms/ops`: products with versioned routes (steps, parameters with acceptance ranges, equipment,
