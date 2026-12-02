@@ -95,6 +95,10 @@ class Browser {
   }
 }
 
+/** The author's current display name: demo users may be renamed on the profile page, so it is read, not assumed. */
+let AUTHOR_NAME = "Asha Author";
+const regexEscape = (v: string) => v.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
 /** A synthetic SOP in the company's Word layout (no real content). */
 function sopDocx(docNumber: string): Blob {
   const p = (xs: string[]) => xs.map((x) => `<w:p><w:r><w:t xml:space="preserve">${x.replace(/&/g, "&amp;")}</w:t></w:r></w:p>`).join("");
@@ -151,7 +155,7 @@ async function changeControl(author: Browser, qa: Browser, production: Browser, 
   expect((await qa.submit(page, (f) => f.fields.functionKey === "qa", { ...assessment, password: passwordOf("checker@qms-demo.example") })).includes("Impact assessment signed"), "QA signed its impact assessment");
   expect((await production.submit(page, (f) => f.fields.functionKey === "production", { ...assessment, password: passwordOf("reviewer@qms-demo.example") })).includes("Impact assessment signed"), "Production signed its impact assessment");
   expect((await qaHead.submit(page, (f) => f.fields.action === "approve", { password: passwordOf("approver@qms-demo.example") })).includes("Approved for implementation"), "QA Head approved (signed); checklist generated");
-  const authorId = /<option value="([0-9a-f-]{36})">Asha Author</.exec(await qaHead.get(page))?.[1] as string;
+  const authorId = new RegExp(`<option value="([0-9a-f-]{36})">${regexEscape(AUTHOR_NAME)}<`).exec(await qaHead.get(page))?.[1] as string;
   const added = await qaHead.submit(page, (f) => f.html.includes('name="ownerUserId"'), { kind: "other", title: "Update the line 2 set-point label", ownerUserId: authorId });
   expect(added.includes("Action added"), "QA Head added an action");
   const tooEarly = await qaHead.submit(page, (f) => f.fields.action === "close", { closureEvidence: "smoke", password: passwordOf("approver@qms-demo.example") });
@@ -185,8 +189,8 @@ async function policyAndObjectives(author: Browser, approver: Browser, controlle
   expect(published.includes("Published quality policy version"), "top management published the quality policy (signed)");
   expect((await author.get("/")).includes("A new quality policy has been published"), "dashboard asks the author to confirm the policy");
   expect((await author.submit("/policy", (f) => "version" in f.fields, {})).includes("confirmation is recorded"), "author confirmed read and understood");
-  expect((await approver.get("/policy")).replace(/<!-- -->/g, "").includes("Asha Author ("), "confirmations list shows the author");
-  const authorId = /<option value="([0-9a-f-]{36})">Asha Author</.exec(await controller.get("/objectives"))?.[1] as string;
+  expect((await approver.get("/policy")).replace(/<!-- -->/g, "").includes(`${AUTHOR_NAME} (`), "confirmations list shows the author");
+  const authorId = new RegExp(`<option value="([0-9a-f-]{36})">${regexEscape(AUTHOR_NAME)}<`).exec(await controller.get("/objectives"))?.[1] as string;
   const defined = await controller.submit("/objectives", (f) => f.html.includes('name="ref"'), {
     ref: `QO-SMOKE-${Date.now()}`, statement: "On-time delivery (smoke)", metric: "Orders delivered on time", unit: "%", direction: "higher", target: "95",
     ownerUserId: authorId, period: "monthly", startDate: "2027-01-01", endDate: "2027-12-31",
@@ -289,7 +293,7 @@ async function internalAudit(head: Browser, auditor: Browser): Promise<void> {
   if (!LOCAL) return;
   const page = await head.get("/quality/audits");
   const reviewerId = /<option value="([0-9a-f-]{36})">Ravi Reviewer</.exec(page)?.[1] as string;
-  const authorId = /name="auditeeIds" value="([0-9a-f-]{36})"\/>(?:\s|<!-- -->)*Asha Author/.exec(page)?.[1] as string;
+  const authorId = new RegExp(`name="auditeeIds" value="([0-9a-f-]{36})"/>(?:\\s|<!-- -->)*${regexEscape(AUTHOR_NAME)}`).exec(page)?.[1] as string;
   const fields = { title: "Document control (smoke)", kind: "planned", plannedDate: "2026-12-15", scope: "SOP lifecycle", clauses: "4.2.4", auditorUserId: reviewerId, auditeeDepartment: "QA" };
   expect((await head.submit("/quality/audits", (f) => f.html.includes('name="scope"'), { ...fields, auditeeIds: reviewerId })).includes("cannot be an auditee"), "an auditor cannot audit their own work");
   const planned = await head.submit("/quality/audits", (f) => f.html.includes('name="scope"'), { ...fields, auditeeIds: authorId });
@@ -470,6 +474,7 @@ async function main(): Promise<void> {
   const approver = new Browser("approver@qms-demo.example");
   const pw = { author: passwordOf("author@qms-demo.example"), checker: passwordOf("checker@qms-demo.example"), approver: passwordOf("approver@qms-demo.example") };
   await Promise.all([author.signIn(), checker.signIn(), approver.signIn()]);
+  AUTHOR_NAME = /<input[^>]*name="displayName"[^>]*value="([^"]*)"/.exec(await author.get("/profile"))?.[1] ?? /value="([^"]*)"[^>]*name="displayName"/.exec(await author.get("/profile"))?.[1] ?? AUTHOR_NAME;
   console.log("signed in: author, checker, approver");
 
   const dashboard = await author.get("/");
@@ -617,7 +622,7 @@ async function main(): Promise<void> {
   const passedAttempt = await author.submit(`/training/${assignment}`, isAssessment, answer(true));
   expect(passedAttempt.includes("passed") && !passedAttempt.includes("not passed"), "second attempt passed (6/6)");
   const queue = await trainer.get("/training");
-  expect(queue.includes("Asha Author"), "passed training waits for the trainer's verification");
+  expect(queue.includes(AUTHOR_NAME), "passed training waits for the trainer's verification");
   const verified = await trainer.submit("/training", (f) => f.fields.assignmentId === assignment, { password: passwordOf("trainer@qms-demo.example") });
   expect(verified.includes("Training verified"), "trainer verified the training (signed)");
   const record = await author.get(page);
