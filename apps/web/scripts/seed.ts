@@ -12,6 +12,7 @@ import { defineCriterion, defineScope, defineSupplierClass, installSup, supManif
 import { configureAudits, defineSeverity, installQev, qevManifest } from "@qms/qev";
 import { defineArea, defineParameter, installEqp, eqpManifest } from "@qms/eqp";
 import { installVal, valManifest } from "@qms/val";
+import { installDdv, ddvManifest } from "@qms/ddv";
 import { defineProduct, defineRoute, installOps, opsManifest } from "@qms/ops";
 import { configureNotices, cusManifest, defineReportType, defineScreeningQuestion, installCus } from "@qms/cus";
 import { configureTraining, installPeo, peoManifest, setMatrixRule } from "@qms/peo";
@@ -390,6 +391,32 @@ export async function setupProductionRoles(c: pg.ClientBase): Promise<void> {
   }
 }
 
+/**
+ * Design control (DDV), DEMO roles. Whether design control applies at all is Q-009; the demo enables it so it can be
+ * tried. author = project manager, checker = reviewer, approver = approves plans, inputs, outputs and completion.
+ */
+export const DESIGN_ROLES = [
+  { key: "ddv_admin", name: "Design control administrator", permissions: ["ddv.admin"], users: ["controller@qms-demo.example"] },
+  { key: "design_manager", name: "Design project manager", permissions: ["ddv.manage"], users: ["author@qms-demo.example"] },
+  { key: "design_review", name: "Design reviewer (reviews, V&V)", permissions: ["ddv.review"], users: ["checker@qms-demo.example"] },
+  { key: "design_approver", name: "Design approver", permissions: ["ddv.approve"], users: ["approver@qms-demo.example"] },
+] as const;
+
+export async function setupDesignRoles(c: pg.ClientBase): Promise<void> {
+  for (const r of DESIGN_ROLES) {
+    await defineRole(c, { key: r.key, name: r.name, permissions: [...r.permissions] });
+    for (const email of r.users) {
+      const user = (await c.query<{ id: string }>(`SELECT id FROM kernel.app_user WHERE email = $1`, [email])).rows[0];
+      if (user !== undefined) await assignRole(c, { userId: user.id, roleKey: r.key, reason: "Demo seed: design control" });
+    }
+  }
+}
+
+export async function setupDesign(c: pg.ClientBase): Promise<void> {
+  await defineNumberingScheme(c, { key: "design_project", pattern: "RGI-DP-{SEQ}", padding: 3 });
+  await installDdv(c, { scheme: "design_project" });
+}
+
 export async function setupProduction(c: pg.ClientBase): Promise<void> {
   await defineNumberingScheme(c, { key: "lot", pattern: "RGI-LOT-{SEQ}", padding: 4 });
   await installOps(c, { scheme: "lot" });
@@ -440,7 +467,7 @@ async function main(): Promise<void> {
   const { adminUrl, appUrl: runtimeAppUrl, authUrl } = await prepareDatabase(appRolePassword, authRolePassword);
 
   const admin = new pg.Pool({ connectionString: adminUrl });
-  for (const dir of [KERNEL_MIGRATIONS_DIR, docManifest.migrationsDir, peoManifest.migrationsDir, mgtManifest.migrationsDir, supManifest.migrationsDir, qevManifest.migrationsDir, cusManifest.migrationsDir, eqpManifest.migrationsDir, valManifest.migrationsDir, opsManifest.migrationsDir, AUTH_MIGRATIONS]) {
+  for (const dir of [KERNEL_MIGRATIONS_DIR, docManifest.migrationsDir, peoManifest.migrationsDir, mgtManifest.migrationsDir, supManifest.migrationsDir, qevManifest.migrationsDir, cusManifest.migrationsDir, eqpManifest.migrationsDir, valManifest.migrationsDir, opsManifest.migrationsDir, ddvManifest.migrationsDir, AUTH_MIGRATIONS]) {
     for (const name of await runMigrations(admin, dir)) console.log(`migrated ${name}`);
   }
   await admin.query(`GRANT qms_app_role TO ${APP_ROLE}`);
@@ -483,6 +510,7 @@ async function main(): Promise<void> {
     await setupEquipmentRoles(c);
     await setupValidationRoles(c);
     await setupProductionRoles(c);
+    await setupDesignRoles(c);
     return out;
   });
   const controllerId = ids.doc_admin;
@@ -525,6 +553,7 @@ async function main(): Promise<void> {
     await setupEquipment(c);
     await setupValidation(c);
     await setupProduction(c);
+    await setupDesign(c);
   });
   await app.end();
 

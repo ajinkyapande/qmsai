@@ -8,6 +8,9 @@
   reason), signed reviews, verification per input (with sample-size rationale), validation (with representative-product
   rationale), design transfer, design changes (publishes `ddv.change.approved`), a mandatory completion gate over the
   whole design file, traceability matrix and history. The risk management file is a later part.
+- Menu "✎ Design": register and create form; project page = the design file (plan, inputs and outputs with approve,
+  traceability, reviews, verification, validation, transfer, design changes, completion). Demo roles: author = project
+  manager, checker = reviewer, approver = approves; numbering RGI-DP. Smoke 237 checks.
 
 ### Smoke test no longer depends on a demo user's name (branch tooling/smoke-names)
 - The smoke test reads the author's current display name from the profile page instead of assuming "Asha Author",

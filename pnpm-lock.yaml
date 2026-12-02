@@ -215,6 +215,9 @@ importers:
       '@qms/cus':
         specifier: workspace:*
         version: link:../../packages/plugins/cus
+      '@qms/ddv':
+        specifier: workspace:*
+        version: link:../../packages/plugins/ddv
       '@qms/doc':
         specifier: workspace:*
         version: link:../../packages/plugins/doc
