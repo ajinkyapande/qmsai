@@ -76,3 +76,15 @@ export {
 } from "./notify/notifications";
 export { KERNEL_MIGRATIONS_DIR } from "./migrate/paths";
 export { checkInstalledPlugins, definePluginManifest, type PluginManifest, type PluginManifestInput } from "./plugins/manifest";
+export {
+  getLot,
+  liftLotHold,
+  listLots,
+  lotUsable,
+  placeLotHold,
+  registerLot,
+  setLotStatus,
+  type LotListItem,
+  type LotStatus,
+  type LotView,
+} from "./lots/lots";

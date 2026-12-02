@@ -310,3 +310,35 @@ holds `kernel.health_data.view`. · KER-REQ-194
 ### `checkInstalledPlugins`
 `checkInstalledPlugins(manifests[]): void` — unique ids, hard dependencies installed, migration files prefixed with
 the plugin id. · KER-REQ-202
+
+## Lot status (KER-REQ-210…213)
+
+The kernel keeps lot state, holds and history; modules decide (and check their own permissions and signatures).
+
+### `registerLot`
+`registerLot(client, { lotNumber, item, kind: "material" | "product", quantity?, unit?, origin }): Promise<string>` —
+starts in quarantine; lot number unique per tenant. Audited. · KER-REQ-210
+
+### `getLot`
+`getLot(client, { lotId? | lotNumber? }): Promise<LotView | null>` — with holds and status history.
+
+### `listLots`
+`listLots(client, { status? }): Promise<LotListItem[]>` — newest first, with the number of active holds.
+
+### `placeLotHold`
+`placeLotHold(client, { lotId, source, reference, reason }): Promise<string>` — audited; publishes
+`kernel.lot.hold_placed`. · KER-REQ-211
+
+### `liftLotHold`
+`liftLotHold(client, { holdId, reason })` — once; audited.
+
+### `setLotStatus`
+`setLotStatus(client, { lotId, status: "quarantine" | "released" | "rejected", reason, signatureId? })` — release
+refused while a hold is active; append-only history with the acting user and signature id; publishes
+`kernel.lot.status_changed`. · KER-REQ-212
+
+### `lotUsable`
+`lotUsable(client, { lotId? | lotNumber? }): Promise<boolean>` — released and no active hold. · KER-REQ-213
+
+### Lot types
+`LotListItem`, `LotStatus`, `LotView` — see the source.
