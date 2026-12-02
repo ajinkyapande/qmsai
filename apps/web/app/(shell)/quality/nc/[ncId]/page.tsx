@@ -45,7 +45,7 @@ export default async function NcPage({ params, searchParams }: { params: Promise
       <div className="card">
         <dl className="meta">
           <dt>Description</dt><dd>{n.description}</dd>
-          <dt>Lot / quantity</dt><dd>{n.lotRef ?? "—"} · {n.quantity ?? "—"}</dd>
+          <dt>Lot / quantity</dt><dd>{n.lotRef ?? "—"} · {n.quantity ?? "—"}{n.lot ? <> · <span className={`badge ${n.lot.onHold ? "rag-red" : n.lot.status === "released" ? "rag-green" : n.lot.status === "rejected" ? "rag-red" : "rag-amber"}`}>lot {n.lot.status}{n.lot.onHold ? ", on hold" : ""}</span></> : n.lotRef ? <span className="muted small"> (not a registered lot)</span> : null}</dd>
           <dt>Department</dt><dd>{n.department ?? "—"}</dd>
           {n.supplierRef ? (<><dt>Supplier</dt><dd>{n.supplierRef}</dd></>) : null}
           {n.investigationNeeded !== null ? (<><dt>Investigation</dt><dd>{n.investigationNeeded ? "Needed" : "Not needed"}{n.investigationNote ? `: ${n.investigationNote}` : ""}</dd></>) : null}
