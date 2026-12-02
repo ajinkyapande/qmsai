@@ -17,7 +17,7 @@ Build: {{BUILD}}
 ## 1. About this guide
 
 This guide walks through every step of the document-control workflow as it appears on screen (chapters 2–12), then
-through your profile and each management, quality-event, supplier and customer module (chapters 13–24). All screenshots come
+through your profile and each management, quality-event, supplier and customer module (chapters 13–29). All screenshots come
 from the real application, captured automatically by `pnpm --filter @qms/web guide:screens`. The PDF is rebuilt from
 this text on every commit that changes the app or the guide, so it always matches the code in the same commit.
 
@@ -496,12 +496,72 @@ Notices can be raised at any time and depend on no other module.
 
 ![A management review](screenshots/50-review.png)
 
-## 24. Questions and limits of this prototype
+## 24. Equipment and calibration (ISO 13485 7.6, 6.3)
+
+1. **Register** each instrument or machine (Engineer): type, location, calibration interval, whether it measures.
+2. **Calibration** results are recorded with the certificate and the next due date. An instrument with an overdue or
+   failed calibration is shown as *not usable*.
+3. **Maintenance** is planned and recorded the same way.
+4. **Impact assessment**: a failed calibration asks QA to assess the products measured since the last good one.
+
+![The equipment register](screenshots/51-equipment.png)
+
+![One instrument](screenshots/52-equipment-item.png)
+
+## 25. Environment monitoring (ISO 13485 6.4)
+
+Areas (such as the ISO 7 cleanroom) have parameters with limits. Readings are entered per area; a reading outside its
+limits opens an **excursion** that QA must assess and close. The trend of readings is shown per parameter. Entry to an
+area can be checked against open excursions.
+
+![Environment areas](screenshots/53-environment.png)
+
+![An excursion](screenshots/54-excursion.png)
+
+## 26. Validation (ISO 13485 7.5.6, 7.5.7, 4.1.6)
+
+Processes, software and sterile-barrier packaging are validated under a plan with required stages (for example
+IQ, OQ, PQ). Each stage records its protocol, result and evidence. **Approval** (signed) is possible only when every
+required stage has passed. A validated item shows its **revalidation date**, and a change can reopen it.
+
+![Validation register](screenshots/55-validation.png)
+
+![One validation](screenshots/56-validation-item.png)
+
+## 27. Production and traceability (ISO 13485 7.5.1, 7.5.9, 8.2.6)
+
+1. **Open a batch** for a product (Production). The batch gets a lot number and starts in **quarantine**.
+2. **Record the steps** in the order of the route. Each step is signed with your password. A step is refused if the
+   equipment you name is not registered or not usable, or if the step's process is not validated.
+3. **Deviations**: a value outside its acceptance range is recorded and QA is told. QA resolves each one with a
+   decision and an NCR number.
+4. **Materials**: record the material lots used.
+5. **Complete** the batch with the quantities produced and rejected.
+6. **QA release** (signed), or reject. Release is refused while a deviation is open or the lot is on hold.
+7. **Dispatch**: only a released lot can be shipped. The batch page lists every customer who received it, which is the
+   list a recall needs.
+
+![The production page](screenshots/57-production.png)
+
+![A batch record](screenshots/58-batch.png)
+
+## 28. Lots, holds and links between modules
+
+- Every lot has one status for the whole system: quarantine, released or rejected. A **hold** blocks release and
+  dispatch and can come from any module.
+- A **nonconformance** whose lot number is a registered lot puts that lot on hold. Closing it lifts the hold; a
+  *reject* or *return to supplier* decision also rejects the lot. Cancelling it lifts the hold.
+- A draft **recall or advisory notice** has *Fill from traceability*: it adds the customers who received its lots, with
+  quantities. Complete their contact details afterwards.
+- A **complaint** whose lot matches a batch links to its batch record.
+
+## 29. Questions and limits of this prototype
 
 - Demo data only. Multi-factor sign-in is not built yet.
 - Training-matrix and training-rule settings have no screens yet; they are set up by the administrator. The same holds
-  for change types, supplier classes and criteria, NCR severities, complaint screening questions and report types.
-- Values the company has not decided yet (Head of Quality questions) are demo settings and are marked as such.
-- Not built yet: SAP connection (incoming inspection, PO check), automatic lot hold, equipment, validation,
-  production records and design control.
+  for change types, supplier classes and criteria, NCR severities, complaint screening questions, report types,
+  equipment types, environment parameters, validation stages and production routes.
+- Values the company has not decided yet (Head of Quality questions) are demo settings and are marked as such. The
+  demo product, route and limits are illustrations, not Reach Global's real ones.
+- Not built yet: SAP connection (incoming inspection, PO check), labelling and UDI, and design control.
 - Report problems with a screenshot and the time they happened. Every action is in the audit trail.

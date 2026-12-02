@@ -328,6 +328,25 @@ async function screens2(): Promise<void> {
 
     await first(controller, "/reviews", "/reviews/");
     await shot(controller, "50-review");
+
+    // Phase 3
+    const engineer = reviewer;
+    await open(engineer, "/equipment");
+    await shot(engineer, "51-equipment");
+    await first(engineer, "/equipment", "/equipment/");
+    await shot(engineer, "52-equipment-item");
+    await open(engineer, "/environment");
+    await shot(engineer, "53-environment");
+    await first(approver, "/environment", "/environment/excursions/");
+    await shot(approver, "54-excursion");
+    await open(engineer, "/validation");
+    await shot(engineer, "55-validation");
+    await first(engineer, "/validation", "/validation/");
+    await shot(engineer, "56-validation-item");
+    await open(author, "/production");
+    await shot(author, "57-production");
+    await first(author, "/production", "/production/");
+    await shot(author, "58-batch");
   } finally {
     await browser.close();
   }
