@@ -22,6 +22,7 @@
     "@qms/eqp": "workspace:*",
     "@qms/kernel": "workspace:*",
     "@qms/mgt": "workspace:*",
+    "@qms/ops": "workspace:*",
     "@qms/peo": "workspace:*",
     "@qms/qev": "workspace:*",
     "@qms/storage": "workspace:*",

@@ -442,6 +442,28 @@ async function validation(engineer: Browser, qa: Browser): Promise<void> {
   expect((await engineer.get(page)).replace(/<!-- -->/g, "").includes("Revalidation required"), "new version requires revalidation");
 }
 
+/** Production (OPS-REQ-002..008); batches are created locally only. Uses the instrument the equipment smoke registered. */
+async function production(operator: Browser, qa: Browser, engineer: Browser): Promise<void> {
+  expect((await operator.get("/production")).includes("Open a batch"), "production opens the batch register");
+  if (!LOCAL) return;
+  const instrument = /(RGI-EQ-\d+)<\/a><\/td><td[^>]*>Seal strength tester \(smoke\)/.exec(await engineer.get("/equipment"))?.[1] as string;
+  const opened = await operator.submit("/production", (f) => f.html.includes('name="plannedQuantity"'), { productCode: "POUCH-100X200", plannedQuantity: "5000", unit: "pcs" });
+  const page = opened.split("?")[0] as string;
+  expect(/^\/production\/[0-9a-f-]{36}$/.test(page) && /RGI-LOT-\d+/.test(opened), "production opened a batch (lot in quarantine)");
+  const pw = passwordOf("author@qms-demo.example");
+  expect((await operator.submit(page, (f) => f.fields.stepKey === "sealing", { "v:Seal temperature": "170", "v:Dwell time": "1.2", equipment: "RGI-EQ-999", password: pw })).includes("not in the equipment register"), "step refused with unregistered equipment");
+  expect((await operator.submit(page, (f) => f.fields.stepKey === "sealing", { "v:Seal temperature": "178", "v:Dwell time": "1.2", equipment: instrument, password: pw })).includes("out of range"), "sealing recorded; out-of-range temperature flagged");
+  expect((await operator.submit(page, (f) => f.fields.stepKey === "seal_strength", { "v:Seal strength": "2.1", equipment: instrument, password: pw })).includes("Step recorded"), "seal strength check recorded (signed)");
+  expect((await operator.submit(page, (f) => f.html.includes('name="materialLot"'), { materialLot: "FILM-77", item: "Medical film", quantity: "120", unit: "kg" })).includes("Material recorded"), "material lot recorded");
+  expect((await operator.submit(page, (f) => f.fields.action === "complete", { producedQuantity: "4900", rejectedQuantity: "100" })).includes("Batch completed"), "batch completed");
+  const qpw = passwordOf("approver@qms-demo.example");
+  expect((await qa.submit(page, (f) => f.fields.action === "release", { password: qpw })).includes("deviation(s) not resolved"), "release blocked by an open deviation");
+  expect((await qa.submit(page, (f) => f.fields.deviationId !== undefined, { decision: "Retained samples tested: pass", ncrRef: "RGI-NCR-777" })).includes("Deviation resolved"), "QA resolved the deviation with an NCR number");
+  expect((await qa.submit(page, (f) => f.fields.action === "release", { password: qpw })).includes("Batch released"), "QA released the batch (signed)");
+  expect((await operator.submit(page, (f) => f.html.includes('name="customer"'), { customer: "City Hospital", quantity: "3000", shippedOn: "2026-12-05" })).includes("Dispatch recorded"), "dispatch recorded");
+  expect((await operator.get(page)).replace(/<!-- -->/g, "").includes("City Hospital"), "consignee listed for traceability");
+}
+
 async function main(): Promise<void> {
   const author = new Browser("author@qms-demo.example");
   const checker = new Browser("checker@qms-demo.example");
@@ -679,6 +701,7 @@ async function main(): Promise<void> {
   await equipmentAndCalibration(reviewerBrowser, checker, approver);
   await environment(reviewerBrowser, approver);
   await validation(reviewerBrowser, approver);
+  await production(author, approver, reviewerBrowser);
   console.log("\nSmoke test passed.");
 }
 
