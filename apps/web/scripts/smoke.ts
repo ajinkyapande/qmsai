@@ -469,6 +469,35 @@ async function production(operator: Browser, qa: Browser, engineer: Browser): Pr
   return /RGI-LOT-\d+/.exec(opened)?.[0] ?? null;
 }
 
+/** Design control (DDV-REQ-002..012); projects are created locally only. */
+async function design(manager: Browser, reviewer: Browser, approver: Browser): Promise<void> {
+  expect((await approver.get("/design")).includes("Design &amp; development"), "design control opens the project register");
+  if (!LOCAL) return;
+  const idOf = (page: string, re: RegExp) => re.exec(page)?.[1] as string;
+  const managerId = idOf(await manager.get("/design"), /<option value="([0-9a-f-]{36})"[^>]*>[^<]*Author/);
+  const created = await manager.submit("/design", (f) => f.html.includes('name="intendedUse"'), { name: "Pouch 150x300 (smoke)", intendedUse: "Sterile barrier", managerUserId: managerId, stages: "Concept\nDesign freeze *", responsibilities: "PM", resources: "Lab" });
+  const page = created.split("?")[0] as string;
+  expect(/^\/design\/[0-9a-f-]{36}$/.test(page) && /RGI-DP-\d+/.test(created), "design project created");
+  const mpw = passwordOf("author@qms-demo.example");
+  const rpw = passwordOf("checker@qms-demo.example");
+  const apw = passwordOf("approver@qms-demo.example");
+  await manager.submit(page, (f) => f.html.includes('name="requirement"'), { ref: "IN-1", kind: "standard", requirement: "Seal strength per ISO 11607-1", source: "ISO 11607-1" });
+  expect((await approver.submit(page, (f) => f.fields.kind === "input" && f.fields.id !== undefined, { password: apw })).includes("input approved"), "input approved (signed)");
+  const inputId = idOf(await manager.get(page), /name="covers" value="([0-9a-f-]{36})"/);
+  expect((await manager.submit(page, (f) => f.html.includes('name="acceptanceCriteria"'), { ref: "OUT-1", description: "Spec", documentRef: "SPEC-1", acceptanceCriteria: ">= 1.5 N", covers: inputId })).includes("Output recorded"), "output recorded");
+  expect((await approver.submit(page, (f) => f.fields.kind === "output" && f.fields.id !== undefined, { password: apw })).includes("output approved"), "output approved (signed)");
+  expect((await approver.submit(page, (f) => f.fields.action === "approve_plan", { password: apw })).includes("Plan approved"), "plan approved; development started");
+  const blocked = await approver.submit(page, (f) => f.fields.action === "complete", { password: apw });
+  expect(blocked.includes("without a passing verification") && blocked.includes("no passing design validation"), "completion blocked until the design file is whole");
+  const participant = idOf(await reviewer.get(page), /name="participants" value="([0-9a-f-]{36})"/);
+  expect((await reviewer.submit(page, (f) => f.fields.kind === "review", { stage: "Design freeze", decision: "proceed", participants: participant, findings: "Design frozen", password: rpw })).includes("Recorded"), "design review signed");
+  expect((await reviewer.submit(page, (f) => f.fields.kind === "verification", { inputId, method: "Peel test", criteria: ">= 1.5 N", sampleRationale: "n=30, three lots", protocolRef: "VP-1", reportRef: "VR-1", performedOn: "2026-12-01", passed: "yes", summary: "pass", password: rpw })).includes("Recorded"), "verification signed");
+  expect((await reviewer.submit(page, (f) => f.fields.kind === "validation", { representativeProduct: "First lot", rationale: "Worst case", reportRef: "VAL-1", performedOn: "2026-12-01", passed: "yes", summary: "fit for use", password: rpw })).includes("Recorded"), "validation signed");
+  expect((await manager.submit(page, (f) => f.fields.kind === "transfer", { item: "Work instruction issued", passed: "yes", notes: "ok", password: mpw })).includes("Recorded"), "transfer item signed");
+  expect((await approver.submit(page, (f) => f.fields.action === "complete", { password: apw })).includes("Design project completed"), "design project completed");
+  expect((await manager.submit(page, (f) => f.html.includes('name="significance"'), { description: "Thicker film", significance: "Barrier", effectDelivered: "None", effectRisk: "Reviewed", needsVerification: "yes", needsValidation: "no" })).includes("proposed"), "design change proposed after completion");
+}
+
 /** Lot links (QEV-REQ-016, CUS-REQ-011): an NCR holds the lot; a recall notice fills its list from traceability. */
 async function lotLinks(author: Browser, qa: Browser, lot: string | null): Promise<void> {
   if (!LOCAL || lot === null) return;
@@ -723,6 +752,7 @@ async function main(): Promise<void> {
   await validation(reviewerBrowser, approver);
   const lot = await production(author, approver, reviewerBrowser);
   await lotLinks(author, checker, lot);
+  await design(author, checker, approver);
   console.log("\nSmoke test passed.");
 }
 
