@@ -17,7 +17,7 @@ Build: {{BUILD}}
 ## 1. About this guide
 
 This guide walks through every step of the document-control workflow as it appears on screen (chapters 2–12), then
-through your profile and each management, quality-event, supplier and customer module (chapters 13–24). All screenshots come
+through your profile and each management, quality-event, supplier and customer module (chapters 13–29). All screenshots come
 from the real application, captured automatically by `pnpm --filter @qms/web guide:screens`. The PDF is rebuilt from
 this text on every commit that changes the app or the guide, so it always matches the code in the same commit.
 
