@@ -1,6 +1,7 @@
 "use server";
 // PROTOTYPE server actions for complaints and regulatory reports (CUS): parse forms, call @qms/cus, redirect.
-import { actOnComplaint, actOnNotice, actOnReport, addRecipient, decideReportability, logComplaint, raiseNotice, recordAcknowledgement, recordAuthorityNotification, recordCustomerResponse, recordFsca, removeRecipient, type ComplaintActionInput, type NoticeAction, type ReportActionInput } from "@qms/cus";
+import { actOnComplaint, actOnNotice, actOnReport, addRecipient, getNotice, decideReportability, logComplaint, raiseNotice, recordAcknowledgement, recordAuthorityNotification, recordCustomerResponse, recordFsca, removeRecipient, type ComplaintActionInput, type NoticeAction, type ReportActionInput } from "@qms/cus";
+import { consignees } from "@qms/ops";
 import { redirect } from "next/navigation";
 import { afterAction, asUser, currentUser, qms, verifierFor } from "../lib/server";
 
@@ -189,4 +190,36 @@ export async function noticeStepAction(form: FormData): Promise<void> {
     );
     return r.ok ? null : r.message;
   });
+}
+
+/**
+ * Fills a draft notice's distribution list from traceability (CUS-REQ-011; OPS-REQ-008): every customer that received
+ * one of the notice's lots, with the quantity supplied. Customers already on the list are skipped. The app does this
+ * because only the app may combine the customer and production modules.
+ */
+export async function fillFromTraceabilityAction(form: FormData): Promise<void> {
+  const user = await currentUser();
+  const noticeId = text(form, "noticeId");
+  let target: string;
+  try {
+    const added = await asUser(user, async (c) => {
+      const n = await getNotice(c, noticeId);
+      const have = new Set(n.recipients.map((r) => r.customer));
+      let count = 0;
+      for (const lot of n.lots) {
+        for (const x of await consignees(c, lot)) {
+          if (have.has(x.customer)) continue;
+          have.add(x.customer);
+          await addRecipient(c, { noticeId, customer: x.customer, contact: "to be completed (see dispatch records)", quantity: `${x.quantity} (lot ${lot})` });
+          count += 1;
+        }
+      }
+      return count;
+    });
+    await afterAction();
+    target = withParam(`/notices/${noticeId}`, added > 0 ? "ok" : "error", added > 0 ? `${added} customer(s) added from traceability. Complete their contact details.` : "No dispatches found for the notice's lots, or all customers are already listed.");
+  } catch (e) {
+    target = withParam(`/notices/${noticeId}`, "error", message(e));
+  }
+  redirect(target);
 }

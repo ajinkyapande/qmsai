@@ -3,7 +3,7 @@ import { hasPermission } from "@qms/kernel";
 import Link from "next/link";
 import { Flash } from "../../../../components/ui";
 import { asUser, currentUser } from "../../../../lib/server";
-import { acknowledgementAction, authorityAction, noticeStepAction, recipientAction } from "../../../complaint-actions";
+import { acknowledgementAction, authorityAction, fillFromTraceabilityAction, noticeStepAction, recipientAction } from "../../../complaint-actions";
 import { badge } from "../../complaints/labels";
 import { NOTICE_KIND, NOTICE_STATUS } from "../labels";
 
@@ -79,6 +79,12 @@ export default async function NoticePage({ params, searchParams }: { params: Pro
             </tbody>
           </table>
         )}
+        {n.status === "draft" && d.mayRaise && n.lots.length > 0 ? (
+          <form action={fillFromTraceabilityAction} className="form">
+            <input type="hidden" name="noticeId" value={n.noticeId} />
+            <button type="submit" className="ghost">Fill from traceability (customers that received lot {n.lots.join(", ")})</button>
+          </form>
+        ) : null}
         {n.status === "draft" && d.mayRaise ? (
           <form action={recipientAction} className="form">
             <input type="hidden" name="noticeId" value={n.noticeId} />

@@ -19,6 +19,10 @@ export default async function ComplaintPage({ params, searchParams }: { params: 
   const user = await currentUser();
   const d = await asUser(user, async (c) => ({
     x: await getComplaint(c, complaintId),
+    batch: await (async () => {
+      const lot = (await getComplaint(c, complaintId)).lotRef;
+      return lot === null ? null : ((await c.query<{ id: string; status: string }>(`SELECT id, status FROM ops.batch WHERE number = $1`, [lot])).rows[0] ?? null);
+    })(),
     history: await customerHistory(c, complaintId),
     mayInvestigate: await hasPermission(c, user.userId, "cus.complaint.investigate"),
     mayClose: await hasPermission(c, user.userId, "cus.complaint.close"),
@@ -42,7 +46,7 @@ export default async function ComplaintPage({ params, searchParams }: { params: 
       <div className="card">
         <dl className="meta">
           <dt>Complaint</dt><dd>{x.description}</dd>
-          <dt>Lot / occurred</dt><dd>{x.lotRef ?? "—"} · {x.occurredOn ?? "—"}</dd>
+          <dt>Lot / occurred</dt><dd>{x.lotRef ?? "—"} · {x.occurredOn ?? "—"}{d.batch ? <> · <Link href={`/production/${d.batch.id}`}>batch record ({d.batch.status.replace("_", " ")})</Link></> : null}</dd>
           {x.investigated !== null ? (<><dt>Investigation</dt><dd>{x.investigated ? `Investigated — ${x.rcaMethod}: ${x.rootCause}` : `Not investigated: ${x.investigationNote}`}</dd></>) : null}
           {x.externalParty ? (<><dt>External party informed</dt><dd>{x.externalParty}</dd></>) : null}
           {x.capaRef ? (<><dt>CAPA</dt><dd>{x.capaRef}</dd></>) : null}

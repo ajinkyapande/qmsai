@@ -8,6 +8,8 @@
 ### Lot hold from a nonconformance — QEV part 3 (branches plugin/qev-3, app/lot-links; QEV-REQ-016)
 - Raising an NCR for a registered lot puts the lot on hold; closing lifts the hold (reject / return to supplier also
   reject the lot), cancelling lifts it; the NCR shows the lot's status and hold.
+- App: the NCR page shows the lot's status and hold; a draft recall notice has "Fill from traceability" (customers that
+  received its lots, from production dispatches); a complaint links to the production batch of its lot. Smoke 224.
 
 ### Production and traceability — OPS part 1 (branches plugin/ops-1, app/production; OPS-REQ-001..009)
 - New plugin `@qms/ops`: products with versioned routes (steps, parameters with acceptance ranges, equipment,

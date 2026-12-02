@@ -447,9 +447,9 @@ async function validation(engineer: Browser, qa: Browser): Promise<void> {
 }
 
 /** Production (OPS-REQ-002..008); batches are created locally only. Uses the instrument the equipment smoke registered. */
-async function production(operator: Browser, qa: Browser, engineer: Browser): Promise<void> {
+async function production(operator: Browser, qa: Browser, engineer: Browser): Promise<string | null> {
   expect((await operator.get("/production")).includes("Open a batch"), "production opens the batch register");
-  if (!LOCAL) return;
+  if (!LOCAL) return null;
   const instrument = /(RGI-EQ-\d+)<\/a><\/td><td[^>]*>Seal strength tester \(smoke\)/.exec(await engineer.get("/equipment"))?.[1] as string;
   const opened = await operator.submit("/production", (f) => f.html.includes('name="plannedQuantity"'), { productCode: "POUCH-100X200", plannedQuantity: "5000", unit: "pcs" });
   const page = opened.split("?")[0] as string;
@@ -466,6 +466,21 @@ async function production(operator: Browser, qa: Browser, engineer: Browser): Pr
   expect((await qa.submit(page, (f) => f.fields.action === "release", { password: qpw })).includes("Batch released"), "QA released the batch (signed)");
   expect((await operator.submit(page, (f) => f.html.includes('name="customer"'), { customer: "City Hospital", quantity: "3000", shippedOn: "2026-12-05" })).includes("Dispatch recorded"), "dispatch recorded");
   expect((await operator.get(page)).replace(/<!-- -->/g, "").includes("City Hospital"), "consignee listed for traceability");
+  return /RGI-LOT-\d+/.exec(opened)?.[0] ?? null;
+}
+
+/** Lot links (QEV-REQ-016, CUS-REQ-011): an NCR holds the lot; a recall notice fills its list from traceability. */
+async function lotLinks(author: Browser, qa: Browser, lot: string | null): Promise<void> {
+  if (!LOCAL || lot === null) return;
+  const ncr = await author.submit("/quality", (f) => f.html.includes('name="product"'), { description: "Seal opened in the field (smoke)", stage: "post_delivery", product: "Pouch 100x200", lotRef: lot, severityCode: "MINOR" });
+  const ncrPage = ncr.split("?")[0] as string;
+  expect((await author.get(ncrPage)).replace(/<!-- -->/g, "").includes("lot released, on hold"), "the NCR put its released lot on hold");
+  const batchPath = /href="(\/production\/[0-9a-f-]{36})"/.exec(await author.get("/production"))?.[1] as string;
+  expect((await author.get(batchPath)).replace(/<!-- -->/g, "").includes("(on hold)"), "the batch page shows the lot on hold");
+  const notice = await qa.submit("/notices", (f) => f.html.includes('name="customerAction"'), { kind: "recall", products: "Pouch 100x200", lots: lot, reason: "Seal failure (smoke)", customerAction: "Quarantine" });
+  const noticePage = notice.split("?")[0] as string;
+  expect((await qa.submit(noticePage, (f) => f.html.includes("Fill from traceability"), {})).includes("customer(s) added from traceability"), "the recall notice was filled from traceability");
+  expect((await qa.get(noticePage)).replace(/<!-- -->/g, "").includes("City Hospital"), "the customer that received the lot is on the distribution list");
 }
 
 async function main(): Promise<void> {
@@ -706,7 +721,8 @@ async function main(): Promise<void> {
   await equipmentAndCalibration(reviewerBrowser, checker, approver);
   await environment(reviewerBrowser, approver);
   await validation(reviewerBrowser, approver);
-  await production(author, approver, reviewerBrowser);
+  const lot = await production(author, approver, reviewerBrowser);
+  await lotLinks(author, checker, lot);
   console.log("\nSmoke test passed.");
 }
 
