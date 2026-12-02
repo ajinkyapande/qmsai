@@ -3,7 +3,7 @@
 **Generated** by `pnpm rtm` from `docs/requirements/*.md` and the `@req(…)` tags in package tests. Do not edit by hand.
 A requirement is *tested* when at least one test carries its tag; the tests pass when `pnpm verify` is green.
 
-Requirements: 255 · tested: 252 · not yet built: 3 (of which must-have: DOC-REQ-023)
+Requirements: 267 · tested: 264 · not yet built: 3 (of which must-have: DOC-REQ-023)
 
 | Requirement | ISO / source | Priority | Test file(s) | Status |
 |---|---|---|---|---|
@@ -28,6 +28,18 @@ Requirements: 255 · tested: 252 · not yet built: 3 (of which must-have: DOC-RE
 | CUS-REQ-012 The notice is approved with an e-signature by a holder of cus.notice.approve (Q-022) and then issued with an e | 8.3.3, 4.2.5 | M | packages/plugins/cus/test/notices.test.ts | Tested |
 | CUS-REQ-013 After issue each recipient's acknowledgement (date and response) or a justification why none can be obtained i | 8.3.3, 8.2.3, 7.2.3 d; D1 §3.7 | M | packages/plugins/cus/test/notices.test.ts | Tested |
 | CUS-REQ-014 The notice is closed with an effectiveness summary and an e-signature only when every recipient is acknowledge | 8.3.3; D1 §3.7 | M | packages/plugins/cus/test/notices.test.ts | Tested |
+| DDV-REQ-001 A DDV admin sets the numbering scheme for design projects. | 7.3.1 | M | packages/plugins/ddv/test/ddv.test.ts | Tested |
+| DDV-REQ-002 A design project is created for a product or family: name, intended use, project manager, and the design plan: | 7.3.2; brief M-13 | M | packages/plugins/ddv/test/ddv.test.ts | Tested |
+| DDV-REQ-003 Design inputs are recorded with a type (functional or performance, regulatory, standard, risk output, earlier  | 7.3.3 | M | packages/plugins/ddv/test/ddv.test.ts | Tested |
+| DDV-REQ-004 Design outputs are recorded with description, document reference, acceptance criteria and the inputs they cove | 7.3.4 | M | packages/plugins/ddv/test/ddv.test.ts | Tested |
+| DDV-REQ-005 A design review records the plan stage, participants (active users), findings and a decision (proceed or actio | 7.3.5 | M | packages/plugins/ddv/test/ddv.test.ts | Tested |
+| DDV-REQ-006 Verification is recorded per approved input: method, acceptance criteria, rationale for the sample size, proto | 7.3.6 | M | packages/plugins/ddv/test/ddv.test.ts | Tested |
+| DDV-REQ-007 Validation is recorded with the representative product, the rationale for choosing it, optional clinical or pe | 7.3.7 | M | packages/plugins/ddv/test/ddv.test.ts | Tested |
+| DDV-REQ-008 Design transfer items are recorded with result and notes, signed. | 7.3.8 | M | packages/plugins/ddv/test/ddv.test.ts | Tested |
+| DDV-REQ-009 A design change is proposed with description, significance, effect on product already delivered, effect on ris | 7.3.9; D2 | M | packages/plugins/ddv/test/ddv.test.ts | Tested |
+| DDV-REQ-010 The project completes with an e-signature only through a mandatory gate: ≥ 1 approved input; | 7.3.2, 7.3.4–7.3.8 | M | packages/plugins/ddv/test/ddv.test.ts | Tested |
+| DDV-REQ-011 Project status runs on a versioned workflow (planning → development → completed; | CLAUDE.md rules 5, 6 | M | packages/plugins/ddv/test/ddv.test.ts | Tested |
+| DDV-REQ-012 The design file of a project (plan, inputs, outputs, reviews, verification, validation, transfer, changes, wit | 7.3.10, 4.2.5 | M | packages/plugins/ddv/test/ddv.test.ts<br>packages/plugins/ddv/test/isolation.test.ts | Tested |
 | DOC-REQ-001 A tenant admin can define document types (e.g. | 4.2.4 | M | packages/plugins/doc/test/setup.test.ts | Tested |
 | DOC-REQ-002 A document number is generated from the tenant's numbering scheme when the document is created (e.g. | 4.2.4(e) | M | packages/plugins/doc/test/documents.test.ts | Tested |
 | DOC-REQ-003 Form template numbers are derived from the parent document and a form sequence, plus the form revision (RGI: < | 4.2.4(c) | M | packages/plugins/doc/test/forms.test.ts | Tested |
@@ -101,7 +113,7 @@ Requirements: 255 · tested: 252 · not yet built: 3 (of which must-have: DOC-RE
 | KER-REQ-001 The repository is a pnpm + Turborepo monorepo with packages/kernel and packages/plugins/*. | 4.1.6; CLAUDE.md (reproducible builds) |  | packages/kernel/test/build-rules.test.ts | Tested |
 | KER-REQ-002 CI fails unless line, branch, function and statement coverage are each 100% for every package. | CLAUDE.md (coverage rule) |  | packages/kernel/test/build-rules.test.ts | Tested |
 | KER-REQ-003 A lint rule fails the build when the kernel imports from a plugin, or a plugin imports from another plugin | CLAUDE.md architecture rule 1 |  | packages/kernel/test/boundaries.test.ts | Tested |
-| KER-REQ-004 Every exported function and constant of every package is documented in docs/api/<package>.md; | User request 2026-11-30; 4.1.6 (validation evidence) |  | packages/adapters/auth/test/api-docs.test.ts<br>packages/adapters/email/test/api-docs.test.ts<br>packages/adapters/storage/test/api-docs.test.ts<br>packages/kernel/test/api-docs.test.ts<br>packages/plugins/cus/test/api-docs.test.ts<br>packages/plugins/doc/test/api-docs.test.ts<br>packages/plugins/eqp/test/api-docs.test.ts<br>packages/plugins/mgt/test/api-docs.test.ts<br>packages/plugins/ops/test/api-docs.test.ts<br>packages/plugins/peo/test/api-docs.test.ts<br>packages/plugins/qev/test/api-docs.test.ts<br>packages/plugins/sup/test/api-docs.test.ts<br>packages/plugins/val/test/api-docs.test.ts | Tested |
+| KER-REQ-004 Every exported function and constant of every package is documented in docs/api/<package>.md; | User request 2026-11-30; 4.1.6 (validation evidence) |  | packages/adapters/auth/test/api-docs.test.ts<br>packages/adapters/email/test/api-docs.test.ts<br>packages/adapters/storage/test/api-docs.test.ts<br>packages/kernel/test/api-docs.test.ts<br>packages/plugins/cus/test/api-docs.test.ts<br>packages/plugins/ddv/test/api-docs.test.ts<br>packages/plugins/doc/test/api-docs.test.ts<br>packages/plugins/eqp/test/api-docs.test.ts<br>packages/plugins/mgt/test/api-docs.test.ts<br>packages/plugins/ops/test/api-docs.test.ts<br>packages/plugins/peo/test/api-docs.test.ts<br>packages/plugins/qev/test/api-docs.test.ts<br>packages/plugins/sup/test/api-docs.test.ts<br>packages/plugins/val/test/api-docs.test.ts | Tested |
 | KER-REQ-010 Every tenant-owned table has tenant_id uuid NOT NULL, Row-Level Security enabled **and forced**, and a tenant- | 4.2.5 (security, integrity); CLAUDE.md |  | packages/kernel/test/rls.test.ts | Tested |
 | KER-REQ-011 The runtime database role cannot bypass RLS, does not own the tables, and has no DDL rights | CLAUDE.md |  | packages/kernel/test/rls.test.ts | Tested |
 | KER-REQ-012 The tenant is set only per transaction (SET LOCAL semantics) by the kernel withTenant helper. | CLAUDE.md |  | packages/kernel/test/with-tenant.test.ts | Tested |
