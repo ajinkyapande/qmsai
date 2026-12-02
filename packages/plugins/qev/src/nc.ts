@@ -1,4 +1,4 @@
-import { appendAuditEvent, createNotifications, hasPermission, nextNumber, publishEvent, startWorkflow, transition, type RefusalCode, type TransitionDeps } from "@qms/kernel";
+import { appendAuditEvent, createNotifications, getLot, hasPermission, liftLotHold, nextNumber, placeLotHold, publishEvent, setLotStatus, startWorkflow, transition, type RefusalCode, type TransitionDeps } from "@qms/kernel";
 import type pg from "pg";
 import { z } from "zod";
 import { holdersOf } from "./people";
@@ -32,6 +32,12 @@ export async function raiseNc(client: pg.ClientBase, input: NcFields): Promise<{
     [id, number, f.description, f.stage, f.product, f.lotRef ?? null, f.quantity ?? null, f.department ?? null, f.severityCode, f.supplierRef ?? null, userId, wf.id],
   );
   await appendAuditEvent(client, { action: "qev.nc.raised", recordType: "qev.nc", recordId: id, after: { number, ...f } });
+  // QEV-REQ-016: the lot of a nonconformance is held until the NCR is closed.
+  const lot = f.lotRef === undefined ? null : await getLot(client, { lotNumber: f.lotRef });
+  if (lot !== null && lot.status !== "rejected") {
+    const holdId = await placeLotHold(client, { lotId: lot.lotId, source: "qev.nc", reference: number, reason: `Nonconformance ${number}: ${f.description}` });
+    await client.query(`UPDATE qev.nc SET lot_hold_id = $2 WHERE id = $1`, [id, holdId]);
+  }
   await createNotifications(client, { userIds: await holdersOf(client, "qev.nc.evaluate"), kind: "qev.nc_raised", title: `Nonconformance raised: ${number}`, link: `/quality/nc/${id}`, dedupeKey: `qev:nc:${id}:raised` });
   return { ncId: id, number };
 }
@@ -68,11 +74,13 @@ export interface NcView {
   closedAt: Date | null;
   createdAt: Date;
   capas: { capaId: string; number: string; status: string }[];
+  /** The kernel lot the NCR refers to, when registered (QEV-REQ-016). */
+  lot: { lotId: string; lotNumber: string; status: "quarantine" | "released" | "rejected"; onHold: boolean } | null;
 }
 
 /** One NCR with its evaluation, disposition and linked CAPAs. Throws for an unknown id (also another tenant's). */
 export async function getNc(client: pg.ClientBase, ncId: string): Promise<NcView> {
-  const { rows } = await client.query<Omit<NcView, "capas">>(
+  const { rows } = await client.query<Omit<NcView, "capas" | "lot">>(
     `SELECT n.id AS "ncId", n.number, n.description, n.stage, n.product, n.lot_ref AS "lotRef", n.quantity, n.department, n.severity_code AS "severityCode",
             v.name AS "severityName", v.capa_required AS "capaRequired", n.supplier_ref AS "supplierRef", u.display_name AS "raisedByName", n.status,
             n.workflow_instance_id AS "workflowInstanceId", n.investigation_needed AS "investigationNeeded", n.investigation_note AS "investigationNote",
@@ -86,7 +94,8 @@ export async function getNc(client: pg.ClientBase, ncId: string): Promise<NcView
   const n = rows[0];
   if (n === undefined) throw new Error(`unknown nonconformance ${ncId}`);
   const capas = await client.query<{ capaId: string; number: string; status: string }>(`SELECT id AS "capaId", number, status FROM qev.capa WHERE nc_id = $1 ORDER BY number`, [ncId]);
-  return { ...n, capas: capas.rows };
+  const lot = n.lotRef === null ? null : await getLot(client, { lotNumber: n.lotRef });
+  return { ...n, capas: capas.rows, lot: lot === null ? null : { lotId: lot.lotId, lotNumber: lot.lotNumber, status: lot.status, onHold: lot.holds.some((h) => h.liftedAt === null) } };
 }
 
 export type NcActionInput =
@@ -169,8 +178,23 @@ export async function actOnNc(
   } else {
     await client.query(`UPDATE qev.nc SET status = $2, closed_at = CASE WHEN $2 = 'closed' THEN now() END WHERE id = $1`, [n.ncId, status]);
     if (status === "closed") await publishEvent(client, { type: "qev.nc.closed", version: 1, payload: { ncId: n.ncId, number: n.number, disposition: n.disposition } });
+    await releaseLotHold(client, n, status as "closed" | "cancelled");
   }
   return { ok: true, status };
+}
+
+/**
+ * Lifts the NCR's lot hold when it ends (QEV-REQ-016). A closed NCR with the disposition reject or return to supplier
+ * also rejects the lot; any other ending only lifts the hold, so the lot's release decision stays with production QA.
+ */
+async function releaseLotHold(client: pg.ClientBase, n: NcView, status: "closed" | "cancelled"): Promise<void> {
+  const holdId = ((await client.query<{ lot_hold_id: string | null }>(`SELECT lot_hold_id FROM qev.nc WHERE id = $1`, [n.ncId])).rows as [{ lot_hold_id: string | null }])[0].lot_hold_id;
+  if (holdId === null) return;
+  const lot = n.lot as NonNullable<NcView["lot"]>; // a hold exists only for a registered lot
+  if (status === "closed" && (n.disposition === "reject" || n.disposition === "return_to_supplier") && lot.status !== "rejected") {
+    await setLotStatus(client, { lotId: lot.lotId, status: "rejected", reason: `Nonconformance ${n.number}: disposition ${n.disposition === "reject" ? "reject" : "return to supplier"}` });
+  }
+  await liftLotHold(client, { holdId, reason: status === "closed" ? `Nonconformance ${n.number} closed` : `Nonconformance ${n.number} cancelled` });
 }
 
 /** QA records the re-verification of reworked product against the original acceptance criteria (QEV-REQ-004). Audited. */

@@ -3,7 +3,7 @@
 **Generated** by `pnpm rtm` from `docs/requirements/*.md` and the `@req(…)` tags in package tests. Do not edit by hand.
 A requirement is *tested* when at least one test carries its tag; the tests pass when `pnpm verify` is green.
 
-Requirements: 254 · tested: 251 · not yet built: 3 (of which must-have: DOC-REQ-023)
+Requirements: 255 · tested: 252 · not yet built: 3 (of which must-have: DOC-REQ-023)
 
 | Requirement | ISO / source | Priority | Test file(s) | Status |
 |---|---|---|---|---|
@@ -242,6 +242,7 @@ Requirements: 254 · tested: 251 · not yet built: 3 (of which must-have: DOC-RE
 | QEV-REQ-013 Findings (observation, minor NC, major NC) with description and reference; | 8.2.4, 8.5.2; brief M-22 | M | packages/plugins/qev/test/audit.test.ts | Tested |
 | QEV-REQ-014 Audit workflow: planned → in progress → reported → closed, or cancelled from planned with a reason. | 8.2.4; brief M-22 | M | packages/plugins/qev/test/audit.test.ts | Tested |
 | QEV-REQ-015 Audit programme view per year: planned date, status, overdue (planned date passed, not started), findings by g | 8.2.4, 5.6.2; brief M-22 | M | packages/plugins/qev/test/audit.test.ts | Tested |
+| QEV-REQ-016 Raising an NCR whose lot reference matches a registered lot places a hold on that lot (source qev.nc, the NCR  | 8.3.1, 7.5.8; brief M-24 | M | packages/plugins/qev/test/lot-hold.test.ts | Tested |
 | STORAGE-REQ-001 The server writes, reads and inspects objects in the store with a server-only key; | KER-REQ-181, 184 |  | packages/adapters/storage/test/storage.test.ts | Tested |
 | STORAGE-REQ-002 Browsers only receive signed download links valid for at most 5 minutes. | CLAUDE.md; KER-REQ-180, 182 |  | packages/adapters/storage/test/storage.test.ts | Tested |
 | STORAGE-REQ-003 The bucket is private: it is created private, and a public bucket is refused | CLAUDE.md (access only via signed URLs) |  | packages/adapters/storage/test/storage.test.ts | Tested |

@@ -39,3 +39,12 @@ D1 §3.11 (independence as a configurable segregation-of-duties rule, Q-030).
 | QEV-REQ-013 | Findings (observation, minor NC, major NC) with description and reference; issuing the signed audit report raises a CAPA for every minor or major NC (source audit, owner = first auditee) and notifies the auditees | 8.2.4, 8.5.2; brief M-22 | M |
 | QEV-REQ-014 | Audit workflow: planned → in progress → reported → closed, or cancelled from planned with a reason. The QA Head signs the closure only when every CAPA raised from the audit is closed (follow-up verification) | 8.2.4; brief M-22 | M |
 | QEV-REQ-015 | Audit programme view per year: planned date, status, overdue (planned date passed, not started), findings by grade and open CAPAs | 8.2.4, 5.6.2; brief M-22 | M |
+
+## Part 3: lot hold from a nonconformance (kernel lot status; D2 change 4, brief M-24)
+
+Brief M-24: "auto-hold / quarantine the affected batch status system-wide upon NC creation". The kernel keeps lot status
+and holds (KER-REQ-210…213); QEV decides.
+
+| ID | Requirement | ISO / source | Priority |
+|---|---|---|---|
+| QEV-REQ-016 | Raising an NCR whose lot reference matches a registered lot places a hold on that lot (source `qev.nc`, the NCR number); a lot that is already rejected is not held. Closing the NCR lifts the hold, and a disposition of reject or return to supplier also rejects the lot; cancelling the NCR lifts the hold. The NCR shows the lot's status and whether it is on hold | 8.3.1, 7.5.8; brief M-24 | M |

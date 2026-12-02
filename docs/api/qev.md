@@ -37,17 +37,21 @@ exist. Publishes both workflows and enables the plugin. · QEV-REQ-001
 
 ### `raiseNc`
 `raiseNc(client, { description, stage, product, lotRef?, quantity?, department?, severityCode, supplierRef? })` →
-`{ ncId, number }` — needs `qev.nc.raise`. Notifies holders of `qev.nc.evaluate`. · QEV-REQ-002
+`{ ncId, number }` — needs `qev.nc.raise`. Notifies holders of `qev.nc.evaluate`. When `lotRef` is the number of a
+registered kernel lot that is not rejected, the lot is put on hold (source `qev.nc`, reference = the NCR number) until
+the NCR ends. · QEV-REQ-002, 016
 
 ### `getNc`
-`getNc(client, ncId): Promise<NcView>` — the NCR with evaluation, disposition, rework data and linked CAPAs.
+`getNc(client, ncId): Promise<NcView>` — the NCR with evaluation, disposition, rework data and linked CAPAs, and `lot`
+(`{ lotId, lotNumber, status, onHold }`, or `null` when the lot is not registered). · QEV-REQ-016
 
 ### `actOnNc`
 `actOnNc(client, { gates, verifier }, { ncId, signature?, ...NcActionInput })` — `evaluate` (`investigationNeeded`,
 `investigationNote` required when false, `externalParty?`, `customerNotification` + `fieldAction` required
 post-delivery), `disposition` (`use_as_is` needs `justification` + `regulatoryConfirmed: true`; `rework` needs
-`reworkProcedure`), `close`, `cancel` (`reason`). Returns `{ ok, status }` or `{ ok: false, code, message }`.
-· QEV-REQ-003..005
+`reworkProcedure`), `close`, `cancel` (`reason`). Closing lifts the lot hold and, for the dispositions reject and return
+to supplier, also rejects the lot; cancelling lifts the hold. Returns `{ ok, status }` or `{ ok: false, code, message }`.
+· QEV-REQ-003..005, 016
 
 ### `recordReworkVerification`
 `recordReworkVerification(client, { ncId, result, passed })` — needs `qev.nc.evaluate`; only for NCRs
