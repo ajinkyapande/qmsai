@@ -55,3 +55,25 @@ Note: review reminders exist only for revisions that became effective after the 
 - TLS to Supabase is encrypted but the certificate is not verified (libpq `require`): install the Supabase CA and use `verify-full`.
 - Single demo tenant; no user administration, password reset or MFA screens; prototype UI outside the coverage gate.
 - Demo data only. ADR-0007 (database host) and ADR-0010 (residency) remain open decisions; this demo uses Supabase in Mumbai.
+
+## Onboarding real users with a free e-mail service
+Invitations, password resets and notifications are sent by Resend (EMAIL-REQ-001). The free plan is enough to start:
+about **3,000 e-mails a month and 100 a day** (check resend.com/pricing for the current limits), which covers a few
+hundred users. The one real requirement is **a domain you own**, because Resend only delivers to anyone once the
+sender's domain is verified.
+1. Buy a domain (a `.com` or `.in` costs roughly ₹800 to ₹1,200 a year), for example `yourproduct.in`.
+2. In Vercel: Domains, add it to the project (or buy it there). Optionally serve the app at `app.yourproduct.in`.
+3. In Resend: Domains, Add Domain, choose "Auto configure" (it writes the DNS records into Vercel DNS) or copy the SPF, DKIM
+   and DMARC records into your DNS provider. Wait for the status "Verified".
+4. In Vercel project settings set `EMAIL_FROM` to `QMS <noreply@yourproduct.in>` (the Resend key is already injected by the
+   integration), then redeploy (`pnpm ship:live`).
+5. Sign in as the administrator, open Users, invite one real address first (your own, on a different mailbox), and check it arrives,
+   not in spam, and that the link lets you choose a password.
+6. Invite the other users. Each gets a link valid for 72 hours; "Send invitation again" makes a new one.
+Until a domain is verified, Resend delivers only to the account owner's address, and a `*.vercel.app` address can never send.
+**No e-mail at all?** Without `RESEND_API_KEY` the app prints mails to the server log, so an administrator can read an
+invitation link there and send it to the user by another channel; this is for emergencies, not routine use.
+Alternatives, if Resend does not suit: Brevo's free plan (about 300 e-mails a day) or Amazon SES (about US$0.10 per thousand
+e-mails). Both need a small code change, because the app has only the Resend sender today; the sender is a single, replaceable piece.
+Using Gmail or a personal mailbox is not recommended: daily limits are low, messages often go to spam, and it breaks the rule
+that a system sender should not be a person's account.

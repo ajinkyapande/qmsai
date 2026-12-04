@@ -12,7 +12,9 @@
     "smoke": "tsx scripts/smoke.ts",
     "guide:screens": "tsx scripts/user-guide.ts screens",
     "guide:screens2": "tsx scripts/user-guide.ts screens2",
-    "guide:pdf": "tsx scripts/user-guide.ts pdf"
+    "guide:pdf": "tsx scripts/user-guide.ts pdf",
+    "e2e": "node scripts/e2e.mjs",
+    "e2e:only": "playwright test -c e2e/playwright.config.ts"
   },
   "dependencies": {
     "@qms/auth": "workspace:*",
@@ -36,6 +38,7 @@
     "react-dom": "19.3.1"
   },
   "devDependencies": {
+    "@playwright/test": "1.65.2",
     "@types/pg": "8.23.1",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
