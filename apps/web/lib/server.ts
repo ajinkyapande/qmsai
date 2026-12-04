@@ -114,13 +114,17 @@ export interface CurrentUser {
   email: string;
 }
 
-/** Signed-in tenant user, or a redirect to /login. */
-export async function currentUser(): Promise<CurrentUser> {
-  const { auth, appPool, tenantId } = qms();
+/**
+ * Signed-in tenant user, or a redirect to /login. A user who still has a temporary password is sent to /change-password
+ * from every page and action until they choose their own (AUTH-REQ-011); only that page asks to be let through.
+ */
+export async function currentUser(options: { allowTemporaryPassword?: boolean } = {}): Promise<CurrentUser> {
+  const { auth, appPool, tenantId, users } = qms();
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session) redirect("/login");
   const appUser = await resolveAppUser(appPool, tenantId, session.user.email);
   if (!appUser) redirect("/login?error=" + encodeURIComponent("Your account has no access to this tenant."));
+  if (!options.allowTemporaryPassword && (await users.mustChangePassword(session.user.email))) redirect("/change-password");
   return { ...appUser, email: session.user.email };
 }
 

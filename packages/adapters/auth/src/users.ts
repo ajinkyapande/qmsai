@@ -1,5 +1,5 @@
-import { randomBytes } from "node:crypto";
-import { assignRole, createUser, hasPermission, removeRole, setUserStatus, withTenant } from "@qms/kernel";
+import { randomBytes, randomInt } from "node:crypto";
+import { appendAuditEvent, assignRole, createUser, hasPermission, removeRole, setUserStatus, withTenant } from "@qms/kernel";
 import type pg from "pg";
 import { createAuth, MIN_PASSWORD_LENGTH } from "./auth";
 
@@ -34,9 +34,20 @@ export interface ListedUser {
   status: "active" | "disabled";
   roleKeys: string[];
   createdAt: Date;
+  /** Still has to choose their own password after a temporary one (AUTH-REQ-011, 013). */
+  mustChangePassword: boolean;
 }
 
 const INVITE_VALID_SECONDS = 72 * 60 * 60;
+
+// Letters and digits without look-alikes (no I, l, O, 0, 1) so a password read out or written down is not misread.
+const PASSWORD_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
+
+/** A readable temporary password such as "Hq7nK-m3Wvd-Xs9bT": 15 random characters in three groups (AUTH-REQ-010). */
+export function generateTemporaryPassword(): string {
+  const group = () => Array.from({ length: 5 }, () => PASSWORD_ALPHABET[randomInt(PASSWORD_ALPHABET.length)]).join("");
+  return `${group()}-${group()}-${group()}`;
+}
 
 /**
  * User administration for one tenant (AUTH-REQ-006..009): invitations by e-mail, password resets, roles and status.
@@ -88,6 +99,22 @@ export function createUserAdmin(deps: UserAdminDeps) {
     await inviteAuth.api.requestPasswordReset({ body: { email, redirectTo } });
   }
 
+  /**
+   * Gives an e-mail address a login with this password and marks it as temporary (AUTH-REQ-010..012). A new address gets
+   * a login; an existing one keeps it, with the password replaced and its sessions ended. Only the hash is stored.
+   */
+  async function setTemporaryCredential(email: string, name: string, password: string): Promise<void> {
+    const existing = await deps.authPool.query<{ id: string }>(`SELECT id FROM qms_auth."user" WHERE lower(email) = lower($1)`, [email]);
+    if (existing.rows.length === 0) {
+      await inviteAuth.api.signUpEmail({ body: { email, name, password } });
+    } else {
+      const hash = await (await inviteAuth.$context).password.hash(password);
+      await deps.authPool.query(`UPDATE qms_auth.account SET password = $2, "updatedAt" = now() WHERE "userId" = $1 AND "providerId" = 'credential'`, [(existing.rows as [{ id: string }])[0].id, hash]);
+    }
+    await deps.authPool.query(`DELETE FROM qms_auth.session WHERE "userId" IN (SELECT id FROM qms_auth."user" WHERE lower(email) = lower($1))`, [email]);
+    await deps.authPool.query(`UPDATE qms_auth."user" SET "mustChangePassword" = true WHERE lower(email) = lower($1)`, [email]);
+  }
+
   async function adminName(c: pg.ClientBase, adminUserId: string): Promise<string> {
     const { rows } = await c.query<{ display_name: string }>(`SELECT display_name FROM kernel.app_user WHERE id = $1`, [adminUserId]);
     return (rows as [{ display_name: string }])[0].display_name;
@@ -109,6 +136,56 @@ export function createUserAdmin(deps: UserAdminDeps) {
       });
       await sendInvitation(email, name, invitedBy);
       return userId;
+    },
+
+    /**
+     * Creates a tenant user with roles and a temporary password, without any e-mail (AUTH-REQ-010). The password is the
+     * one typed, or a generated one; it is returned once for the administrator to share. The user must replace it at
+     * first sign-in (AUTH-REQ-011).
+     */
+    async createWithTemporaryPassword(adminUserId: string, input: { email: string; name: string; roleKeys: string[]; temporaryPassword?: string }): Promise<{ userId: string; temporaryPassword: string }> {
+      const email = input.email.trim().toLowerCase();
+      const name = input.name.trim();
+      if (name === "") throw new Error("a name is required");
+      const temporaryPassword = input.temporaryPassword ?? generateTemporaryPassword();
+      if (temporaryPassword.length < MIN_PASSWORD_LENGTH) throw new Error(`the password must have at least ${MIN_PASSWORD_LENGTH} characters`);
+      const userId = await asAdmin(adminUserId, async (c) => {
+        const dup = await c.query(`SELECT 1 FROM kernel.app_user WHERE lower(email) = $1`, [email]);
+        if (dup.rows.length > 0) throw new Error(`a user with e-mail ${email} already exists`);
+        await requireRoles(c, input.roleKeys);
+        const id = await createUser(c, { email, displayName: name });
+        for (const roleKey of input.roleKeys) await assignRole(c, { userId: id, roleKey, reason: "Created by administrator with a temporary password" });
+        await appendAuditEvent(c, { action: "kernel.user.temporary_password_issued", recordType: "kernel.app_user", recordId: id, reason: "New user" });
+        return id;
+      });
+      await setTemporaryCredential(email, name, temporaryPassword);
+      return { userId, temporaryPassword };
+    },
+
+    /** Gives an existing user a new temporary password, e.g. after they are locked out (AUTH-REQ-012). Audited. */
+    async issueTemporaryPassword(adminUserId: string, userId: string, temporaryPassword?: string): Promise<{ temporaryPassword: string }> {
+      const password = temporaryPassword ?? generateTemporaryPassword();
+      if (password.length < MIN_PASSWORD_LENGTH) throw new Error(`the password must have at least ${MIN_PASSWORD_LENGTH} characters`);
+      const { email, name } = await asAdmin(adminUserId, async (c) => {
+        const { rows } = await c.query<{ email: string; display_name: string }>(`SELECT email, display_name FROM kernel.app_user WHERE id = $1`, [userId]);
+        const u = rows[0];
+        if (u === undefined) throw new Error("user not found");
+        await appendAuditEvent(c, { action: "kernel.user.temporary_password_issued", recordType: "kernel.app_user", recordId: userId, reason: "Issued by administrator" });
+        return { email: u.email, name: u.display_name };
+      });
+      await setTemporaryCredential(email, name, password);
+      return { temporaryPassword: password };
+    },
+
+    /** Whether the user still has to choose their own password (AUTH-REQ-011). Unknown e-mails are not flagged. */
+    async mustChangePassword(email: string): Promise<boolean> {
+      const { rows } = await deps.authPool.query<{ must: boolean }>(`SELECT "mustChangePassword" AS must FROM qms_auth."user" WHERE lower(email) = lower($1)`, [email]);
+      return rows[0]?.must ?? false;
+    },
+
+    /** Lifts the requirement once the user has set their own password (AUTH-REQ-011). */
+    async clearMustChangePassword(email: string): Promise<void> {
+      await deps.authPool.query(`UPDATE qms_auth."user" SET "mustChangePassword" = false WHERE lower(email) = lower($1)`, [email]);
     },
 
     /** Sends the invitation again, e.g. after the link expired (AUTH-REQ-006). */
@@ -139,8 +216,9 @@ export function createUserAdmin(deps: UserAdminDeps) {
 
     /** Users of the tenant with their roles (AUTH-REQ-008). */
     async listUsers(adminUserId: string): Promise<ListedUser[]> {
-      return asAdmin(adminUserId, async (c) => {
-        const { rows } = await c.query<ListedUser>(
+      const flagged = new Set((await deps.authPool.query<{ email: string }>(`SELECT lower(email) AS email FROM qms_auth."user" WHERE "mustChangePassword"`)).rows.map((r) => r.email));
+      const users = await asAdmin(adminUserId, async (c) => {
+        const { rows } = await c.query<Omit<ListedUser, "mustChangePassword">>(
           `SELECT u.id AS "userId", u.email, u.display_name AS "displayName", u.status, u.created_at AS "createdAt",
                   coalesce(array_agg(r.role_key ORDER BY r.role_key) FILTER (WHERE r.role_key IS NOT NULL), '{}') AS "roleKeys"
              FROM kernel.app_user u LEFT JOIN kernel.user_role r ON r.user_id = u.id
@@ -148,6 +226,7 @@ export function createUserAdmin(deps: UserAdminDeps) {
         );
         return rows;
       });
+      return users.map((u) => ({ ...u, mustChangePassword: flagged.has(u.email.toLowerCase()) }));
     },
 
     /** Replaces a user's roles; every change is audited with the reason (AUTH-REQ-008). */

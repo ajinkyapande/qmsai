@@ -712,10 +712,10 @@ async function main(): Promise<void> {
   expect((await author.get("/admin/users")).includes("Only administrators can manage users."), "non-admin is refused the user administration");
   const adminUser = new Browser("admin@qms-demo.example");
   await adminUser.signIn();
-  expect((await adminUser.get("/admin/users")).includes("Invite a user"), "admin opens user administration");
+  expect((await adminUser.get("/admin/users")).includes("Create a user"), "admin opens user administration with the create-user form");
   if (LOCAL) {
     const invitee = `new.checker.${Date.now()}@qms-demo.example`;
-    const invited = await adminUser.submit("/admin/users", (f) => f.html.includes('name="name"'), { name: "Neha Checker", email: invitee, roleKeys: "checker" });
+    const invited = await adminUser.submit("/admin/users", (f) => f.html.includes("Send invitation"), { name: "Neha Checker", email: invitee, roleKeys: "checker" });
     expect(invited.includes(`Invitation sent to ${invitee}`), "admin invited a user with the Checker role");
     const mail = existsSync(OUTBOX) ? readFileSync(OUTBOX, "utf8").split("\n").filter((l) => l.includes(invitee)).at(-1) : undefined;
     const link = mail ? /(https?:\/\/\S+\/api\/auth\/reset-password\/[^\s"\\]+)/.exec(mail)?.[1] : undefined;

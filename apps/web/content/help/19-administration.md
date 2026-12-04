@@ -9,6 +9,32 @@ These screens are for **administrators** and the **document controller**. Everyo
 | `doc.admin` | Administer document types, templates and settings | Document controller (controller) |
 | `kernel.user.admin` | Invite users, assign roles, disable and enable users (administrator) | Administrator (admin) |
 
+## Creating a user with a temporary password (no e-mail needed)
+This is the normal way to add someone. The administrator gives the person a **temporary password**; the person must replace it the first time they sign in.
+
+1. Open **Users**. In the card **Create a user** fill the fields below and press **Create user**.
+2. A green box shows the **temporary password** (the one you typed, or one the system made). **Share it with the user now** (in person, by phone or any channel you trust). It is shown **only once** and is not stored anywhere readable; if you lose it, issue a new one.
+3. The user signs in with their e-mail and the temporary password. They are taken to **Set your password**, and **nothing else in the system opens** until they choose their own password.
+4. After that, the user works normally. They can change their password later on **My profile**. The user list stops showing **Must choose own password** for them.
+5. If a user forgets their password or is locked out, open **Manage** on their row and press **Issue new temporary password**. The old password stops working at once, their sessions end, and they must choose their own again at the next sign-in.
+
+| Field | What to enter or choose | Needed? | Meaning |
+|---|---|---|---|
+| Name | text | Yes | The person's full name as it should appear on screens and signatures. |
+| E-mail | e-mail address | Yes | Their sign-in name. It must be unique; an address that already exists is refused. It does not have to receive e-mail. |
+| Temporary password (optional: leave empty and the system makes one) | text, at least 12 characters | No | The password you give the person. Leave it empty and the system generates a readable one such as `Hq7nK-m3Wvd-Xs9bT`. |
+| Roles | tick boxes | No | What the person may do. Tick every role they need; you can change roles later with a reason. A person with no role can sign in but can do almost nothing. |
+
+### The Set your password screen (for the new user)
+
+| Field | What to enter | Needed? | Meaning |
+|---|---|---|---|
+| Temporary password (the one you were given) | your temporary password | Yes | Proves it is you. A wrong one is refused. |
+| New password (at least 12 characters) | your own new password | Yes | Must be at least 12 characters and **different from the temporary one**. |
+| Repeat the new password | the same again | Yes | Must be identical, to avoid typing errors. |
+
+After saving, you are asked to sign in with the new password. The temporary password no longer works.
+
 ### Users
 
 **Where:** menu **Users** (administrators)
@@ -16,7 +42,7 @@ These screens are for **administrators** and the **document controller**. Everyo
 Invite employees, give them roles, and disable or enable them. Every change is recorded in the audit trail.
 
 **Step by step:**
-1. **Invite a user:** enter the **Name** and **E-mail**, tick the **Roles**, press **Send invitation**. The user receives an e-mail with a link to choose a password (valid 72 hours). If e-mail is not connected, a notice at the top says the link is only printed in the server log.
+1. **Invite by e-mail instead** (the collapsed card under Create a user): enter the **Name** and **E-mail**, tick the **Roles**, press **Send invitation**. The user receives an e-mail with a link to choose a password (valid 72 hours). If e-mail is not connected, a notice at the top says the link is only printed in the server log.
 2. **Manage** (on a user’s row): change the **Roles** (a **Reason** is required), press **Send invitation again** to send a new link, or **Disable user** to stop them signing in. **Enable user** brings them back.
 3. You cannot disable yourself.
 
