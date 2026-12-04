@@ -753,6 +753,12 @@ async function main(): Promise<void> {
   const lot = await production(author, approver, reviewerBrowser);
   await lotLinks(author, checker, lot);
   await design(author, checker, approver);
+  // In-app help (read-only): the index and every topic open and have text.
+  expect((await author.get("/help")).includes("Help and documentation"), "the help index opens");
+  for (const slug of ["getting-started", "roles-and-permissions", "documents", "production", "design", "glossary"]) {
+    const page = await author.get(`/help/${slug}`);
+    expect(page.includes('class="help-text"') && page.length > 20_000, `help topic ${slug} opens with its text`);
+  }
   console.log("\nSmoke test passed.");
 }
 

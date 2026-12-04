@@ -10,6 +10,8 @@ const config: NextConfig = {
   // Keep the dev-mode badge out of the screens (it covered the theme button in user-guide screenshots).
   devIndicators: false,
   // DOC-REQ-013: uploaded PDFs of file-based documents (the package limit is 20 MB; Vercel functions accept ~4.5 MB).
+  // The in-app help is read from Markdown files at request time: make sure they ship with the server functions.
+  outputFileTracingIncludes: { "/help": ["./content/help/**/*"], "/help/[topic]": ["./content/help/**/*"] },
   experimental: { serverActions: { bodySizeLimit: "20mb" } },
 };
 
