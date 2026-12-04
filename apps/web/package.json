@@ -14,7 +14,8 @@
     "guide:screens2": "tsx scripts/user-guide.ts screens2",
     "guide:pdf": "tsx scripts/user-guide.ts pdf",
     "e2e": "node scripts/e2e.mjs",
-    "e2e:only": "playwright test -c e2e/playwright.config.ts"
+    "e2e:only": "playwright test -c e2e/playwright.config.ts",
+    "reset:data": "tsx scripts/reset-data.ts"
   },
   "dependencies": {
     "@qms/auth": "workspace:*",

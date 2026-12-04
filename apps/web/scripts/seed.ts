@@ -461,6 +461,54 @@ export async function setupTraining(c: pg.ClientBase): Promise<void> {
   await setMatrixRule(c, { documentTypeCode: "SOP", department: "*", roleKeys: ["staff"] });
 }
 
+/** The roles every company starts with for documents and training; module roles come from the setup*Roles functions. */
+export async function defineBaseRoles(c: pg.ClientBase): Promise<void> {
+  await defineRole(c, { key: "author", name: "Author", permissions: ["doc.document.create", "doc.revision.author"] });
+  await defineRole(c, { key: "checker", name: "Checker", permissions: ["doc.revision.check"] });
+  await defineRole(c, { key: "approver", name: "Approver", permissions: ["doc.revision.approve", "doc.revision.view_superseded"] });
+  await defineRole(c, { key: "doc_admin", name: "Document controller", permissions: ["doc.admin", "doc.revision.view_superseded"] });
+  await defineRole(c, { key: "admin", name: "Administrator", permissions: ["kernel.user.admin"] });
+  await defineRole(c, { key: "reviewer", name: "Periodic reviewer", permissions: ["doc.revision.review"] });
+  await defineRole(c, { key: "trainer", name: "Trainer", permissions: ["peo.assessment.author", "peo.training.verify"] });
+  await defineRole(c, { key: "training_admin", name: "Training administrator", permissions: ["peo.admin"] });
+  // Training matrix role: everyone is trained on every SOP in this demo (Q-060 decides the real matrix).
+  await defineRole(c, { key: "staff", name: "Staff (trained on SOPs)", permissions: [] });
+}
+
+/** Everything a company needs configured (document types, numbering, training, every module); run as a document controller. */
+export async function provisionSettings(c: pg.ClientBase, controllerId: string): Promise<void> {
+  // Demo choice for Q-036 (open question for each tenant): no-change periodic revisions require training.
+  await installDoc(c, { periodicNoChangeRequiresTraining: true });
+  // Demo choice for Q-036: RGI practice (new "No change, periodic revision" revision); reminders 30/15/0 days.
+  await configurePeriodicReview(c, { noChangeMode: "new_revision", reminderDays: [30, 15, 0], escalateAfterDays: 7, escalateToPermission: "doc.admin" });
+  await defineNumberingScheme(c, { key: "sop", pattern: "RGI-SOP-{DEPT}-{SEQ}", padding: 3 });
+  await defineNumberingScheme(c, { key: "qm", pattern: "RGI-QM-{SEQ}", padding: 3 });
+  await defineDocTemplate(c, { key: "rgi_sop", sections: SOP_SECTIONS });
+  await defineDocumentType(c, {
+    code: "SOP",
+    name: "Standard Operating Procedure",
+    numberingScheme: "sop",
+    usesDepartment: true,
+    authoringMode: "structured",
+    templateKey: "rgi_sop",
+    reviewIntervalMonths: 24,
+    reviewOffsetDays: 1,
+  });
+  await defineDocumentType(c, { code: "QM", name: "Quality Manual", numberingScheme: "qm", usesDepartment: false, authoringMode: "file", reviewIntervalMonths: 24 });
+  await setupTraining(c);
+  await setupLayout(c);
+  await setupFormsAndExternal(c, controllerId);
+  await setupChangeControl(c);
+  await setupManagementReview(c);
+  await setupSuppliers(c);
+  await setupQualityEvents(c);
+  await setupComplaints(c);
+  await setupEquipment(c);
+  await setupValidation(c);
+  await setupProduction(c);
+  await setupDesign(c);
+}
+
 async function main(): Promise<void> {
   const appRolePassword = randomBytes(24).toString("base64url");
   const authRolePassword = randomBytes(24).toString("base64url");
@@ -485,16 +533,8 @@ async function main(): Promise<void> {
   const appUrl = REMOTE ? asRole(adminUrl, APP_ROLE, appRolePassword) : runtimeAppUrl;
   const app = new pg.Pool({ connectionString: appUrl });
   const ids = await withTenant(app, { tenantId }, async (c) => {
-    await defineRole(c, { key: "author", name: "Author", permissions: ["doc.document.create", "doc.revision.author"] });
-    await defineRole(c, { key: "checker", name: "Checker", permissions: ["doc.revision.check"] });
-    await defineRole(c, { key: "approver", name: "Approver", permissions: ["doc.revision.approve", "doc.revision.view_superseded"] });
-    await defineRole(c, { key: "doc_admin", name: "Document controller", permissions: ["doc.admin", "doc.revision.view_superseded"] });
-    await defineRole(c, { key: "admin", name: "Administrator", permissions: ["kernel.user.admin"] });
-    await defineRole(c, { key: "reviewer", name: "Periodic reviewer", permissions: ["doc.revision.review"] });
-    await defineRole(c, { key: "trainer", name: "Trainer", permissions: ["peo.assessment.author", "peo.training.verify"] });
-    await defineRole(c, { key: "training_admin", name: "Training administrator", permissions: ["peo.admin"] });
+    await defineBaseRoles(c);
     // Training matrix role: everyone is trained on every SOP in this demo (Q-060 decides the real matrix).
-    await defineRole(c, { key: "staff", name: "Staff (trained on SOPs)", permissions: [] });
     const out: Record<string, string> = {};
     for (const u of USERS) {
       const userId = await createUser(c, { email: u.email, displayName: u.name });
@@ -524,36 +564,7 @@ async function main(): Promise<void> {
   await authPool.end();
 
   await withTenant(app, { tenantId, userId: controllerId }, async (c) => {
-    // Demo choice for Q-036 (open question for each tenant): no-change periodic revisions require training.
-    await installDoc(c, { periodicNoChangeRequiresTraining: true });
-    // Demo choice for Q-036: RGI practice (new "No change, periodic revision" revision); reminders 30/15/0 days.
-    await configurePeriodicReview(c, { noChangeMode: "new_revision", reminderDays: [30, 15, 0], escalateAfterDays: 7, escalateToPermission: "doc.admin" });
-    await defineNumberingScheme(c, { key: "sop", pattern: "RGI-SOP-{DEPT}-{SEQ}", padding: 3 });
-    await defineNumberingScheme(c, { key: "qm", pattern: "RGI-QM-{SEQ}", padding: 3 });
-    await defineDocTemplate(c, { key: "rgi_sop", sections: SOP_SECTIONS });
-    await defineDocumentType(c, {
-      code: "SOP",
-      name: "Standard Operating Procedure",
-      numberingScheme: "sop",
-      usesDepartment: true,
-      authoringMode: "structured",
-      templateKey: "rgi_sop",
-      reviewIntervalMonths: 24,
-      reviewOffsetDays: 1,
-    });
-    await defineDocumentType(c, { code: "QM", name: "Quality Manual", numberingScheme: "qm", usesDepartment: false, authoringMode: "file", reviewIntervalMonths: 24 });
-    await setupTraining(c);
-    await setupLayout(c);
-    await setupFormsAndExternal(c, controllerId);
-    await setupChangeControl(c);
-    await setupManagementReview(c);
-    await setupSuppliers(c);
-    await setupQualityEvents(c);
-    await setupComplaints(c);
-    await setupEquipment(c);
-    await setupValidation(c);
-    await setupProduction(c);
-    await setupDesign(c);
+    await provisionSettings(c, controllerId);
   });
   await app.end();
 

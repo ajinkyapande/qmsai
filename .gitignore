@@ -29,3 +29,6 @@ next-env.d.ts
 .demo-credentials*
 .vercel
 .env*
+
+# Logins created by the realistic scenario
+*.local.json

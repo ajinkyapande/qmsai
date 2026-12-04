@@ -90,6 +90,9 @@ const NEW_USERS = [
   { email: "trainer@qms-demo.example", name: "Tara Trainer", roles: ["trainer"], does: "writes assessment questions, verifies training" },
 ];
 
+// Demo logins (admin, reviewer, trainer, staff role for everyone) are only created for the original demo data; after
+// `pnpm reset:data` the company has one administrator and this script must not add anyone.
+const DEMO_USERS = process.env.DEMO_USERS === "1";
 const app = new pg.Pool({ connectionString: withTls(need("DATABASE_URL")) });
 const created = await withTenant(app, { tenantId }, async (c) => {
   for (const r of ROLES) {
@@ -108,7 +111,7 @@ const created = await withTenant(app, { tenantId }, async (c) => {
     }
   }
   const made: typeof NEW_USERS = [];
-  for (const u of NEW_USERS) {
+  for (const u of DEMO_USERS ? NEW_USERS : []) {
     if ((await c.query(`SELECT 1 FROM kernel.app_user WHERE email = $1`, [u.email])).rowCount !== 0) continue;
     const userId = await createUser(c, { email: u.email, displayName: u.name });
     for (const role of u.roles) await assignRole(c, { userId, roleKey: role, reason: "Demo upgrade" });
@@ -118,10 +121,10 @@ const created = await withTenant(app, { tenantId }, async (c) => {
   const missing = await c.query<{ id: string; email: string }>(
     `SELECT u.id, u.email FROM kernel.app_user u WHERE NOT EXISTS (SELECT 1 FROM kernel.user_role r WHERE r.user_id = u.id AND r.role_key = 'staff')`,
   );
-  for (const u of missing.rows) await assignRole(c, { userId: u.id, roleKey: "staff", reason: "Demo upgrade: training matrix" });
-  if (missing.rows.length > 0) console.log(`added ${missing.rows.length} users to role staff`);
-  const controller = (await c.query<{ id: string }>(`SELECT id FROM kernel.app_user WHERE email = 'controller@qms-demo.example'`)).rows[0] as { id: string };
-  if ((await c.query(`SELECT 1 FROM kernel.user_role WHERE user_id = $1 AND role_key = 'training_admin'`, [controller.id])).rowCount === 0) {
+  for (const u of DEMO_USERS ? missing.rows : []) await assignRole(c, { userId: u.id, roleKey: "staff", reason: "Demo upgrade: training matrix" });
+  if (DEMO_USERS && missing.rows.length > 0) console.log(`added ${missing.rows.length} users to role staff`);
+  const controller = (await c.query<{ id: string }>(`SELECT id FROM kernel.app_user WHERE email = 'controller@qms-demo.example'`)).rows[0] ?? (await c.query<{ id: string }>(`SELECT u.id FROM kernel.app_user u JOIN kernel.user_role r ON r.user_id = u.id WHERE r.role_key = 'admin' ORDER BY u.created_at LIMIT 1`)).rows[0] ?? { id: "" };
+  if (DEMO_USERS && (await c.query(`SELECT 1 FROM kernel.user_role WHERE user_id = $1 AND role_key = 'training_admin'`, [controller.id])).rowCount === 0) {
     await assignRole(c, { userId: controller.id, roleKey: "training_admin", reason: "Demo upgrade" });
   }
   if ((await c.query(`SELECT 1 FROM kernel.role WHERE key = 'review_chair'`)).rowCount === 0) {
