@@ -33,7 +33,7 @@ export default async function ProductionPage({ searchParams }: { searchParams: P
       <div className="card">
         <div className="card-head"><h2>Batches</h2></div>
         {d.batches.length === 0 ? <p className="muted">No batches yet.</p> : (
-          <table className="table">
+          <div className="scroll-region"><table className="table">
             <thead><tr><th>Batch / lot</th><th>Product</th><th>Steps</th><th>Deviations</th><th>Status</th></tr></thead>
             <tbody>
               {d.batches.map((b) => (
@@ -46,13 +46,13 @@ export default async function ProductionPage({ searchParams }: { searchParams: P
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         )}
       </div>
       <div className="card">
         <div className="card-head"><h2>Lots</h2><span className="muted small">status kept by the system for every module</span></div>
         {d.lots.length === 0 ? <p className="muted">No lots yet.</p> : (
-          <table className="table">
+          <div className="scroll-region"><table className="table">
             <thead><tr><th>Lot</th><th>Item</th><th>Status</th><th>Holds</th></tr></thead>
             <tbody>
               {d.lots.map((l) => (
@@ -64,7 +64,7 @@ export default async function ProductionPage({ searchParams }: { searchParams: P
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         )}
       </div>
       {d.mayOpen ? (

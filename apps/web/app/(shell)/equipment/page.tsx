@@ -36,7 +36,7 @@ export default async function EquipmentPage({ searchParams }: { searchParams: Pr
       </section>
       <div className="card">
         {d.list.length === 0 ? <p className="muted">No equipment registered.</p> : (
-          <table className="table">
+          <div className="scroll-region"><table className="table">
             <thead><tr><th>Number</th><th>Equipment</th><th>Location</th><th>Calibration due</th><th>Maintenance due</th><th>Status</th></tr></thead>
             <tbody>
               {d.list.map((e) => (
@@ -50,7 +50,7 @@ export default async function EquipmentPage({ searchParams }: { searchParams: Pr
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         )}
       </div>
       {d.mayManage ? (

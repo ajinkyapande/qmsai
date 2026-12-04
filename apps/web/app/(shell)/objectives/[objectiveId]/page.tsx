@@ -36,7 +36,7 @@ export default async function ObjectivePage({ params, searchParams }: { params: 
       <div className="card">
         <div className="card-head"><h2>Values</h2><RatingBadge rating={o.latest?.rating ?? null} /></div>
         {o.measurements.length === 0 ? <p className="muted">No values recorded yet.</p> : (
-          <table className="table">
+          <div className="scroll-region"><table className="table">
             <thead><tr><th>Period</th><th>Value</th><th>Status</th><th>Recorded</th><th>Comment / correction reason</th></tr></thead>
             <tbody>
               {o.measurements.map((m, i) => (
@@ -49,7 +49,7 @@ export default async function ObjectivePage({ params, searchParams }: { params: 
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         )}
       </div>
       {mayRecord ? (

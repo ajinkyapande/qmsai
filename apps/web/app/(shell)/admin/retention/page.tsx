@@ -35,7 +35,7 @@ export default async function RetentionPage({ searchParams }: { searchParams: Pr
         {data.classes.length === 0 ? (
           <p className="muted">No rules yet. The retention periods are a decision for the Head of Quality.</p>
         ) : (
-          <table className="table">
+          <div className="scroll-region"><table className="table">
             <thead><tr><th>Type</th><th>Keep</th><th>Version</th><th>Reason</th><th>Set by</th></tr></thead>
             <tbody>
               {data.classes.map((r) => (
@@ -48,7 +48,7 @@ export default async function RetentionPage({ searchParams }: { searchParams: Pr
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         )}
         <form action={setRetentionClassAction} className="form">
           <div className="form-row">

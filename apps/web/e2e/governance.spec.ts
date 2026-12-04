@@ -19,7 +19,7 @@ test.afterAll(async () => {
 test.describe("quality policy", () => {
   test("publishing the policy needs a valid signature", async () => {
     await approver.goto("/policy");
-    expect(await submitForm(approver, '[name="statement"]', { statement: "A policy that will not be published", password: "wrong-password" })).toContain("e-signature rejected");
+    expect(await submitForm(approver, '[name="statement"]', { statement: "A policy that will not be published", password: "wrong-password" })).toContain("password was not accepted");
   });
 
   test("top management publishes the policy with a signature, and the author is asked to confirm it", async () => {
@@ -76,7 +76,7 @@ test.describe("organisation, RACI and the Management Representative", () => {
   test("approval of the organisation needs a valid signature; then the QA Head approves it", async () => {
     await approver.goto("/organisation");
     const form = approver.locator("form").filter({ hasText: "Organisation and responsibilities approved" });
-    expect(await submitForm(approver, form, { reason: "e2e", password: "wrong-password" })).toContain("e-signature rejected");
+    expect(await submitForm(approver, form, { reason: "e2e", password: "wrong-password" })).toContain("password was not accepted");
     await approver.goto("/organisation");
     expect(await submitForm(approver, approver.locator("form").filter({ hasText: "Organisation and responsibilities approved" }), { reason: "Initial approval" }, "approver")).toMatch(/Organisation version \d+ approved/);
   });
@@ -113,7 +113,7 @@ test.describe("management review", () => {
   test("minutes are refused while inputs have neither data nor a note; notes and a decision fix that; the chair approves", async () => {
     test.setTimeout(240_000);
     await approver.goto(review);
-    expect(await submitForm(approver, 'input[name="action"][value="hold"]', { minutes: "x" }, "approver")).toContain("inputs without data or a note");
+    expect(await submitForm(approver, 'input[name="action"][value="hold"]', { minutes: "x" }, "approver")).toContain("Inputs without data or a note");
     await controller.goto(review);
     const missing = /Without data or a note: ([a-l](?:, [a-l])*)/.exec((await controller.locator(".content").innerText()).replace(/\s+/g, " "))?.[1]?.split(", ").filter(Boolean) ?? [];
     for (const clause of missing) {

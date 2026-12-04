@@ -40,13 +40,13 @@ test("QA sees an assessment task, and approval is refused before every function 
   await qa.goto("/changes");
   await expect(qa.locator(".content")).toContainText("Assess impact");
   await qaHead.goto(url);
-  expect(await submitForm(qaHead, 'input[name="action"][value="approve"]', {}, "approver")).toContain("gate failed: mgt.change.disposition");
+  expect(await submitForm(qaHead, 'input[name="action"][value="approve"]', {}, "approver")).toContain("must sign its impact assessment");
 });
 
 test("an assessment signed with a wrong password is rejected; then QA and Production sign theirs", async () => {
   await qa.goto(url);
   const bad = await submitForm(qa, 'input[name="functionKey"][value="qa"]', { ...assessment, password: "wrong-password" });
-  expect(bad).toContain("e-signature rejected");
+  expect(bad).toContain("password was not accepted");
   await qa.goto(url);
   expect(await submitForm(qa, 'input[name="functionKey"][value="qa"]', assessment, "checker")).toContain("Impact assessment signed");
   await production.goto(url);
@@ -63,7 +63,7 @@ test("an extra action can be added, and closing is refused while actions are ope
   await qaHead.goto(url);
   expect(await submitForm(qaHead, '[name="ownerUserId"]', { kind: "other", title: "Update the line 2 set-point label", ownerUserId: "Asha Author" })).toContain("Action added");
   const early = await submitForm(qaHead, 'input[name="action"][value="close"]', { closureEvidence: "too early" }, "approver");
-  expect(early).toContain("gate failed: mgt.change.closure");
+  expect(early).toContain("Complete or cancel every action");
 });
 
 test("the owner completes every action with evidence", async () => {

@@ -34,7 +34,7 @@ export default async function TrendPage({ searchParams }: { searchParams: Promis
       <div className="card">
         <div className="card-head"><h2>Readings</h2><span className="muted small">{t.readings.length} in the period · {t.readings.filter((r) => r.rating !== "ok").length} beyond a limit</span></div>
         {t.readings.length === 0 ? <p className="muted">No readings in this period.</p> : (
-          <table className="table">
+          <div className="scroll-region"><table className="table">
             <thead><tr><th>Time (UTC)</th><th>Value</th><th>Source</th></tr></thead>
             <tbody>
               {t.readings.map((r) => (
@@ -45,7 +45,7 @@ export default async function TrendPage({ searchParams }: { searchParams: Promis
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         )}
       </div>
     </>

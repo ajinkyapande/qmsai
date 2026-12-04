@@ -54,7 +54,7 @@ export default async function ValidationItemPage({ params, searchParams }: { par
       <div className="card">
         <div className="card-head"><h2>Validation records</h2></div>
         {i.stages.length === 0 ? <p className="muted">No stage recorded yet.</p> : (
-          <table className="table">
+          <div className="scroll-region"><table className="table">
             <thead><tr><th>Cycle</th><th>Stage</th><th>Protocol / report</th><th>Date</th><th>Result</th><th>By</th></tr></thead>
             <tbody>
               {i.stages.map((s) => (
@@ -68,7 +68,7 @@ export default async function ValidationItemPage({ params, searchParams }: { par
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         )}
         {open && d.mayExecute ? (
           <details open={i.stages.length === 0}>

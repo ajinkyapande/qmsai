@@ -35,7 +35,7 @@ export default async function AuditsPage({ searchParams }: { searchParams: Promi
       <Flash error={error} ok={ok} />
       <div className="card">
         {d.programme.length === 0 ? <p className="muted">No audits planned in {year}.</p> : (
-          <table className="table">
+          <div className="scroll-region"><table className="table">
             <thead><tr><th>Number</th><th>Audit</th><th>Planned</th><th>Auditor</th><th>Status</th><th>Findings</th><th>Open CAPAs</th></tr></thead>
             <tbody>
               {d.programme.map((a) => (
@@ -50,7 +50,7 @@ export default async function AuditsPage({ searchParams }: { searchParams: Promi
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         )}
       </div>
       {d.mayManage ? (

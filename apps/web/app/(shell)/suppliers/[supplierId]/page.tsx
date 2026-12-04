@@ -49,7 +49,7 @@ export default async function SupplierPage({ params, searchParams }: { params: P
       <div className="card">
         <div className="card-head"><h2>Approval per scope</h2></div>
         {s.approvals.length === 0 ? <p className="muted">No approval requested yet.</p> : (
-          <table className="table">
+          <div className="scroll-region"><table className="table">
             <thead><tr><th>Scope</th><th>Status</th><th>Since</th><th>Actions</th></tr></thead>
             <tbody>
               {s.approvals.map((a) => {
@@ -80,7 +80,7 @@ export default async function SupplierPage({ params, searchParams }: { params: P
                 );
               })}
             </tbody>
-          </table>
+          </table></div>
         )}
         {d.mayManage && open.length > 0 ? (
           <form action={requestApprovalAction} className="form">
@@ -98,7 +98,7 @@ export default async function SupplierPage({ params, searchParams }: { params: P
       <div className="card">
         <div className="card-head"><h2>Quality agreements</h2></div>
         {d.agreements.length === 0 ? <p className="muted">No agreements.</p> : (
-          <table className="table">
+          <div className="scroll-region"><table className="table">
             <thead><tr><th>Agreement</th><th>Scopes</th><th>Status</th><th>Review due</th><th></th></tr></thead>
             <tbody>
               {d.agreements.map((g) => (
@@ -146,7 +146,7 @@ export default async function SupplierPage({ params, searchParams }: { params: P
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         )}
         {d.mayManage ? (
           <details>
@@ -169,7 +169,7 @@ export default async function SupplierPage({ params, searchParams }: { params: P
       <div className="card">
         <div className="card-head"><h2>Evaluations</h2></div>
         {d.evaluations.length === 0 ? <p className="muted">Not evaluated yet.</p> : (
-          <table className="table">
+          <div className="scroll-region"><table className="table">
             <thead><tr><th>Period</th><th>Score</th><th>Outcome</th><th>By</th><th>Comments</th></tr></thead>
             <tbody>
               {d.evaluations.map((e) => (
@@ -182,7 +182,7 @@ export default async function SupplierPage({ params, searchParams }: { params: P
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         )}
         {d.mayEvaluate && d.criteria.length > 0 ? (
           <details>

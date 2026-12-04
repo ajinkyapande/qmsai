@@ -50,7 +50,7 @@ export default async function NoticePage({ params, searchParams }: { params: Pro
       <div className="card">
         <div className="card-head"><h2>Distribution list</h2></div>
         {n.recipients.length === 0 ? <p className="muted">No recipients yet.</p> : (
-          <table className="table">
+          <div className="scroll-region"><table className="table">
             <thead><tr><th>Customer</th><th>Contact</th><th>Quantity</th><th>Acknowledgement</th></tr></thead>
             <tbody>
               {n.recipients.map((r) => (
@@ -77,7 +77,7 @@ export default async function NoticePage({ params, searchParams }: { params: Pro
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         )}
         {n.status === "draft" && d.mayRaise && n.lots.length > 0 ? (
           <form action={fillFromTraceabilityAction} className="form">

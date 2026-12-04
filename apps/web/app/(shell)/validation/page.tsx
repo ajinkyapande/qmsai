@@ -34,7 +34,7 @@ export default async function ValidationPage({ searchParams }: { searchParams: P
       </p>
       <div className="card">
         {d.items.length === 0 ? <p className="muted">Nothing registered{filter ? " of this kind" : ""}.</p> : (
-          <table className="table">
+          <div className="scroll-region"><table className="table">
             <thead><tr><th>Number</th><th>Item</th><th>Kind</th><th>Revalidation due</th><th>Status</th></tr></thead>
             <tbody>
               {d.items.map((i) => (
@@ -47,7 +47,7 @@ export default async function ValidationPage({ searchParams }: { searchParams: P
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         )}
       </div>
       {d.mayManage ? (

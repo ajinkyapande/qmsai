@@ -47,7 +47,7 @@ export default async function ComplaintsPage({ searchParams }: { searchParams: P
       <div className="card">
         <div className="card-head"><h2>Regulatory reports</h2><span className="muted small">{d.reports.filter((r) => r.overdue).length} overdue</span></div>
         {d.reports.length === 0 ? <p className="muted">No regulatory reports.</p> : (
-          <table className="table">
+          <div className="scroll-region"><table className="table">
             <thead><tr><th>Report</th><th>Complaint</th><th>Jurisdiction / type</th><th>Due</th><th>Status</th></tr></thead>
             <tbody>
               {d.reports.map((r) => (
@@ -60,13 +60,13 @@ export default async function ComplaintsPage({ searchParams }: { searchParams: P
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         )}
       </div>
       <div className="card">
         <div className="card-head"><h2>Complaints</h2><span className="muted small">{d.complaints.filter((c) => c.status === "open" || c.status === "investigated").length} open</span></div>
         {d.complaints.length === 0 ? <p className="muted">No complaints.</p> : (
-          <table className="table">
+          <div className="scroll-region"><table className="table">
             <thead><tr><th>Number</th><th>Customer</th><th>Product / lot</th><th>Aware on</th><th>Reportable</th><th>Status</th></tr></thead>
             <tbody>
               {d.complaints.map((c) => (
@@ -80,7 +80,7 @@ export default async function ComplaintsPage({ searchParams }: { searchParams: P
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         )}
       </div>
       {d.mayLog ? (

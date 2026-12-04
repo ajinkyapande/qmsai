@@ -323,7 +323,7 @@ export function registerValGates(gates: GateRegistry): void {
       );
       const ok = new Set(passed.rows.filter((r) => r.passed).map((r) => r.stage));
       const missing = (REQUIRED_STAGES[i.kind] as readonly string[]).filter((s) => !ok.has(s));
-      return missing.length === 0 ? { outcome: "pass" } : { outcome: "fail", reason: `stages without a passing record: ${missing.map((s) => s.toUpperCase().replace("_", " ")).join(", ")}` };
+      return missing.length === 0 ? { outcome: "pass" } : { outcome: "fail", reason: `stages without a passing record: ${missing.map((s) => (s === "iq" || s === "oq" || s === "pq" ? s.toUpperCase() : s.replace("_", " "))).join(", ")}` };
     },
   });
 }

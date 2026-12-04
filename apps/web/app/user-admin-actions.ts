@@ -3,6 +3,7 @@
 // the administrator in the action's result, never in a URL, so it is not kept in history or logs.
 import { revalidatePath } from "next/cache";
 import { afterAction, currentUser, qms } from "../lib/server";
+import { userMessage } from "../lib/errors";
 
 export interface PasswordResult {
   ok?: string;
@@ -13,7 +14,7 @@ export interface PasswordResult {
 }
 
 const text = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
-const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
+const message = (e: unknown) => userMessage(e);
 
 export async function createUserWithPasswordAction(_previous: PasswordResult, form: FormData): Promise<PasswordResult> {
   const admin = await currentUser();

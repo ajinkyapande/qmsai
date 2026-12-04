@@ -1,3 +1,6 @@
+import { friendlyError } from "../lib/errors";
+import { FieldError } from "./field-error";
+
 const STATUS_LABEL: Record<string, string> = {
   draft: "Draft",
   in_review: "In review",
@@ -13,10 +16,17 @@ export function StatusBadge({ status }: { status: string }) {
   return <span className={`badge ${status}`}>{STATUS_LABEL[status] ?? status}</span>;
 }
 
+/**
+ * The result banner after an action. A problem that belongs to one field is shown right under that field (and the
+ * field is focused); anything else is a plain, friendly sentence. Internal wording never reaches the screen.
+ */
 export function Flash({ error, ok }: { error?: string | undefined; ok?: string | undefined }) {
+  const problem = error ? friendlyError(error) : null;
+  const inline = problem !== null && (problem.field !== undefined || problem.hint !== undefined);
   return (
     <>
-      {error ? <div className="alert error" role="alert">{error}</div> : null}
+      {problem && inline ? <FieldError text={problem.text} field={problem.field} hint={problem.hint} /> : null}
+      {problem && !inline ? <div className="alert error" role="alert">{problem.text}</div> : null}
       {ok ? <div className="alert ok" role="status">{ok}</div> : null}
     </>
   );

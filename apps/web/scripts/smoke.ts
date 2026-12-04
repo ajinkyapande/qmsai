@@ -91,7 +91,9 @@ class Browser {
     const res = await fetch(`${BASE}${path}`, { method: "POST", headers: { cookie: this.cookie, Origin: BASE }, body, redirect: "manual" });
     const location = res.headers.get("location");
     if (!location) throw new Error(`POST ${path} did not redirect (status ${res.status})`);
-    return decodeURIComponent(location);
+    const decoded = decodeURIComponent(location);
+    if (COLLECT && decoded.includes("error=")) console.log(`  [refusal] ${decoded.slice(decoded.indexOf("error="))}`);
+    return decoded;
   }
 }
 
@@ -112,8 +114,15 @@ function sopDocx(docNumber: string): Blob {
   return new Blob([zip], { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
 }
 
+const COLLECT = process.env.SMOKE_COLLECT === "1"; // list every failing check instead of stopping at the first
+const failures: string[] = [];
 function expect(condition: boolean, message: string): void {
-  if (!condition) throw new Error(`FAILED: ${message}`);
+  if (!condition) {
+    if (!COLLECT) throw new Error(`FAILED: ${message}`);
+    failures.push(message);
+    console.log(`  FAIL ${message}`);
+    return;
+  }
   console.log(`  ok  ${message}`);
 }
 
@@ -148,10 +157,10 @@ async function changeControl(author: Browser, qa: Browser, production: Browser, 
   expect((await author.submit(page, (f) => f.fields.action === "submit", { password: passwordOf("author@qms-demo.example") })).includes("Submitted for impact assessment"), "author submitted the change (signed)");
   expect((await qa.get("/changes")).includes("Assess impact"), "QA assessor sees the assessment task");
   const early = await qaHead.submit(page, (f) => f.fields.action === "approve", { password: passwordOf("approver@qms-demo.example") });
-  expect(early.includes("gate failed: mgt.change.disposition"), "approval refused before every function has assessed");
+  expect(early.includes("must sign its impact assessment"), "approval refused before every function has assessed");
   const assessment = { qmsImpact: "SOP for pouch sealing needs the new set point.", deviceImpact: "None: inside the validated range.", authorityNotification: "no" };
   const badSig = await qa.submit(page, (f) => f.fields.functionKey === "qa", { ...assessment, password: "wrong-password" });
-  expect(badSig.includes("e-signature rejected"), "assessment refused with a wrong password");
+  expect(badSig.includes("password was not accepted"), "assessment refused with a wrong password");
   expect((await qa.submit(page, (f) => f.fields.functionKey === "qa", { ...assessment, password: passwordOf("checker@qms-demo.example") })).includes("Impact assessment signed"), "QA signed its impact assessment");
   expect((await production.submit(page, (f) => f.fields.functionKey === "production", { ...assessment, password: passwordOf("reviewer@qms-demo.example") })).includes("Impact assessment signed"), "Production signed its impact assessment");
   expect((await qaHead.submit(page, (f) => f.fields.action === "approve", { password: passwordOf("approver@qms-demo.example") })).includes("Approved for implementation"), "QA Head approved (signed); checklist generated");
@@ -159,7 +168,7 @@ async function changeControl(author: Browser, qa: Browser, production: Browser, 
   const added = await qaHead.submit(page, (f) => f.html.includes('name="ownerUserId"'), { kind: "other", title: "Update the line 2 set-point label", ownerUserId: authorId });
   expect(added.includes("Action added"), "QA Head added an action");
   const tooEarly = await qaHead.submit(page, (f) => f.fields.action === "close", { closureEvidence: "smoke", password: passwordOf("approver@qms-demo.example") });
-  expect(tooEarly.includes("gate failed: mgt.change.closure"), "closure refused while actions are open");
+  expect(tooEarly.includes("Complete or cancel every action"), "closure refused while actions are open");
   const ids = [...new Set([...(await author.get(page)).matchAll(/name="actionId" value="([0-9a-f-]{36})"/g)].map((m) => m[1] as string))];
   expect(ids.length === 4, "the owner sees four open actions (three from the template, one added)");
   for (const actionId of ids) {
@@ -182,7 +191,7 @@ async function changeControl(author: Browser, qa: Browser, production: Browser, 
  */
 async function policyAndObjectives(author: Browser, approver: Browser, controller: Browser): Promise<void> {
   const refused = await approver.submit("/policy", (f) => f.html.includes('name="statement"'), { statement: "Smoke policy", password: "wrong-password" });
-  expect(refused.includes("e-signature rejected"), "policy publication refused without a valid signature");
+  expect(refused.includes("password was not accepted"), "policy publication refused without a valid signature");
   expect((await controller.get("/objectives")).includes("New objective"), "Management Representative opens the objectives");
   if (!LOCAL) return;
   const published = await approver.submit("/policy", (f) => f.html.includes('name="statement"'), { statement: "We deliver safe, effective sterilization packaging (smoke).", password: passwordOf("approver@qms-demo.example") });
@@ -208,7 +217,7 @@ async function organisationAndCommunication(approver: Browser, controller: Brows
   await hr.signIn();
   expect((await hr.get("/organisation")).includes("Add or change a position"), "HR/Admin opens the organisation");
   const badApproval = await approver.submit("/organisation", (f) => f.html.includes("Organisation and responsibilities approved"), { reason: "smoke", password: "wrong-password" });
-  expect(badApproval.includes("e-signature rejected"), "organisation approval refused without a valid signature");
+  expect(badApproval.includes("password was not accepted"), "organisation approval refused without a valid signature");
   expect((await controller.get("/communications")).includes("New entry"), "communication log opens for its keeper");
   if (!LOCAL) return;
   const orgPage = await hr.get("/organisation");
@@ -239,7 +248,7 @@ async function supplierQuality(scm: Browser, qa: Browser, evaluator: Browser): P
   expect(/^\/suppliers\/[0-9a-f-]{36}$/.test(page), "SCM registered a class A supplier");
   expect((await scm.submit(page, (f) => f.html.includes('name="scopeKey"'), { scopeKey: "eto_sterilization" })).includes("Approval requested"), "SCM requested approval for EtO sterilization");
   const approve = (from: Browser) => from.submit(page, (f) => f.fields.action === "approve", { password: passwordOf("approver@qms-demo.example") });
-  expect((await approve(qa)).includes("no effective quality agreement"), "approval blocked without an effective quality agreement");
+  expect((await approve(qa)).includes("No effective quality agreement"), "approval blocked without an effective quality agreement");
   expect((await scm.submit(page, (f) => f.html.includes('name="reference"'), { title: "EtO quality agreement", reference: "QAG-SMOKE-01", scopeKeys: "eto_sterilization" })).includes("Agreement drafted"), "SCM drafted the quality agreement");
   expect((await qa.submit(page, (f) => f.fields.mode === "effective", { effectiveDate: "2026-12-01", password: passwordOf("approver@qms-demo.example") })).includes("Agreement effective"), "QA made the agreement effective (signed)");
   expect((await approve(qa)).includes("Approved."), "QA approved the supplier for EtO sterilization (signed)");
@@ -261,7 +270,7 @@ async function nonconformanceAndCapa(author: Browser, qa: Browser, owner: Browse
   });
   const nc = raised.split("?")[0] as string;
   expect(/^\/quality\/nc\/[0-9a-f-]{36}$/.test(nc) && /RGI-NCR-\d+/.test(raised), "author raised a major NCR");
-  expect((await qa.submit(nc, (f) => f.fields.action === "evaluate", { investigationNeeded: "yes", password: "wrong-password" })).includes("signature"), "evaluation refused with a wrong password");
+  expect((await qa.submit(nc, (f) => f.fields.action === "evaluate", { investigationNeeded: "yes", password: "wrong-password" })).includes("password was not accepted"), "evaluation refused with a wrong password");
   expect((await qa.submit(nc, (f) => f.fields.action === "evaluate", { investigationNeeded: "yes", password: pw("checker@qms-demo.example") })).includes("Evaluation signed"), "QA evaluated the NCR (signed)");
   expect((await qa.submit(nc, (f) => f.fields.action === "disposition", { disposition: "rework", regulatoryConfirmed: "no", password: pw("checker@qms-demo.example") })).includes("approved procedure"), "rework refused without the approved procedure");
   expect((await qa.submit(nc, (f) => f.fields.action === "disposition", { disposition: "rework", regulatoryConfirmed: "no", reworkProcedure: "RGI-SOP-PRD-010", password: pw("checker@qms-demo.example") })).includes("Disposition signed"), "QA dispositioned rework (signed)");
@@ -361,7 +370,7 @@ async function managementReview(mr: Browser, chair: Browser): Promise<void> {
   expect((await mr.submit(page, (f) => f.html.includes("Compile from all modules"), {})).includes("compiled"), "review pack compiled from all modules");
   const compiled = (await mr.get(page)).replace(/<!-- -->/g, "");
   expect(compiled.includes("Complaints:") && compiled.includes("Internal audits:") && compiled.includes("CAPA:"), "pack shows complaint, audit and CAPA inputs");
-  expect((await chair.submit(page, (f) => f.fields.action === "hold", { minutes: "x", password: passwordOf("approver@qms-demo.example") })).includes("inputs without data or a note"), "minutes refused while inputs lack data or a note");
+  expect((await chair.submit(page, (f) => f.fields.action === "hold", { minutes: "x", password: passwordOf("approver@qms-demo.example") })).includes("Inputs without data or a note"), "minutes refused while inputs lack data or a note");
   const missing = /Without data or a note: ([a-l, ]+)</.exec(compiled)?.[1]?.split(", ") ?? [];
   for (const clause of missing) await mr.submit(page, (f) => f.fields.clause === clause && f.html.includes('name="notes"'), { notes: "Reviewed — nothing to report" });
   console.log(`  ok  notes added to ${missing.length} input(s) without data`);
@@ -435,7 +444,7 @@ async function validation(engineer: Browser, qa: Browser): Promise<void> {
   const page = registered.split("?")[0] as string;
   expect(/^\/validation\/[0-9a-f-]{36}$/.test(page) && /RGI-VP-\d+/.test(registered), "validation team registered software");
   const pw = passwordOf("approver@qms-demo.example");
-  expect((await qa.submit(page, (f) => f.fields.action === "approve", { password: pw })).includes("stages without a passing record"), "approval refused before the required stages pass");
+  expect((await qa.submit(page, (f) => f.fields.action === "approve", { password: pw })).includes("Stages without a passing record"), "approval refused before the required stages pass");
   for (const stage of ["risk_assessment", "software_test"]) {
     const r = await engineer.submit(page, (f) => f.html.includes('name="protocolRef"'), { stage, protocolRef: `VP-${stage}`, reportRef: `VR-${stage}`, performedOn: "2026-12-01", passed: "yes", summary: "Pass", password: passwordOf("reviewer@qms-demo.example") });
     if (!r.includes("Stage recorded")) throw new Error(`FAILED: stage ${stage}: ${r}`);
@@ -532,7 +541,7 @@ async function main(): Promise<void> {
   expect(/^\/documents\/[0-9a-f-]{36}$/.test(page) && created.includes("Created RGI-SOP-SCM-"), `author created ${/RGI-SOP-SCM-\d+/.exec(created)?.[0]}`);
 
   const early = await author.submit(page, (f) => f.fields.action === "submit", { password: pw.author });
-  expect(early.includes("refused (incomplete)"), "submit refused while sections are missing");
+  expect(early.includes("Required sections are missing"), "submit refused while sections are missing");
 
   for (const [key, value] of Object.entries(SECTIONS)) {
     const r = await author.submit(page, (f) => f.fields.sectionKey === key, { value });
@@ -549,7 +558,7 @@ async function main(): Promise<void> {
   const listSaved = await author.submit(page, (f) => f.html.includes('name="userIds"'), { userIds: reviewerId });
   expect(listSaved.includes("Distribution list saved"), "author set the distribution list");
   const badPassword = await author.submit(page, (f) => f.fields.action === "submit", { password: "wrong-password" });
-  expect(badPassword.includes("signature_rejected"), "submit refused with a wrong password");
+  expect(badPassword.includes("password was not accepted"), "submit refused with a wrong password");
   expect((await author.submit(page, (f) => f.fields.action === "submit", { password: pw.author })).includes("status is now in_review"), "author submitted (Prepared)");
 
   // Notifications: the checker is asked to check, sees the bell badge, and opening the notification marks it read.
@@ -565,7 +574,7 @@ async function main(): Promise<void> {
   expect(!(await author.get("/notifications")).includes(`please check ${docNo}`), "the author is not asked to check their own SOP");
 
   const authorChecks = await author.submit(page, (f) => f.fields.action === "check", { password: pw.author });
-  expect(authorChecks.includes("permission_denied"), "author cannot check");
+  expect(authorChecks.includes("do not have permission"), "author cannot check");
   expect((await checker.submit(page, (f) => f.fields.action === "check", { password: pw.checker })).includes("status is now pending_approval"), "checker checked");
   expect((await approver.submit(page, (f) => f.fields.action === "approve", { password: pw.approver })).includes("status is now effective"), "approver approved; effective today");
 
@@ -584,7 +593,7 @@ async function main(): Promise<void> {
   // Controlled form templates (DOC-REQ-071): the draft form gets its field schema.
   const formPage = formCreated.split("?")[0] as string;
   const badFields = await author.submit(formPage, (f) => f.html.includes('name="fields"'), { fields: "Bad Key | Vendor | text" });
-  expect(badFields.includes("error=") && badFields.includes("invalid field key"), "invalid form field refused");
+  expect(badFields.includes("error=") && badFields.includes("Please check"), "invalid form field refused");
   const savedFields = await author.submit(formPage, (f) => f.html.includes('name="fields"'), { fields: "vendor_name | Vendor name | text | required\nrating | Rating | select | required | A; B; C" });
   expect(savedFields.includes("Saved 2 form fields"), "author saved the form's field schema");
   expect((await author.get(formPage)).includes("vendor_name"), "form page lists its controlled fields");
@@ -676,7 +685,7 @@ async function main(): Promise<void> {
   await reviewer.signIn();
   const isReview = (f: Form) => "outcome" in f.fields || f.html.includes('name="outcome"');
   const noComment = await reviewer.submit(page, isReview, { outcome: "revision_needed", comment: "", password: passwordOf("reviewer@qms-demo.example") });
-  expect(noComment.includes("comment_required"), "review 'revision required' refused without a comment");
+  expect(noComment.includes("what needs to change"), "review 'revision required' refused without a comment");
   const reviewed = await reviewer.submit(page, isReview, { outcome: "no_change", password: passwordOf("reviewer@qms-demo.example") });
   expect(reviewed.includes("Periodic review recorded") && !reviewed.startsWith(page), "periodic review (no change) opened a new revision draft");
   const draft = await author.get(reviewed.split("?")[0] as string);
@@ -697,12 +706,12 @@ async function main(): Promise<void> {
   const csv = await fetch(`${BASE}${page}/audit/csv`, { headers: { cookie: controller.cookieHeader } });
   expect(csv.status === 200 && (await csv.text()).startsWith("seq,occurred_at_utc,actor,action"), "audit trail exports as CSV");
   const badScope = await controller.submit("/admin/scope", (f) => f.html.includes('name="statement"'), { statement: "Smoke scope", reason: "smoke", password: "wrong-password" });
-  expect(badScope.includes("e-signature rejected"), "QMS scope refused without a valid signature");
+  expect(badScope.includes("password was not accepted"), "QMS scope refused without a valid signature");
   // Retention (DOC-REQ-080): rules need the controller's signature; no rule is changed here.
   const retentionPage = await controller.get("/admin/retention");
   expect(retentionPage.includes("Rules per document type") && retentionPage.includes("Old revisions"), "document controller opens retention");
   const badRule = await controller.submit("/admin/retention", (f) => f.html.includes('name="periodYears"'), { typeCode: "SOP", periodYears: "5", anchor: "superseded", reason: "smoke", password: "wrong-password" });
-  expect(badRule.includes("e-signature rejected"), "retention rule refused without a valid signature");
+  expect(badRule.includes("password was not accepted"), "retention rule refused without a valid signature");
   // Compare (DOC-REQ-025): the "no change" revision differs from Rev 00 in no section.
   const comparePage = (await author.get(`${reviewed.split("?")[0]}/compare?with=${page.split("/").pop()}`)).replace(/<!-- -->/g, "");
   expect(comparePage.includes("Compare revisions") && comparePage.includes("0 sections changed"), "compare shows Rev 00 → Rev 01 with no changed section");
@@ -759,6 +768,7 @@ async function main(): Promise<void> {
     const page = await author.get(`/help/${slug}`);
     expect(page.includes('class="help-text"') && page.length > 20_000, `help topic ${slug} opens with its text`);
   }
+  if (failures.length > 0) throw new Error(`FAILED: ${failures.length} check(s): ${failures.join(" | ")}`);
   console.log("\nSmoke test passed.");
 }
 

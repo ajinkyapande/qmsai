@@ -56,7 +56,7 @@ test.describe("validation", () => {
 
   test("QA cannot approve before the required stages have passed", async () => {
     await qa.goto(item);
-    expect(await submitForm(qa, 'input[name="action"][value="approve"]', {}, "approver")).toContain("stages without a passing record");
+    expect(await submitForm(qa, 'input[name="action"][value="approve"]', {}, "approver")).toContain("Stages without a passing record");
   });
 
   test("the risk assessment and software test are recorded with signatures; then QA approves", async () => {

@@ -57,7 +57,7 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
       <div className="card">
         <div className="card-head"><h2>Design inputs</h2><span className="muted small">{approvedInputs.length} approved</span></div>
         {p.inputs.length === 0 ? <p className="muted">None yet.</p> : (
-          <table className="table">
+          <div className="scroll-region"><table className="table">
             <thead><tr><th>Ref</th><th>Requirement</th><th>Source</th><th>Status</th><th>Outputs</th><th>Verification</th></tr></thead>
             <tbody>
               {p.inputs.map((i) => (
@@ -74,7 +74,7 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         )}
         {editable && d.manage ? (
           <form action={inputAction} className="form">
@@ -93,7 +93,7 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
       <div className="card">
         <div className="card-head"><h2>Design outputs</h2></div>
         {p.outputs.length === 0 ? <p className="muted">None yet.</p> : (
-          <table className="table">
+          <div className="scroll-region"><table className="table">
             <thead><tr><th>Ref</th><th>Description</th><th>Document</th><th>Acceptance criteria</th><th>Covers</th><th>Status</th></tr></thead>
             <tbody>
               {p.outputs.map((o) => (
@@ -106,7 +106,7 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         )}
         {editable && d.manage && approvedInputs.length > 0 ? (
           <form action={outputAction} className="form">
@@ -126,10 +126,10 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
       <div className="card">
         <div className="card-head"><h2>Traceability</h2></div>
         {d.trace.length === 0 ? <p className="muted">No approved inputs yet.</p> : (
-          <table className="table">
+          <div className="scroll-region"><table className="table">
             <thead><tr><th>Input</th><th>Requirement</th><th>Outputs</th><th>Verification</th></tr></thead>
             <tbody>{d.trace.map((t) => <tr key={t.input}><td data-label="Input">{t.input}</td><td data-label="Requirement">{t.requirement}</td><td data-label="Outputs">{t.outputs.join(", ") || "—"}</td><td data-label="Verification">{t.verification}</td></tr>)}</tbody>
-          </table>
+          </table></div>
         )}
       </div>
 

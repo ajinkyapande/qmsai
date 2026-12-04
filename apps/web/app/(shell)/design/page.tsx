@@ -31,7 +31,7 @@ export default async function DesignPage({ searchParams }: { searchParams: Promi
       <div className="card">
         <div className="card-head"><h2>Projects</h2></div>
         {d.projects.length === 0 ? <p className="muted">No design projects yet.</p> : (
-          <table className="table">
+          <div className="scroll-region"><table className="table">
             <thead><tr><th>Project</th><th>Manager</th><th>Inputs verified</th><th>Status</th></tr></thead>
             <tbody>
               {d.projects.map((p) => (
@@ -43,7 +43,7 @@ export default async function DesignPage({ searchParams }: { searchParams: Promi
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         )}
       </div>
       {d.mayManage ? (

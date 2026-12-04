@@ -31,7 +31,7 @@ export default async function TrainingPage({ searchParams }: { searchParams: Pro
         {mine.length === 0 ? (
           <div className="empty"><div className="big">✓</div>No open training.</div>
         ) : (
-          <table className="table">
+          <div className="scroll-region"><table className="table">
             <thead><tr><th>Document</th><th>Due</th><th>Status</th><th>Attempts</th><th></th></tr></thead>
             <tbody>
               {mine.map((t) => (
@@ -44,7 +44,7 @@ export default async function TrainingPage({ searchParams }: { searchParams: Pro
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         )}
       </div>
 

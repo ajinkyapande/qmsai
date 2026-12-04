@@ -35,7 +35,7 @@ export default async function AuditPage({ params }: { params: Promise<{ revision
         <a className="btn ghost" href={`/documents/${revisionId}/audit/csv`}>⇩ Export CSV</a>
       </div>
       <div className="card">
-        <table className="table">
+        <div className="scroll-region"><table className="table">
           <thead><tr><th>When (UTC)</th><th>Who</th><th>What</th><th>Record</th><th>Reason</th></tr></thead>
           <tbody>
             {data.trail.map((e) => (
@@ -48,7 +48,7 @@ export default async function AuditPage({ params }: { params: Promise<{ revision
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
       </div>
     </>
   );

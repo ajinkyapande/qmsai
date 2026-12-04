@@ -50,7 +50,7 @@ export default async function BatchPage({ params, searchParams }: { params: Prom
 
       <div className="card">
         <div className="card-head"><h2>Batch record</h2><span className="muted small">{b.records.length} of {b.steps.length} steps</span></div>
-        <table className="table">
+        <div className="scroll-region"><table className="table">
           <thead><tr><th>#</th><th>Step</th><th>Values (acceptance range)</th><th>Equipment</th><th>Operator</th></tr></thead>
           <tbody>
             {b.steps.map((s, i) => {
@@ -66,7 +66,7 @@ export default async function BatchPage({ params, searchParams }: { params: Prom
               );
             })}
           </tbody>
-        </table>
+        </table></div>
         {step && d.mayRecord ? (
           <form action={stepAction} className="form">
             {hidden()}
@@ -149,10 +149,10 @@ export default async function BatchPage({ params, searchParams }: { params: Prom
         <div className="card">
           <div className="card-head"><h2>Dispatches</h2><span className="muted small">{b.dispatches.reduce((s, x) => s + x.quantity, 0)} of {b.producedQuantity} {b.unit} shipped</span></div>
           {d.consignees.length === 0 ? <p className="muted">Not shipped yet.</p> : (
-            <table className="table">
+            <div className="scroll-region"><table className="table">
               <thead><tr><th>Customer</th><th>Quantity</th><th>Last shipped</th></tr></thead>
               <tbody>{d.consignees.map((x) => <tr key={x.customer}><td data-label="Customer">{x.customer}</td><td data-label="Quantity">{x.quantity} {b.unit}</td><td data-label="Last shipped">{x.lastShippedOn}</td></tr>)}</tbody>
-            </table>
+            </table></div>
           )}
           {d.mayDispatch ? (
             <form action={dispatchAction} className="form">

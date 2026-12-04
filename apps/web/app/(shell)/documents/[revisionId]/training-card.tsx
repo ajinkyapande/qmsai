@@ -33,7 +33,7 @@ export async function TrainingCard({ user, revisionId, revisionNo, status }: { u
       {data.record.length === 0 ? (
         <p className="muted">No training assigned for this revision.</p>
       ) : (
-        <table className="table">
+        <div className="scroll-region"><table className="table">
           <thead><tr><th>Trainee</th><th>Status</th><th>Attempts</th><th>Best</th><th>Verified by</th></tr></thead>
           <tbody>
             {data.record.map((r) => (
@@ -46,7 +46,7 @@ export async function TrainingCard({ user, revisionId, revisionNo, status }: { u
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
       )}
       {data.author && open && locked ? (
         <div className="stack">

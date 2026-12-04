@@ -326,7 +326,7 @@ export default async function RevisionPage({
           <div className="card">
             <div className="card-head"><h2>Revision history</h2></div>
             {data.history.length === 0 ? <p className="muted">No effective revisions yet.</p> : (
-              <table className="table">
+              <div className="scroll-region"><table className="table">
                 <tbody>
                   {data.history.map((h) => (
                     <tr key={h.revisionNo}>
@@ -337,7 +337,7 @@ export default async function RevisionPage({
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </table></div>
             )}
           </div>
         </div>

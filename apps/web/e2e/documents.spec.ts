@@ -34,7 +34,7 @@ test("submitting an incomplete draft is refused", async () => {
   await author.goto(url);
   const banner = await submitForm(author, 'input[name="action"][value="submit"]', {}, "author");
   expect(banner.length).toBeGreaterThan(0);
-  await expect(author.locator(".content .alert.error")).toBeVisible();
+  await expect(author.locator(".alert.error, .field-error").first()).toBeVisible();
   await expect(author.locator(".content")).toContainText(/draft/i);
 });
 
@@ -55,7 +55,7 @@ test("a wrong password does not sign: the submission is rejected and the draft s
   await form.getByLabel(/Password/).fill("wrong-password");
   await form.locator('button[type="submit"]').click();
   await author.waitForLoadState("load");
-  await expect(author.locator(".content .alert.error")).toBeVisible();
+  await expect(author.locator(".alert.error, .field-error").first()).toBeVisible();
   await expect(author.locator(".content")).toContainText(/draft/i);
 });
 
@@ -70,7 +70,7 @@ test("the author cannot check or approve their own document: the server refuses 
   await author.goto(url);
   // The screen still offers these forms to the author (a known screen issue); the refusal comes from the server.
   const checked = await submitForm(author, 'input[name="action"][value="check"]', {}, "author");
-  expect(checked).toContain("missing permission doc.revision.check");
+  expect(checked).toContain("do not have permission");
   await author.goto(url);
   const approved = await submitForm(author, 'input[name="action"][value="approve"]', {}, "author").catch(() => "no approve form");
   expect(approved === "no approve form" || /permission|not allowed/i.test(approved)).toBe(true);

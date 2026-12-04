@@ -30,7 +30,7 @@ export default async function ObjectivesPage({ searchParams }: { searchParams: P
       <Flash error={error} ok={ok} />
       <div className="card">
         {data.objectives.length === 0 ? <p className="muted">No active objectives.</p> : (
-          <table className="table">
+          <div className="scroll-region"><table className="table">
             <thead><tr><th>Ref</th><th>Objective</th><th>Target</th><th>Latest</th><th>Status</th><th>Trend</th><th>Owner</th></tr></thead>
             <tbody>
               {data.objectives.map((o) => (
@@ -45,7 +45,7 @@ export default async function ObjectivesPage({ searchParams }: { searchParams: P
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         )}
       </div>
       {data.mayManage ? (

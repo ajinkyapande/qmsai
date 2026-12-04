@@ -5,10 +5,11 @@ import { setDisplayName } from "@qms/kernel";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { asUser, currentUser, qms } from "../lib/server";
+import { userMessage, userText } from "../lib/errors";
 
 const text = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
-const withParam = (path: string, key: string, value: string) => `${path}?${key}=${encodeURIComponent(value)}`;
-const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
+const withParam = (path: string, key: string, value: string) => `${path}?${key}=${encodeURIComponent(key === "error" ? userText(value) : value)}`;
+const message = (e: unknown) => userMessage(e);
 
 export async function renameAction(form: FormData): Promise<void> {
   const user = await currentUser();

@@ -30,7 +30,7 @@ export default async function EnvironmentPage({ searchParams }: { searchParams: 
       {d.areas.length === 0 ? <div className="card"><p className="muted">No monitored areas are set up.</p></div> : d.areas.map((a) => (
         <div key={a.key} className="card">
           <div className="card-head"><h2>{a.name}</h2>{a.classification ? <span className="chip">{a.classification}</span> : null}</div>
-          <table className="table">
+          <div className="scroll-region"><table className="table">
             <thead><tr><th>Parameter</th><th>Alert limits</th><th>Action limits</th><th>Latest</th><th></th></tr></thead>
             <tbody>
               {a.parameters.map((p) => (
@@ -43,7 +43,7 @@ export default async function EnvironmentPage({ searchParams }: { searchParams: 
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
           {d.mayMonitor && a.parameters.length > 0 ? (
             <form action={readingAction} className="form">
               <div className="form-row">
@@ -72,7 +72,7 @@ export default async function EnvironmentPage({ searchParams }: { searchParams: 
       <div className="card">
         <div className="card-head"><h2>Excursions</h2></div>
         {d.excursions.length === 0 ? <p className="muted">No excursions.</p> : (
-          <table className="table">
+          <div className="scroll-region"><table className="table">
             <thead><tr><th>When</th><th>Area / parameter</th><th>Value</th><th>Level</th><th>Status</th></tr></thead>
             <tbody>
               {d.excursions.map((x) => (
@@ -85,7 +85,7 @@ export default async function EnvironmentPage({ searchParams }: { searchParams: 
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         )}
       </div>
     </>

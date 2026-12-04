@@ -85,7 +85,7 @@ export default async function EquipmentItemPage({ params, searchParams }: { para
       <div className="card">
         <div className="card-head"><h2>Calibrations</h2></div>
         {e.calibrations.length === 0 ? <p className="muted">No calibration recorded.</p> : (
-          <table className="table">
+          <div className="scroll-region"><table className="table">
             <thead><tr><th>Date</th><th>Provider / certificate</th><th>As found</th><th>As left</th><th>Recorded by</th></tr></thead>
             <tbody>
               {e.calibrations.map((c) => (
@@ -98,7 +98,7 @@ export default async function EquipmentItemPage({ params, searchParams }: { para
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         )}
         {d.mayCalibrate && active ? (
           <details>

@@ -107,7 +107,7 @@ export default async function ChangePage({ params, searchParams }: { params: Pro
             <span className="muted small">{ch.assessments.length} of {ch.functions.length} functions</span>
           </div>
           {ch.assessments.length === 0 ? <p className="muted">No assessment yet.</p> : (
-            <table className="table">
+            <div className="scroll-region"><table className="table">
               <thead><tr><th>Function</th><th>Impact on the QMS</th><th>Impact on the device / regulatory status</th><th>Notify authority</th><th>Signed by</th></tr></thead>
               <tbody>
                 {ch.assessments.map((a) => (
@@ -120,7 +120,7 @@ export default async function ChangePage({ params, searchParams }: { params: Pro
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </table></div>
           )}
           {ch.status === "assessment" && missing.length > 0 ? <p className="small muted">Waiting for: {missing.map((f) => data.functionNames[f] ?? f).join(", ")}</p> : null}
         </div>
@@ -168,7 +168,7 @@ export default async function ChangePage({ params, searchParams }: { params: Pro
         <div className="card">
           <div className="card-head"><h2>Actions</h2><span className="muted small">{openActions.length} open</span></div>
           {ch.actions.length === 0 ? <p className="muted">No actions.</p> : (
-            <table className="table">
+            <div className="scroll-region"><table className="table">
               <thead><tr><th>Action</th><th>Owner</th><th>Due</th><th>Status / evidence</th></tr></thead>
               <tbody>
                 {ch.actions.map((a) => {
@@ -195,7 +195,7 @@ export default async function ChangePage({ params, searchParams }: { params: Pro
                   );
                 })}
               </tbody>
-            </table>
+            </table></div>
           )}
           {ch.status === "implementation" && (isInitiator || data.isQaHead) ? (
             <details>

@@ -32,8 +32,345 @@ Every signed-in person can **open** every module screen (read access), except th
 | trainer (Tara Trainer) | Writes training tests; verifies training | Trainer |
 | controller (Dev Controller) | Document controller; Management Representative; administrator of each module's settings | Document controller, Management Representative, module administrators |
 
-## What each role can do, by module
-Each module topic has a **Who can do what** table. The complete list of roles follows.
+## Responsibilities of each role
+Every role below has dedicated responsibilities. A person with several roles has all of them. Each module topic also has a **Who can do what** table.
+
+### Administration
+
+**Administrator** (demo: admin)
+- **Responsible for:** Keeps the list of people who may use the system. Invites or creates users (with a temporary password), gives and changes their roles with a reason, issues new temporary passwords, and disables people who leave.
+- **Works in:** Users
+- **Kept separate:** Cannot approve documents or any quality record unless also given those roles. Cannot disable or remove the administrator rights of their own account.
+- **Permissions held:** `kernel.user.admin`
+
+### Documents
+
+**Document controller** (demo: controller)
+- **Responsible for:** Sets up controlled documents: numbering and types, retention periods, who may see which documents, the QMS scope, and imports of existing SOPs. Can read older revisions.
+- **Works in:** Document access, Retention, Import, QMS scope; Documents
+- **Kept separate:** Does not author, check or approve documents unless also given those roles.
+- **Permissions held:** `doc.admin`, `doc.revision.view_superseded`
+
+**Author** (demo: author)
+- **Responsible for:** Creates and writes documents, fills every section, and submits them (signs *Prepared*). Also the usual person who starts a document from the Documents page.
+- **Works in:** Documents
+- **Kept separate:** Cannot check or approve what they wrote.
+- **Permissions held:** `doc.document.create`, `doc.revision.author`
+
+**Checker** (demo: checker)
+- **Responsible for:** Reads submitted documents and either checks them (signs *Checked*) or returns them with a reason.
+- **Works in:** Documents
+- **Kept separate:** Cannot check a document they prepared.
+- **Permissions held:** `doc.revision.check`
+
+**Approver** (demo: approver)
+- **Responsible for:** Gives final approval (signs *Approved for issue*), sets the effective date, rejects or withdraws revisions. Can read older revisions.
+- **Works in:** Documents
+- **Kept separate:** Cannot approve a document they prepared or checked.
+- **Permissions held:** `doc.revision.approve`, `doc.revision.view_superseded`
+
+**Periodic reviewer** (demo: reviewer)
+- **Responsible for:** Carries out the periodic review of effective documents: no change needed, or a revision needed.
+- **Works in:** Documents
+- **Kept separate:** Does not approve the resulting revision.
+- **Permissions held:** `doc.revision.review`
+
+### Training
+
+**Trainer** (demo: trainer)
+- **Responsible for:** Writes the assessment questions for a revision and verifies, with a signature, that trainees passed.
+- **Works in:** Documents (question bank), Training
+- **Kept separate:** Cannot verify their own training.
+- **Permissions held:** `peo.assessment.author`, `peo.training.verify`
+
+**Training administrator** (demo: controller)
+- **Responsible for:** Sets the training rules: who must be trained on which documents, and the training settings.
+- **Works in:** Training settings
+- **Kept separate:** Does not take or verify tests for others.
+- **Permissions held:** `peo.admin`
+
+**Staff (trained on SOPs)** (demo: admin, approver, author, checker, controller, reviewer, trainer)
+- **Responsible for:** People who must read and be trained on SOPs. Holds no special permission; the role is used to assign training.
+- **Works in:** Training
+- **Kept separate:** Nothing beyond taking their own assessments.
+- **Permissions held:** none (used to assign training)
+
+### Change control
+
+**Change initiator** (demo: author)
+- **Responsible for:** Raises a change request, describes it with its reason and risk, and submits it (signs *Change requested*).
+- **Works in:** Changes
+- **Kept separate:** Cannot approve their own change.
+- **Permissions held:** `mgt.change.raise`
+
+**QA impact assessor** (demo: checker)
+- **Responsible for:** Signs the QA impact assessment of a change: effect on the QMS, the device and regulatory status.
+- **Works in:** Changes
+- **Kept separate:** One assessment per function; cannot approve the change.
+- **Permissions held:** `mgt.change.assess`
+
+**Production impact assessor** (demo: reviewer)
+- **Responsible for:** Signs the Production impact assessment of a change.
+- **Works in:** Changes
+- **Kept separate:** One assessment per function; cannot approve the change.
+- **Permissions held:** `mgt.change.assess`
+
+**QA Head (change disposition)** (demo: approver)
+- **Responsible for:** Decides on a change (approve or reject, signed) and closes it with closure evidence once every action is done.
+- **Works in:** Changes
+- **Kept separate:** Cannot approve before every required function has assessed.
+- **Permissions held:** `mgt.change.approve`
+
+**Change control administrator** (demo: controller)
+- **Responsible for:** Maintains the change types, which functions must assess each type, and the numbering.
+- **Works in:** Settings of change control
+- **Kept separate:** Does not decide individual changes.
+- **Permissions held:** `mgt.admin`
+
+### Quality system
+
+**Top management (quality policy)** (demo: approver)
+- **Responsible for:** Publishes the quality policy with a signature.
+- **Works in:** Quality policy
+- **Kept separate:** —
+- **Permissions held:** `mgt.policy.approve`
+
+**Management Representative (objectives)** (demo: controller)
+- **Responsible for:** The Management Representative for objectives: defines quality objectives, sets rating rules and alerts.
+- **Works in:** Objectives
+- **Kept separate:** Owners, not the MR, record the values.
+- **Permissions held:** `mgt.objective.manage`
+
+**HR/Admin (organisation)** (demo: admin)
+- **Responsible for:** Maintains positions, who reports to whom, processes and the RACI matrix; also keeps the communication log.
+- **Works in:** Organisation, Communication
+- **Kept separate:** Cannot approve the organisation.
+- **Permissions held:** `mgt.comm.log`, `mgt.org.manage`
+
+**QA Head (organisation approval)** (demo: approver)
+- **Responsible for:** Approves the organisation and RACI (signed) as a numbered version.
+- **Works in:** Organisation
+- **Kept separate:** Cannot maintain the chart they approve.
+- **Permissions held:** `mgt.org.approve`
+
+**Communication log** (demo: controller)
+- **Responsible for:** Records internal communication and meeting minutes, and corrects entries by adding a correction with a reason.
+- **Works in:** Communication
+- **Kept separate:** Cannot edit an entry in place.
+- **Permissions held:** `mgt.comm.log`
+
+**Management review preparer (MR)** (demo: controller)
+- **Responsible for:** Plans management reviews, compiles the pack of inputs from all modules, records decisions, actions and notes, and closes the review.
+- **Works in:** Management review
+- **Kept separate:** Cannot approve the minutes.
+- **Permissions held:** `mgt.review.prepare`
+
+**Management review chair (top management)** (demo: approver)
+- **Responsible for:** Chairs the management review and approves the minutes with a signature.
+- **Works in:** Management review
+- **Kept separate:** Cannot approve minutes while an input lacks data or a note.
+- **Permissions held:** `mgt.review.approve`
+
+### Quality events
+
+**May raise nonconformances** (demo: admin, approver, author, checker, controller, reviewer, trainer)
+- **Responsible for:** Any employee who notices a problem and raises a nonconformance report.
+- **Works in:** NCR & CAPA
+- **Kept separate:** Cannot evaluate or close it.
+- **Permissions held:** `qev.nc.raise`
+
+**QA (NCR & CAPA)** (demo: checker)
+- **Responsible for:** Evaluates nonconformances, decides what to do with the product (use as is, rework, reject, return), closes them, raises CAPAs and verifies CAPA plans and effectiveness.
+- **Works in:** NCR & CAPA
+- **Kept separate:** Critical-severity dispositions and CAPA closure belong to the QA Head.
+- **Permissions held:** `qev.capa.raise`, `qev.capa.verify`, `qev.nc.close`, `qev.nc.disposition`, `qev.nc.evaluate`
+
+**QA Head (critical NCR, CAPA closure, audit programme)** (demo: approver)
+- **Responsible for:** Decides critical nonconformances, closes CAPAs, and runs the internal audit programme (plans and closes audits).
+- **Works in:** NCR & CAPA, Internal audits
+- **Kept separate:** Cannot close a CAPA whose effectiveness has not been confirmed.
+- **Permissions held:** `qev.audit.manage`, `qev.capa.close`, `qev.capa.raise`, `qev.nc.disposition`, `qev.nc.disposition.critical`
+
+**CAPA owner** (demo: author, reviewer)
+- **Responsible for:** Owns a CAPA: finds the root cause, plans and carries out the actions with evidence, and marks implementation complete.
+- **Works in:** NCR & CAPA
+- **Kept separate:** Cannot approve their own plan or close the CAPA.
+- **Permissions held:** `qev.capa.work`
+
+**Quality events administrator** (demo: controller)
+- **Responsible for:** Sets numbering, severity classes and the delay before effectiveness checks.
+- **Works in:** Settings of quality events
+- **Kept separate:** Does not handle individual records.
+- **Permissions held:** `qev.admin`
+
+**Internal auditor (qualified)** (demo: reviewer)
+- **Responsible for:** Carries out internal audits: declares independence, builds and answers the checklist, records findings and issues the signed report.
+- **Works in:** Internal audits
+- **Kept separate:** Cannot audit their own work: they cannot also be an auditee.
+- **Permissions held:** `qev.audit.perform`
+
+### Complaints and notices
+
+**Customer service (complaint logging)** (demo: author)
+- **Responsible for:** Logs customer complaints with product, lot, dates and description.
+- **Works in:** Complaints
+- **Kept separate:** Cannot investigate or close them.
+- **Permissions held:** `cus.complaint.log`
+
+**QA (complaint investigation and closure)** (demo: checker)
+- **Responsible for:** Investigates complaints (root cause), records the reply to the customer, and closes or cancels the complaint.
+- **Works in:** Complaints
+- **Kept separate:** Cannot close while a required report is not submitted.
+- **Permissions held:** `cus.complaint.close`, `cus.complaint.investigate`
+
+**Regulatory affairs (reportability, reports)** (demo: approver)
+- **Responsible for:** Decides whether a complaint is reportable (signed, with rationale) and submits and tracks reports to authorities against their deadlines.
+- **Works in:** Complaints, Reports
+- **Kept separate:** Deadlines come from Regulatory Affairs' own confirmed values.
+- **Permissions held:** `cus.report.submit`, `cus.reportability.decide`
+
+**Complaint handling administrator** (demo: controller)
+- **Responsible for:** Sets complaint numbering, screening questions and report types with their deadlines.
+- **Works in:** Settings of complaints
+- **Kept separate:** Does not decide individual complaints.
+- **Permissions held:** `cus.admin`
+
+**Advisory notice coordinator** (demo: checker)
+- **Responsible for:** Raises advisory notices and recalls, builds the distribution list (including from traceability) and records acknowledgements and authorities notified.
+- **Works in:** Notices & recall
+- **Kept separate:** Cannot approve or issue the notice.
+- **Permissions held:** `cus.notice.raise`
+
+**Advisory notice approver** (demo: approver)
+- **Responsible for:** Approves and issues notices and recalls with a signature, and closes them once every recipient has answered.
+- **Works in:** Notices & recall
+- **Kept separate:** Cannot close before every recipient is answered.
+- **Permissions held:** `cus.notice.approve`
+
+### Suppliers
+
+**Purchase / SCM (suppliers)** (demo: author)
+- **Responsible for:** Registers suppliers with class and rationale, requests approval for scopes and drafts quality agreements.
+- **Works in:** Suppliers
+- **Kept separate:** Cannot approve a supplier or make an agreement effective.
+- **Permissions held:** `sup.supplier.manage`
+
+**QA supplier approval** (demo: approver)
+- **Responsible for:** QA's decision on suppliers: makes agreements effective, approves, conditions, suspends, releases, disqualifies or discontinues (all signed).
+- **Works in:** Suppliers
+- **Kept separate:** Cannot approve without a class and, where required, an effective agreement.
+- **Permissions held:** `sup.supplier.approve`
+
+**Supplier evaluator** (demo: checker)
+- **Responsible for:** Signs the periodic weighted evaluation of a supplier.
+- **Works in:** Suppliers
+- **Kept separate:** Cannot approve or disqualify.
+- **Permissions held:** `sup.evaluate`
+
+**Supplier quality administrator** (demo: controller)
+- **Responsible for:** Sets supplier classes, scopes and evaluation criteria and weights.
+- **Works in:** Settings of suppliers
+- **Kept separate:** Does not approve individual suppliers.
+- **Permissions held:** `sup.admin`
+
+### Equipment
+
+**Engineering / maintenance** (demo: reviewer)
+- **Responsible for:** Registers machines and instruments, sets intervals, records maintenance and breakdowns, takes equipment out of service, returns it, retires it.
+- **Works in:** Equipment
+- **Kept separate:** Cannot return equipment to service before QA signs the impact assessment.
+- **Permissions held:** `eqp.equipment.manage`, `eqp.maintain`
+
+**QC / metrology (calibration)** (demo: checker)
+- **Responsible for:** Records calibrations with certificate, as found and as left readings.
+- **Works in:** Equipment
+- **Kept separate:** Cannot assess product impact.
+- **Permissions held:** `eqp.calibrate`
+
+**QA (equipment impact assessment, excursion disposition)** (demo: approver)
+- **Responsible for:** Signs impact assessments of out-of-tolerance equipment and the disposition of cleanroom excursions.
+- **Works in:** Equipment, Environment
+- **Kept separate:** Action-limit excursions need an NCR number.
+- **Permissions held:** `eqp.excursion.disposition`, `eqp.impact.assess`
+
+**Environment monitoring team** (demo: reviewer)
+- **Responsible for:** Records cleanroom readings and entry checks.
+- **Works in:** Environment
+- **Kept separate:** Cannot disposition an excursion.
+- **Permissions held:** `eqp.monitor`
+
+**Equipment administrator** (demo: controller)
+- **Responsible for:** Sets equipment numbering and reminder days.
+- **Works in:** Settings of equipment
+- **Kept separate:** Does not record calibrations.
+- **Permissions held:** `eqp.admin`
+
+### Validation
+
+**Validation / engineering** (demo: reviewer)
+- **Responsible for:** Registers validated processes and software, records signed validation stages, records new versions and triggers revalidation, retires items.
+- **Works in:** Validation
+- **Kept separate:** Cannot approve a validation.
+- **Permissions held:** `val.execute`, `val.manage`
+
+**QA (validation approval)** (demo: approver)
+- **Responsible for:** QA's approval of a validation (signed).
+- **Works in:** Validation
+- **Kept separate:** Cannot approve before every required stage has passed.
+- **Permissions held:** `val.approve`
+
+**Validation administrator** (demo: controller)
+- **Responsible for:** Sets validation numbering and reminder days.
+- **Works in:** Settings of validation
+- **Kept separate:** Does not approve validations.
+- **Permissions held:** `val.admin`
+
+### Production
+
+**Production (open, record)** (demo: author)
+- **Responsible for:** Opens batches, records steps with values and equipment, records materials, completes batches and records dispatches.
+- **Works in:** Production
+- **Kept separate:** Cannot resolve deviations or release batches.
+- **Permissions held:** `ops.batch.open`, `ops.batch.record`, `ops.dispatch`
+
+**QA (deviations, batch release)** (demo: approver)
+- **Responsible for:** Resolves deviations with a decision and an NCR number, and releases or rejects batches (signed).
+- **Works in:** Production
+- **Kept separate:** Cannot release while a deviation is open or the lot is on hold.
+- **Permissions held:** `ops.deviation.resolve`, `ops.release`
+
+**Production administrator** (demo: controller)
+- **Responsible for:** Sets batch numbering, products and their routes.
+- **Works in:** Settings of production
+- **Kept separate:** Does not record batches.
+- **Permissions held:** `ops.admin`
+
+### Design
+
+**Design project manager** (demo: author)
+- **Responsible for:** Creates design projects, records inputs, outputs, transfer items and design changes.
+- **Works in:** Design
+- **Kept separate:** Cannot approve inputs, outputs, the plan or completion.
+- **Permissions held:** `ddv.manage`
+
+**Design reviewer (reviews, V&V)** (demo: checker)
+- **Responsible for:** Records design reviews, verification and validation with signatures.
+- **Works in:** Design
+- **Kept separate:** Cannot approve the project.
+- **Permissions held:** `ddv.review`
+
+**Design approver** (demo: approver)
+- **Responsible for:** Approves the plan, inputs, outputs, design changes and project completion (signed).
+- **Works in:** Design
+- **Kept separate:** Cannot complete the project until the design file is whole.
+- **Permissions held:** `ddv.approve`
+
+**Design control administrator** (demo: controller)
+- **Responsible for:** Sets design project numbering.
+- **Works in:** Settings of design
+- **Kept separate:** Does not approve projects.
+- **Permissions held:** `ddv.admin`
+
 
 ## All demo roles
 
