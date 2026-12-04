@@ -254,6 +254,9 @@ importers:
       better-auth:
         specifier: 1.7.25
         version: 1.7.25(next@16.4.6(@playwright/test@1.65.2)(@types/node@24.19.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(pg@8.23.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.1.0)
+      marked:
+        specifier: 18.2.1
+        version: 18.2.1
       next:
         specifier: 16.4.6
         version: 16.4.6(@playwright/test@1.65.2)(@types/node@24.19.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -282,9 +285,6 @@ importers:
       fflate:
         specifier: 0.8.3
         version: 0.8.3
-      marked:
-        specifier: 18.2.1
-        version: 18.2.1
       puppeteer-core:
         specifier: 25.17.0
         version: 25.17.0

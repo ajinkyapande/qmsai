@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { HelpLink } from "../../components/help-link";
 import { NavLink } from "../../components/nav-link";
 import { ThemeToggle } from "../../components/theme-toggle";
 import { initials } from "../../components/ui";
@@ -72,6 +73,8 @@ export default async function ShellLayout({ children }: { children: ReactNode })
       <div className="content">
         <div className="topbar">
           <span className="demo-note">Prototype · demo data only · not for regulated use</span>
+          <div className="topbar-actions">
+          <HelpLink />
           <Link href="/notifications" className="bell" aria-label={unread === 0 ? "Notifications" : `Notifications, ${unread} unread`}>
             <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
@@ -79,6 +82,7 @@ export default async function ShellLayout({ children }: { children: ReactNode })
             </svg>
             {unread > 0 ? <span className="bell-badge">{unread > 99 ? "99+" : unread}</span> : null}
           </Link>
+          </div>
         </div>
         <div className="page">{children}</div>
       </div>
