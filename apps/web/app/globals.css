@@ -387,3 +387,5 @@ mark { background: var(--warning-soft); color: inherit; border-radius: 3px; padd
   .help-toc ul { columns: 1; }
 }
 .help-cards .card { margin: 0; }
+
+.temp-password { font-size: 1.25rem; font-weight: 700; letter-spacing: 0.04em; user-select: all; }

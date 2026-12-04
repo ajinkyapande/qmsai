@@ -297,6 +297,14 @@ roles (for example Checker), and click **Send invitation**.
 The employee receives an e-mail "You are invited to the QMS" with a **Set my password** button. The link works once,
 for 72 hours. **Send invitation again** sends a fresh link.
 
+**Creating a user with a temporary password (no e-mail needed).** In the card **Create a user**, enter the name and
+e-mail, optionally a **temporary password** (at least 12 characters; leave it empty and the system makes one), and tick
+the roles, then click **Create user**. The temporary password appears once in a green box: share it with the person.
+At their first sign-in they see **Set your password** and nothing else opens until they choose their own password
+(at least 12 characters, different from the temporary one). Afterwards they work normally and can change the password on
+their profile. If someone is locked out, **Manage → Issue new temporary password** replaces the old password at once and
+asks them to choose their own again. The list marks people who have not yet done so with **Must choose own password**.
+
 The users list shows everyone with their roles and status. Under **Manage** you can:
 - change roles: give a reason, which is kept in the audit trail;
 - **Disable user** for someone who left: they can no longer sign in, and their records stay.

@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Admin creates users with a temporary password (branch feature/admin-temp-password; AUTH-REQ-010..013)
+- Users page: "Create a user" (name, e-mail, optional temporary password, roles). The temporary password (typed, or
+  generated) is shown once to the administrator; no e-mail needed. A user with a temporary password is sent to "Set your
+  password" from every page and action until they choose their own (at least 12 characters, different from the temporary
+  one); afterwards normal. "Issue new temporary password" for locked-out users; the list shows who still must choose.
+  E-mail invitations remain under "Invite by e-mail instead". Browser tests: temporary-password.spec (12) and full-fields.spec
+  (15: every field of the main create forms is filled and its value checked on the saved record).
+
 ### Design control — DDV part 1 (branch plugin/ddv-1; DDV-REQ-001..012)
 - New plugin `@qms/ddv` (ISO 13485 7.3), enabled per tenant because Q-009 (is 7.3 in scope?) is open. Design projects with
   a plan (stages, review points), signed plan approval, inputs and outputs (approved with e-signature, superseded with a

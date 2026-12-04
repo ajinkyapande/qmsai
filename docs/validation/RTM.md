@@ -3,7 +3,7 @@
 **Generated** by `pnpm rtm` from `docs/requirements/*.md` and the `@req(…)` tags in package tests. Do not edit by hand.
 A requirement is *tested* when at least one test carries its tag; the tests pass when `pnpm verify` is green.
 
-Requirements: 267 · tested: 264 · not yet built: 3 (of which must-have: DOC-REQ-023)
+Requirements: 271 · tested: 267 · not yet built: 4 (of which must-have: DOC-REQ-023)
 
 | Requirement | ISO / source | Priority | Test file(s) | Status |
 |---|---|---|---|---|
@@ -16,6 +16,10 @@ Requirements: 267 · tested: 264 · not yet built: 3 (of which must-have: DOC-RE
 | AUTH-REQ-007 Users who forgot their password request a reset link by e-mail (valid 1 hour, usable once); | ARCHITECTURE §11 |  | packages/adapters/auth/test/users.test.ts | Tested |
 | AUTH-REQ-008 The administrator sees all users with their roles and status and changes roles with a reason (audited); | 5.5.1; 4.2.5 |  | packages/adapters/auth/test/users.test.ts | Tested |
 | AUTH-REQ-009 The administrator disables a user (e.g. | 5.5.1; ARCHITECTURE §11 |  | packages/adapters/auth/test/users.test.ts | Tested |
+| AUTH-REQ-010 An administrator creates a user with name, e-mail, roles and a **temporary password**: typed by the administra | 5.5.1; 4.2.5 |  | packages/adapters/auth/test/temporary-password.test.ts | Tested |
+| AUTH-REQ-011 A user created with a temporary password (or given a new one) **must choose their own password at first sign-i | 4.2.5; ARCHITECTURE §11 |  | packages/adapters/auth/test/temporary-password.test.ts | Tested |
+| AUTH-REQ-012 An administrator can issue a new temporary password to an existing user (for example one who is locked out): t | 5.5.1; 4.2.5 |  | packages/adapters/auth/test/temporary-password.test.ts | Tested |
+| AUTH-REQ-013 The user list shows which users still have to choose their own password | 5.5.1 |  | — | Not yet built |
 | CUS-REQ-001 A CUS admin sets the numbering schemes for complaints and regulatory reports, the reportability screening ques | 8.2.3; brief M-21; Q-017 | M | packages/plugins/cus/test/cus.test.ts | Tested |
 | CUS-REQ-002 Customer service (cus.complaint.log) logs a numbered complaint: channel, customer, product, lot/batch, descrip | 8.2.2; brief M-20 | M | packages/plugins/cus/test/cus.test.ts | Tested |
 | CUS-REQ-003 QA (cus.complaint.investigate) records the investigation, signed: whether investigated (justification if not), | 8.2.2 a–f; D1 8.2.2; brief M-20 | M | packages/plugins/cus/test/cus.test.ts | Tested |

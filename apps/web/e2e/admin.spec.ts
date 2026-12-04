@@ -22,7 +22,7 @@ const row = () => admin.locator("li.user-row").filter({ hasText: invitee });
 
 test("the administrator invites a user with the Checker role", async () => {
   await admin.goto("/admin/users");
-  const banner = await submitForm(admin, '[name="email"]', { name: "Neha Checker", email: invitee, roleKeys: "checker" });
+  const banner = await submitForm(admin, admin.locator("form#invite"), { name: "Neha Checker", email: invitee, roleKeys: "checker" });
   expect(banner).toContain(`Invitation sent to ${invitee}`);
   await expect(row()).toContainText("Checker");
 });

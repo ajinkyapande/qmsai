@@ -224,10 +224,11 @@ async function screens(): Promise<void> {
     // Administration: invite a user; the invitation link opens the choose-password page.
     const adminPage = await signIn(browser, "admin");
     await adminPage.goto(`${BASE}/admin/users`, { waitUntil: "networkidle0" });
-    await adminPage.type('input[name="name"]', "Neha Sharma");
+    await adminPage.evaluate(() => document.querySelector("form#invite")?.closest("details")?.setAttribute("open", ""));
+    await adminPage.type('form#invite input[name="name"]', "Neha Sharma");
     const invitee = `neha.${Date.now()}@qms-demo.example`;
-    await adminPage.type('input[name="email"]', invitee);
-    const checkerRole = await adminPage.$('input[name="roleKeys"][value="checker"]');
+    await adminPage.type('form#invite input[name="email"]', invitee);
+    const checkerRole = await adminPage.$('form#invite input[name="roleKeys"][value="checker"]');
     await checkerRole?.click();
     await shot(adminPage, "26-invite", "Invite a user");
     await afterSubmit(adminPage, adminPage.url(), () => adminPage.click('form#invite button[type="submit"]'));

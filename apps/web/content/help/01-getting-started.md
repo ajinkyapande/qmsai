@@ -13,6 +13,9 @@ A Quality Management System (QMS) is how a company proves that it makes safe, co
 - **Account block (bottom left):** your avatar and name. Click it to open **My profile**. Below it: the **theme** button (light, dark or automatic) and **Sign out**.
 - **Dashboard:** the first page after signing in. It greets you, shows counters for documents, and **My tasks**: what is waiting for you, oldest first.
 
+## Your first sign-in
+If your administrator created your account with a **temporary password**, sign in with it. You will see **Set your password** and nothing else will open until you choose your own password (at least 12 characters, different from the temporary one). You do this once; afterwards you can change your password on **My profile**. If you were invited by e-mail instead, the link in the e-mail lets you choose your password directly.
+
 ## Signing in and out
 1. Open the sign-in page. Enter your **E-mail** and **Password**.
 2. Accounts are created by the administrator, who sends an invitation e-mail. The link in it lets you choose your password (valid 72 hours).

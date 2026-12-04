@@ -2,6 +2,7 @@ import { USER_ADMIN_PERMISSION } from "@qms/auth";
 import { hasPermission } from "@qms/kernel";
 import { redirect } from "next/navigation";
 import { Flash } from "../../../../components/ui";
+import { CreateUserForm, IssuePasswordForm } from "../../../../components/user-forms";
 import { asUser, currentUser, qms } from "../../../../lib/server";
 import { inviteUserAction, resendInvitationAction, setUserActiveAction, setUserRolesAction } from "../../../actions";
 
@@ -30,7 +31,11 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: P
         <div className="alert warn">E-mail is not connected: invitation links are printed in the server log only.</div>
       ) : null}
 
-      <form action={inviteUserAction} className="card form" id="invite">
+      <CreateUserForm roles={roles} />
+
+      <details className="card">
+      <summary>Invite by e-mail instead</summary>
+      <form action={inviteUserAction} className="form" id="invite">
         <div className="card-head"><h2>Invite a user</h2><span className="muted small">they receive a link to choose their password (valid 72 h)</span></div>
         <div className="form-row">
           <label className="field">Name<input name="name" required placeholder="Neha Sharma" /></label>
@@ -44,6 +49,7 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: P
         </fieldset>
         <button type="submit">Send invitation</button>
       </form>
+      </details>
 
       <div className="card">
         <div className="card-head"><h2>All users</h2><span className="muted small">{users.length} users</span></div>
@@ -51,7 +57,7 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: P
           {users.map((u) => (
             <li key={u.userId} className="task user-row">
               <span className="task-main">
-                <span className="task-title">{u.displayName} {u.status === "disabled" ? <span className="badge obsolete">Disabled</span> : null}</span>
+                <span className="task-title">{u.displayName} {u.status === "disabled" ? <span className="badge obsolete">Disabled</span> : null} {u.mustChangePassword ? <span className="badge rag-amber">Must choose own password</span> : null}</span>
                 <span className="muted small">{u.email}</span>
                 <span className="small">{u.roleKeys.map((k) => roleName[k] ?? k).join(" · ") || "no roles"}</span>
               </span>
@@ -68,6 +74,7 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: P
                   <label className="field">Reason for the change<input name="reason" required /></label>
                   <button type="submit">Save roles</button>
                 </form>
+                <IssuePasswordForm userId={u.userId} email={u.email} />
                 <div className="form-row">
                   <form action={resendInvitationAction}>
                     <input type="hidden" name="userId" value={u.userId} />

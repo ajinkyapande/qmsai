@@ -27,6 +27,9 @@ tenant's **active** user (ignoring case); `null` means no tenant access. · AUTH
 ### `USER_ADMIN_PERMISSION`
 `"kernel.user.admin"` — the permission that allows inviting users and changing their roles and status.
 
+### `generateTemporaryPassword`
+`generateTemporaryPassword(): string` — a readable random password of three groups of five characters (for example `Hq7nK-m3Wvd-Xs9bT`) without look-alike characters. · AUTH-REQ-010
+
 ### `MIN_PASSWORD_LENGTH`
 `12` — minimum password length for every password set through Better Auth (sign-up, invitation, reset). · AUTH-REQ-007
 
@@ -39,9 +42,13 @@ app words and sends it (e.g. through `@qms/email`). Methods:
 |---|---|---|
 | `inviteUser(adminUserId, { email, name, roleKeys[] }): userId` | yes | Creates the tenant user and roles (audited), a login with an unusable random password, and mails an invitation link (valid 72 h) to choose a password. Refuses existing e-mails, unknown roles, empty names. · AUTH-REQ-006 |
 | `resendInvitation(adminUserId, userId)` | yes | Mails a new invitation link. · AUTH-REQ-006 |
+| `createWithTemporaryPassword(adminUserId, { email, name, roleKeys[], temporaryPassword? }): { userId, temporaryPassword }` | yes | Creates the tenant user and roles (audited) and a login with a temporary password: the one typed (at least 12 characters) or a generated one, returned once to share. No e-mail. The user must choose their own password at first sign-in. Refuses existing e-mails, unknown roles, empty names, short passwords. · AUTH-REQ-010, 011 |
+| `issueTemporaryPassword(adminUserId, userId, temporaryPassword?): { temporaryPassword }` | yes | New temporary password for an existing user: the old one stops working, sessions end, the first-sign-in change is required again. Audited. · AUTH-REQ-012 |
+| `mustChangePassword(email): boolean` | no | Whether the user still has to choose their own password. · AUTH-REQ-011 |
+| `clearMustChangePassword(email)` | no | Lifts the requirement after the user has set their own password. · AUTH-REQ-011 |
 | `requestPasswordReset(email)` | no | "Forgot password": mails a reset link (valid 1 h) if the address has a login; never says whether it exists. · AUTH-REQ-007 |
 | `resetPassword(token, newPassword)` | no | Sets the password with a link's token (works once; at least 12 characters). · AUTH-REQ-006, 007 |
-| `listUsers(adminUserId): ListedUser[]` | yes | Users with e-mail, name, status, roles, created. · AUTH-REQ-008 |
+| `listUsers(adminUserId): ListedUser[]` | yes | Users with e-mail, name, status, roles, created, and whether they still must choose their own password. · AUTH-REQ-008, 013 |
 | `setUserRoles(adminUserId, { userId, roleKeys[], reason })` | yes | Adds/removes roles with the reason (audited). Refuses unknown roles and removing your own admin rights. · AUTH-REQ-008 |
 | `setUserActive(adminUserId, { userId, active, reason })` | yes | Disables (no tenant access) or re-enables a user; never yourself. · AUTH-REQ-009 |
 
