@@ -13,10 +13,11 @@ import {
   type QuestionInput,
 } from "@qms/peo";
 import { afterAction, asUser, currentUser, qms, verifierFor } from "../lib/server";
+import { userMessage, userText } from "../lib/errors";
 
 const text = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
-const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
-const withParam = (path: string, key: string, value: string) => `${path}?${key}=${encodeURIComponent(value)}`;
+const message = (e: unknown) => userMessage(e);
+const withParam = (path: string, key: string, value: string) => `${path}?${key}=${encodeURIComponent(key === "error" ? userText(value) : value)}`;
 
 export async function signIn(form: FormData): Promise<void> {
   let failed = "";

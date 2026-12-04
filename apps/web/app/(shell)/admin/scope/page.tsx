@@ -33,14 +33,14 @@ export default async function ScopePage({ searchParams }: { searchParams: Promis
         <div className="card">
           <p>{s.statement}</p>
           <p className="small">Quality Manual: {s.qualityManualDocNumber ?? "—"} · Roles: {s.roles.map((r) => `${r.jurisdiction}: ${r.role}`).join(" · ") || "—"}</p>
-          <table className="table">
+          <div className="scroll-region"><table className="table">
             <thead><tr><th>Clause</th><th>Applicable</th><th>Justification</th></tr></thead>
             <tbody>
               {s.clauses.map((c) => (
                 <tr key={c.clause}><td data-label="Clause">{c.clause}</td><td data-label="Applicable">{c.applicable ? "Yes" : "Not applicable"}</td><td data-label="Justification">{c.justification ?? ""}</td></tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         </div>
       ) : null}
       <form action={setQmsScopeAction} className="card form">

@@ -389,3 +389,16 @@ mark { background: var(--warning-soft); color: inherit; border-radius: 3px; padd
 .help-cards .card { margin: 0; }
 
 .temp-password { font-size: 1.25rem; font-weight: 700; letter-spacing: 0.04em; user-select: all; }
+
+/* ---------- Errors beside the field they are about ---------- */
+.field-error { color: var(--danger); font-size: 0.85rem; font-weight: 600; margin: 4px 0 8px; }
+[aria-invalid="true"] { border-color: var(--danger) !important; outline-color: var(--danger); }
+
+/* ---------- Long lists scroll inside the page, so the bottom of the page is always in view ---------- */
+.scroll-region { max-height: 62vh; overflow: auto; border-radius: var(--radius-sm); }
+.scroll-region .table thead th { position: sticky; top: 0; z-index: 1; background: var(--surface); }
+ul.tasks, ul.timeline, .help-results { max-height: 62vh; overflow-y: auto; }
+@media (max-width: 640px) {
+  .scroll-region { max-height: none; overflow: visible; }
+  .scroll-region .table thead th { position: static; }
+}

@@ -22,7 +22,7 @@ export function FormSchemaCard({ rev, canEdit }: { rev: { revisionId: string; st
       {fields.length === 0 ? (
         <p className="muted">No fields defined{rev.status === "draft" ? " yet" : ""}.</p>
       ) : (
-        <table className="table">
+        <div className="scroll-region"><table className="table">
           <thead><tr><th>Key</th><th>Label</th><th>Type</th><th>Required</th><th>Options</th></tr></thead>
           <tbody>
             {fields.map((f) => (
@@ -35,7 +35,7 @@ export function FormSchemaCard({ rev, canEdit }: { rev: { revisionId: string; st
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
       )}
       {rev.status === "draft" && canEdit ? (
         <form action={setFormSchemaAction} className="form">

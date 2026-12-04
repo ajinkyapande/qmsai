@@ -4,9 +4,10 @@ import { MIN_PASSWORD_LENGTH } from "@qms/auth";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { currentUser, qms } from "../lib/server";
+import { userMessage, userText } from "../lib/errors";
 
-const withParam = (path: string, key: string, value: string) => `${path}?${key}=${encodeURIComponent(value)}`;
-const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
+const withParam = (path: string, key: string, value: string) => `${path}?${key}=${encodeURIComponent(key === "error" ? userText(value) : value)}`;
+const message = (e: unknown) => userMessage(e);
 
 export async function firstPasswordAction(form: FormData): Promise<void> {
   const user = await currentUser({ allowTemporaryPassword: true });

@@ -55,7 +55,7 @@ export default async function AuditPage({ params, searchParams }: { params: Prom
       <div className="card">
         <div className="card-head"><h2>Checklist</h2><span className="muted small">{a.items.filter((i) => i.result !== null).length} of {a.items.length} answered</span></div>
         {a.items.length === 0 ? <p className="muted">No questions yet.</p> : (
-          <table className="table">
+          <div className="scroll-region"><table className="table">
             <thead><tr><th>Question</th><th>Result</th><th>Evidence</th></tr></thead>
             <tbody>
               {a.items.map((i) => (
@@ -77,7 +77,7 @@ export default async function AuditPage({ params, searchParams }: { params: Prom
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         )}
         {working ? (
           <details>
@@ -95,7 +95,7 @@ export default async function AuditPage({ params, searchParams }: { params: Prom
       <div className="card">
         <div className="card-head"><h2>Findings</h2></div>
         {a.findings.length === 0 ? <p className="muted">No findings.</p> : (
-          <table className="table">
+          <div className="scroll-region"><table className="table">
             <thead><tr><th>Grade</th><th>Finding</th><th>CAPA</th></tr></thead>
             <tbody>
               {a.findings.map((f) => (
@@ -106,7 +106,7 @@ export default async function AuditPage({ params, searchParams }: { params: Prom
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         )}
         {isAuditor && a.status === "in_progress" ? (
           <details>

@@ -45,10 +45,10 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
       <div className="card">
         <div className="card-head"><h2>My roles</h2><span className="muted small">assigned by an administrator</span></div>
         {roles.length === 0 ? <p className="muted">No roles.</p> : (
-          <table className="table">
+          <div className="scroll-region"><table className="table">
             <thead><tr><th>Role</th><th>Permissions</th></tr></thead>
             <tbody>{roles.map((r) => <tr key={r.name}><td data-label="Role">{r.name}</td><td data-label="Permissions"><span className="small muted">{r.permissions.join(", ") || "—"}</span></td></tr>)}</tbody>
-          </table>
+          </table></div>
         )}
       </div>
     </>

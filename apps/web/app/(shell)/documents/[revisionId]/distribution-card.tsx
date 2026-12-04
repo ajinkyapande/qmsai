@@ -37,7 +37,7 @@ export async function DistributionCard({ user, rev }: { user: CurrentUser; rev: 
       {data.record.length > 0 ? (
         <>
           <p className="muted small">Read and understood: {confirmed} of {data.record.filter((r) => r.status !== "cancelled").length}</p>
-          <table className="table">
+          <div className="scroll-region"><table className="table">
             <thead><tr><th>Person</th><th>Status</th><th>Confirmed</th></tr></thead>
             <tbody>
               {data.record.map((r) => (
@@ -48,7 +48,7 @@ export async function DistributionCard({ user, rev }: { user: CurrentUser; rev: 
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         </>
       ) : null}
       {data.canEdit && !["superseded", "obsolete", "withdrawn"].includes(rev.status) ? (

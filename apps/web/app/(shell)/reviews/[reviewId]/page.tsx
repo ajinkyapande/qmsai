@@ -66,7 +66,7 @@ export default async function ReviewPage({ params, searchParams }: { params: Pro
             <h3><span className="section-num">{o.clause})</span>{o.decision}</h3>
             <p className="muted small">{o.title}</p>
             {o.actions.length > 0 ? (
-              <table className="table">
+              <div className="scroll-region"><table className="table">
                 <thead><tr><th>Action</th><th>Owner</th><th>Due</th><th>Status</th></tr></thead>
                 <tbody>
                   {o.actions.map((a) => (
@@ -88,7 +88,7 @@ export default async function ReviewPage({ params, searchParams }: { params: Pro
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </table></div>
             ) : null}
             {(r.status === "planned" || r.status === "held") && d.mayPrepare ? (
               <details>

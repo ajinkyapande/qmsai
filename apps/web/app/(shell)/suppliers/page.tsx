@@ -33,7 +33,7 @@ export default async function SuppliersPage({ searchParams }: { searchParams: Pr
       <div className="card">
         <div className="card-head"><h2>Approved Vendor List</h2><span className="muted small">{d.avl.filter((r) => r.status === "approved").length} approved of {d.avl.length}</span></div>
         {d.avl.length === 0 ? <p className="muted">No supplier has an approval record yet.</p> : (
-          <table className="table">
+          <div className="scroll-region"><table className="table">
             <thead><tr><th>Supplier</th><th>Scope</th><th>Class</th><th>Status</th><th>Agreement</th><th>Last evaluation</th><th>Next evaluation</th></tr></thead>
             <tbody>
               {d.avl.map((r) => (
@@ -48,7 +48,7 @@ export default async function SuppliersPage({ searchParams }: { searchParams: Pr
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         )}
       </div>
       {unlisted.length > 0 ? (

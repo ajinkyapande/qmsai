@@ -28,7 +28,7 @@ async function fillSubmitAndCheck(role: Role, path: string, marker: string, give
   await f.locator('button[type="submit"]').first().click();
   await navigated;
   await page.waitForLoadState("load");
-  await expect(page.locator(".content .alert.error"), `the saved form on ${path} must not be refused`).toHaveCount(0);
+  await expect(page.locator(".alert.error, .field-error"), `the saved form on ${path} must not be refused`).toHaveCount(0);
   if (options.expectPath) await expect(page).toHaveURL(options.expectPath);
   const text = (await page.locator(".content").innerText()).replace(/\s+/g, " ");
   const missing = Object.entries(typed)

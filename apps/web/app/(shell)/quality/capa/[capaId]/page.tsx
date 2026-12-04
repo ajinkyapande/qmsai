@@ -70,7 +70,7 @@ export default async function CapaPage({ params, searchParams }: { params: Promi
       <div className="card">
         <div className="card-head"><h2>Actions</h2><span className="muted small">{c.actions.filter((a) => a.status === "open").length} open</span></div>
         {c.actions.length === 0 ? <p className="muted">No actions planned.</p> : (
-          <table className="table">
+          <div className="scroll-region"><table className="table">
             <thead><tr><th>Action</th><th>Owner</th><th>Due</th><th>Status / evidence</th></tr></thead>
             <tbody>
               {c.actions.map((a) => (
@@ -92,7 +92,7 @@ export default async function CapaPage({ params, searchParams }: { params: Promi
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         )}
         {(c.status === "investigation" || c.status === "implementation") && d.mayWork ? (
           <details>

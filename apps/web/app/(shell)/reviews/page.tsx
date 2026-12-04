@@ -34,7 +34,7 @@ export default async function ReviewsPage({ searchParams }: { searchParams: Prom
       <Flash error={error} ok={ok} />
       <div className="card">
         {d.reviews.length === 0 ? <p className="muted">No reviews yet.</p> : (
-          <table className="table">
+          <div className="scroll-region"><table className="table">
             <thead><tr><th>Number</th><th>Review</th><th>Date</th><th>Status</th><th>Open actions</th></tr></thead>
             <tbody>
               {d.reviews.map((r) => (
@@ -47,7 +47,7 @@ export default async function ReviewsPage({ searchParams }: { searchParams: Prom
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         )}
       </div>
       {d.mayPrepare ? (

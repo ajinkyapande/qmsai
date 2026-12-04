@@ -109,6 +109,16 @@ test.describe("roles and permissions explain who can do what", () => {
     for (const phrase of ["Who creates and assigns roles", "kernel.user.admin", "Separation of duties", "ops.release", "ddv.approve", "doc.revision.approve", "QA (batch release)", "Document controller"]) expect(text).toContain(phrase);
   });
 
+  test("every role has its dedicated responsibilities: what it is responsible for, where it works and what is kept separate", async () => {
+    await page.goto("/help/roles-and-permissions");
+    const text = (await page.locator(".help-text").innerText()).replace(/\s+/g, " ");
+    expect(text).toContain("Responsibilities of each role");
+    for (const role of ["Administrator", "Document controller", "Author", "Checker", "Approver", "Trainer", "QA Head (change disposition)", "QA (deviations, batch release)", "Production (open, record)", "Design approver", "Internal auditor (qualified)", "Regulatory affairs (reportability, reports)", "Purchase / SCM (suppliers)", "QC / metrology (calibration)"]) expect(text, role).toContain(role);
+    expect((text.match(/Responsible for:/g) ?? []).length).toBeGreaterThanOrEqual(52);
+    expect((text.match(/Kept separate:/g) ?? []).length).toBeGreaterThanOrEqual(52);
+    expect(text).toContain("Cannot check a document they prepared");
+  });
+
   test("each module topic has a Who can do what table naming the permission and the demo users", async () => {
     for (const [slug, permission] of [["documents", "doc.revision.approve"], ["production", "ops.release"], ["design", "ddv.approve"], ["suppliers", "sup.supplier.approve"], ["equipment", "eqp.calibrate"], ["complaints", "cus.report.submit"]] as const) {
       await page.goto(`/help/${slug}`);

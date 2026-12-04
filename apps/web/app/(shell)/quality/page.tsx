@@ -52,7 +52,7 @@ export default async function QualityPage({ searchParams }: { searchParams: Prom
       <div className="card">
         <div className="card-head"><h2>Nonconformance reports</h2><span className="muted small">{d.ncs.filter((n) => n.status !== "closed" && n.status !== "cancelled").length} open</span></div>
         {d.ncs.length === 0 ? <p className="muted">No NCRs.</p> : (
-          <table className="table">
+          <div className="scroll-region"><table className="table">
             <thead><tr><th>Number</th><th>Product / lot</th><th>Stage</th><th>Severity</th><th>Status</th><th>Raised</th></tr></thead>
             <tbody>
               {d.ncs.map((n) => (
@@ -66,13 +66,13 @@ export default async function QualityPage({ searchParams }: { searchParams: Prom
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         )}
       </div>
       <div className="card">
         <div className="card-head"><h2>CAPAs</h2><span className="muted small">{d.capas.filter((c) => c.overdue).length} overdue</span></div>
         {d.capas.length === 0 ? <p className="muted">No CAPAs.</p> : (
-          <table className="table">
+          <div className="scroll-region"><table className="table">
             <thead><tr><th>Number</th><th>Problem</th><th>Source</th><th>Owner</th><th>Status</th></tr></thead>
             <tbody>
               {d.capas.map((c) => (
@@ -85,7 +85,7 @@ export default async function QualityPage({ searchParams }: { searchParams: Prom
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         )}
       </div>
       {d.mayRaiseNc ? (

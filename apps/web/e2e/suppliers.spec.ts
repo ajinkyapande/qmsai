@@ -33,7 +33,7 @@ test("purchasing registers a class A supplier and requests approval for EtO ster
 
 test("approval is blocked until an effective quality agreement covers the scope", async () => {
   await qa.goto(url);
-  expect(await submitForm(qa, 'input[name="action"][value="approve"]', {}, "approver")).toContain("no effective quality agreement");
+  expect(await submitForm(qa, 'input[name="action"][value="approve"]', {}, "approver")).toContain("No effective quality agreement");
 });
 
 test("purchasing drafts the agreement; QA makes it effective with a signature; QA then approves the supplier", async () => {

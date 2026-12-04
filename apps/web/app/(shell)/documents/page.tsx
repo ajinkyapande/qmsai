@@ -60,7 +60,7 @@ export default async function DocumentsPage({ searchParams }: { searchParams: Pr
         {documents.length === 0 ? (
           <div className="empty"><div className="big">▤</div>No documents yet. Create the first one below.</div>
         ) : (
-          <table className="table">
+          <div className="scroll-region"><table className="table">
             <thead>
               <tr><th>Number</th><th>Title</th><th>Effective</th><th>Review due</th><th>In progress</th></tr>
             </thead>
@@ -83,7 +83,7 @@ export default async function DocumentsPage({ searchParams }: { searchParams: Pr
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         )}
       </div>
 

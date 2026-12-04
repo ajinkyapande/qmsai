@@ -58,7 +58,7 @@ export default async function ComplaintPage({ params, searchParams }: { params: 
       {x.reports.length > 0 ? (
         <div className="card">
           <div className="card-head"><h2>Regulatory reports</h2></div>
-          <table className="table">
+          <div className="scroll-region"><table className="table">
             <thead><tr><th>Report</th><th>Jurisdiction / type</th><th>Due</th><th>Status</th></tr></thead>
             <tbody>
               {x.reports.map((r) => (
@@ -70,7 +70,7 @@ export default async function ComplaintPage({ params, searchParams }: { params: 
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         </div>
       ) : null}
 

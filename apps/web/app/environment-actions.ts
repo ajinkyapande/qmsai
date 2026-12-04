@@ -3,10 +3,11 @@
 import { disposeExcursion, recordEntryCheck, recordReading } from "@qms/eqp";
 import { redirect } from "next/navigation";
 import { afterAction, asUser, currentUser, verifierFor } from "../lib/server";
+import { userMessage, userText } from "../lib/errors";
 
 const text = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
-const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
-const withParam = (path: string, key: string, value: string) => `${path}?${key}=${encodeURIComponent(value)}`;
+const message = (e: unknown) => userMessage(e);
+const withParam = (path: string, key: string, value: string) => `${path}?${key}=${encodeURIComponent(key === "error" ? userText(value) : value)}`;
 
 export async function readingAction(form: FormData): Promise<void> {
   const user = await currentUser();

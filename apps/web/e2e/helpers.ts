@@ -39,14 +39,23 @@ export async function signIn(page: Page, role: Role, password = passwordOf(role)
 /** Visible text of the main content, without the menu: assertions about a page should not match the sidebar. */
 export const content = (page: Page) => page.locator(".content");
 
-/** The banner shown after an action: the error one if there is one, else the success one. */
+/** The message shown after an action: a banner, or a note beside the field it is about (the two are the same sentence). */
 export async function flashText(page: Page): Promise<string> {
-  const alert = page.locator(".alert.error, .alert.ok").first();
-  return (await alert.count()) === 0 ? "" : ((await alert.textContent()) ?? "").replace(/\s+/g, " ").trim();
+  const any = page.locator(".alert.error, .alert.ok, .field-error");
+  for (let attempt = 0; attempt < 5; attempt++) {
+    if ((await any.count()) === 0) {
+      if (!page.url().includes("error=")) return "";
+      await page.waitForTimeout(150); // the note beside a field is placed just after the page loads
+      continue;
+    }
+    const text = await any.first().textContent({ timeout: 2000 }).catch(() => null);
+    if (text !== null) return text.replace(/\s+/g, " ").trim();
+  }
+  return "";
 }
 
 export async function expectFlash(page: Page, text: string | RegExp): Promise<void> {
-  await expect(page.locator(".content .alert").first()).toContainText(text);
+  await expect(page.locator(".alert.error, .alert.ok, .field-error").first()).toContainText(text);
 }
 
 /**

@@ -34,7 +34,7 @@ Many buttons ask for your **Password**. This is not a login: it is your **electr
 Some actions require a **Reason** (returning a document, correcting a value, cancelling). The reason is kept in the history. You cannot continue without writing it.
 
 ## Messages after you act
-After each action a coloured banner appears at the top of the page. **Green** means it worked. **Red** means it was refused, and says why (for example "gate failed: …" or "missing permission …"). A refusal changes nothing.
+After each action a message appears. **Green** means it worked. **Red** means it was refused, and says in plain words why and what to do. If the problem is about one field (a missing reason, a password that was not accepted, a value left empty), the message is shown **right under that field**, the field is outlined in red and the cursor moves to it; start typing and the message goes away. Other problems appear as a red message at the top of the page. A refusal changes nothing. Long registers and lists scroll inside the page, so the bottom of the page stays in view.
 
 ## Hard stops
 Some rules are enforced by the system itself and cannot be skipped: you cannot release a batch while a deviation is open, approve a supplier without an agreement, complete a design without verification, and so on. They are listed in each module's topic under **What the system refuses**.

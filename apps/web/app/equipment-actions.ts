@@ -3,12 +3,13 @@
 import { actOnEquipment, assessImpact, openOverdueAssessment, recordCalibration, recordMaintenance, registerEquipment, updateSchedule, type EquipmentAction } from "@qms/eqp";
 import { redirect } from "next/navigation";
 import { afterAction, asUser, currentUser, qms, verifierFor } from "../lib/server";
+import { userMessage, userText } from "../lib/errors";
 
 const text = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 const opt = (f: FormData, k: string) => (text(f, k) === "" ? undefined : text(f, k));
 const num = (f: FormData, k: string) => (text(f, k) === "" ? undefined : Number(text(f, k)));
-const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
-const withParam = (path: string, key: string, value: string) => `${path}?${key}=${encodeURIComponent(value)}`;
+const message = (e: unknown) => userMessage(e);
+const withParam = (path: string, key: string, value: string) => `${path}?${key}=${encodeURIComponent(key === "error" ? userText(value) : value)}`;
 const credentials = (f: FormData) => ({ password: String(f.get("password") ?? "") });
 /** Drops undefined fields (the packages use exact optional properties). */
 const clean = <T extends Record<string, unknown>>(o: T) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as { [K in keyof T]: Exclude<T[K], undefined> };

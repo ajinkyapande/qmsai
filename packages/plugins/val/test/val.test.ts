@@ -53,6 +53,8 @@ describe('@req("VAL-REQ-001") @req("VAL-REQ-002") register', () => {
     expect(item).toMatchObject({ status: "not_validated", cycle: 1, equipment: ["RGI-EQ-004"], missingStages: ["iq", "oq", "pq"] });
     expect(item.parameters).toHaveLength(2);
     expect((await as(app, s, s.outsider, (c) => getItem(c, sw.itemId))).missingStages).toEqual(["risk_assessment", "software_test"]);
+    // Stage names are written in plain words (IQ, OQ and PQ are the only abbreviations).
+    expect(await approve(s, sw.itemId)).toMatchObject({ ok: false, message: "stages without a passing record: risk assessment, software test" });
     expect((await as(app, s, s.outsider, (c) => listItems(c, { kind: "software" }))).map((i) => i.number)).toEqual([sw.number]);
     await expect(as(app, s, s.outsider, (c) => getItem(c, "00000000-0000-0000-0000-000000000000"))).rejects.toThrow(/unknown validated item/);
   });

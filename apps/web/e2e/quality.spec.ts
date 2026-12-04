@@ -26,7 +26,7 @@ test("any user raises a major NCR and it gets an RGI-NCR number", async () => {
 
 test("evaluation needs the right password; then QA signs it", async () => {
   await qa.goto(nc);
-  expect(await submitForm(qa, 'input[name="action"][value="evaluate"]', { investigationNeeded: "yes", password: "wrong-password" })).toContain("signature");
+  expect(await submitForm(qa, 'input[name="action"][value="evaluate"]', { investigationNeeded: "yes", password: "wrong-password" })).toContain("password was not accepted");
   await qa.goto(nc);
   expect(await submitForm(qa, 'input[name="action"][value="evaluate"]', { investigationNeeded: "yes" }, "checker")).toContain("Evaluation signed");
 });

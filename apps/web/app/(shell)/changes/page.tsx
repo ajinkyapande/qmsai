@@ -54,7 +54,7 @@ export default async function ChangesPage({ searchParams }: { searchParams: Prom
         {data.changes.length === 0 ? (
           <p className="muted">No changes yet.</p>
         ) : (
-          <table className="table">
+          <div className="scroll-region"><table className="table">
             <thead><tr><th>Number</th><th>Title</th><th>Type</th><th>Status</th><th>Target date</th><th>Open actions</th></tr></thead>
             <tbody>
               {data.changes.map((ch) => (
@@ -68,7 +68,7 @@ export default async function ChangesPage({ searchParams }: { searchParams: Prom
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         )}
       </div>
 
