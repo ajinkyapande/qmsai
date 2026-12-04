@@ -87,8 +87,8 @@ export default tseslint.config(
   },
   {
     // Developer scripts (pnpm verify, rtm, uncovered, local:reset, ship:live) run in Node; they strip ANSI colours.
-    files: ["scripts/**/*.mjs"],
-    languageOptions: { globals: { process: "readonly", console: "readonly", fetch: "readonly", setTimeout: "readonly" } },
+    files: ["scripts/**/*.mjs", "apps/web/scripts/**/*.mjs"],
+    languageOptions: { globals: { process: "readonly", console: "readonly", fetch: "readonly", setTimeout: "readonly", URL: "readonly" } },
     rules: { "no-control-regex": "off" },
   },
 );
