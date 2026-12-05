@@ -75,3 +75,8 @@ Failures keep a screenshot and a trace under `apps/web/.e2e-results.local/` (git
 See the pull request that added them. In short: the document page offers the "check" and "withdraw" forms to a user who
 lacks the permission (the server refuses them with the missing permission, so it is a screen issue, not a security
 gap), and "+ New document" is offered on the dashboard to every role.
+
+## The realistic scenario (separate from the suite)
+`e2e/realistic.scenario.ts` (config `e2e/scenario.config.ts`) is not part of `pnpm e2e`. It runs against a **clean company** and
+fills every module with meaningful data through the screens, one person per job (see docs/deployment.md, "Loading realistic data").
+It is also a test: 23 steps, locally and on the live demo, check that each role can do its work from first sign-in to the last tab.

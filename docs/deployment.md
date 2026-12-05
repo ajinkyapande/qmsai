@@ -77,3 +77,32 @@ Alternatives, if Resend does not suit: Brevo's free plan (about 300 e-mails a da
 e-mails). Both need a small code change, because the app has only the Resend sender today; the sender is a single, replaceable piece.
 Using Gmail or a personal mailbox is not recommended: daily limits are low, messages often go to spam, and it breaks the rule
 that a system sender should not be a person's account.
+
+## Resetting the demo to an empty company (one administrator)
+`pnpm --filter @qms/web reset:data` deletes ALL records and users of the tenant and leaves an empty company with the full setup
+(roles, numbering, document types, workflows, settings, the demo product route) and ONE administrator, `admin@qms-demo.example`, whose
+only role is Administrator. The administrator then creates everyone else on the Users page. It cannot be undone.
+- It first prints what it would delete and does nothing unless `CONFIRM_RESET` is set to the same word as the target.
+- Local: `CONFIRM_RESET=local pnpm --filter @qms/web reset:data local`
+- Live (needs `apps/web/.env.supabase.local` from `vercel env pull`): `set -a; . ./.env.supabase.local; set +a;`
+  `CONFIRM_RESET=remote SEED_TARGET_URL="$POSTGRES_URL_NON_POOLING" pnpm --filter @qms/web reset:data remote`
+- It keeps the database structure and the company itself (so the Vercel settings stay valid), empties every table (the append-only
+  protections are switched off for that one transaction), empties the file bucket, and writes the new administrator password to the
+  git-ignored credentials file.
+- After a reset, `pnpm ship:live` no longer re-creates the old demo users: `upgrade-remote.ts` only does that when `DEMO_USERS=1`.
+- A fresh demo with the original seven demo users is still `pnpm local:reset` (local).
+
+### Loading realistic data
+`apps/web/e2e/realistic.scenario.ts` is a story: the administrator creates seven people with the roles of real jobs (document
+controller and Management Representative, production supervisor, QA officer, QA Head, engineer and auditor, purchase, trainer); each chooses
+their own password; then they write, check and approve SOPs, take and verify training, publish the policy, set objectives, build the
+organisation chart, run a change, approve suppliers, calibrate equipment, record cleanroom readings, validate a process, run and release a
+batch and ship it, raise a nonconformance and CAPA, log a complaint with a report, raise a recall from traceability, run an internal audit,
+complete a design project and hold a management review. Every module ends with data entered by the person who would enter it.
+```
+CONFIRM_RESET=local pnpm --filter @qms/web reset:data local            # a clean company first
+npx playwright test -c e2e/scenario.config.ts                          # local (from apps/web)
+BASE_URL=https://qms-demo-seven.vercel.app CREDENTIALS_FILE=.demo-credentials.vercel.local npx playwright test -c e2e/scenario.config.ts   # live
+```
+It needs a clean company (one administrator) and writes the seven people's passwords to the git-ignored
+`apps/web/.scenario-passwords.local.json`.

@@ -5,7 +5,8 @@ import { expect, type Browser, type BrowserContext, type Locator, type Page } fr
 export const ROLES = ["admin", "author", "checker", "approver", "reviewer", "trainer", "controller"] as const;
 export type Role = (typeof ROLES)[number];
 
-const credentialsFile = path.resolve(import.meta.dirname, "../.demo-credentials.local");
+// CREDENTIALS_FILE points the tests at another set of logins (for example .demo-credentials.vercel.local for the live demo).
+const credentialsFile = path.resolve(import.meta.dirname, "..", process.env.CREDENTIALS_FILE ?? ".demo-credentials.local");
 const passwords: Record<string, string> = Object.fromEntries(
   readFileSync(credentialsFile, "utf8")
     .split("\n")
