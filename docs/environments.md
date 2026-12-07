@@ -26,8 +26,16 @@ previous release (add, do not drop or rename in one step) so a rollback of the c
   `.env.staging-deploy.local`, `.demo-credentials.staging.local`.
 - Production: `.env.supabase.local`, `.env.deploy.local`, `.demo-credentials.vercel.local` (as before).
 
-## One-off setup of staging
-1. Create a second Vercel project `qms-staging` and a second database (Supabase integration, Mumbai region).
-2. Put its variables in `apps/web/.env.staging.local`.
-3. Create the `staging` branch from `main` and protect it like `main`.
-4. `pnpm ship:staging`, then seed demo data with `SEED_TARGET_URL=<staging url> pnpm --filter @qms/web seed:remote`.
+## One-off setup of staging (done 2026-12-07, free plans only)
+Staging: https://qms-staging-three.vercel.app (Vercel Hobby project `qms-staging`, Supabase Free project `qms-staging-db`, Mumbai).
+1. `vercel project create qms-staging`; set framework `nextjs`, root directory `apps/web`, Node 24.x (without these every page is a 404).
+2. `vercel integration add supabase --name qms-staging-db --no-connect`, then connect it to the staging project from a scratch
+   directory linked to it, and `vercel env pull` into `apps/web/.env.staging.local`; add `APP_URL`, `VERCEL_PROJECT_ID`, `VERCEL_ORG_ID`.
+   Use the address Vercel actually assigned (`vercel inspect <deployment>`), never a guessed one: guessed names can belong to strangers.
+3. Seed the empty database with `SEED_ENV_OUT=../.env.staging-deploy.local SEED_CREDENTIALS_OUT=../.demo-credentials.staging.local`
+   (see docs/deployment.md), then copy the five variables to the staging project (production and preview).
+4. Create the `staging` branch from `main`. `pnpm ship:staging`.
+
+Free-plan limits to know: Supabase Free pauses a project after a week without activity and has no backups; Vercel Hobby is for
+non-commercial use. Fine for a pilot, to be replaced before real customer data (see docs/plans/PRODUCTION_AND_COMMERCIAL_PLAN.md).
+Branch protection on private repositories needs a paid GitHub plan; until then the rule is by convention.

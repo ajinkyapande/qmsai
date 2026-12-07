@@ -29,6 +29,7 @@ const URL = env.APP_URL ?? "https://qms-demo-seven.vercel.app";
 env.SEED_TARGET_URL = env.POSTGRES_URL_NON_POOLING;
 env.DEPLOY_ENV_FILE = cfg.deployEnv;
 env.CREDENTIALS_OUT = cfg.creds;
+if (target === "staging") env.DEMO_USERS = "1"; // staging keeps the demo users the full smoke test signs in as
 
 // Production only ever receives what staging has already run: the commit must be on the staging branch.
 if (target === "production") {
