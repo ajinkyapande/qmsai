@@ -83,6 +83,13 @@ unique per tenant ignoring case. Audited (`kernel.user.created`). · KER-REQ-100
 `setUserStatus(client, { userId, status: "active" | "disabled", reason }): Promise<void>` — reason required; disabled
 users hold no permissions. Audited. Throws `unknown user`. · KER-REQ-100, 101
 
+### `deleteUnusedUser`
+`deleteUnusedUser(client, { userId, reason }): Promise<{ email, displayName }>` — the caller needs `kernel.user.admin` and cannot
+be the user; reason required. Deletes a user who never did anything: no audit event, signature, record or task in any module
+(any column named `*_user_id` or `*_by` in a tenant table) names them. Otherwise throws "this user has history in the system and
+cannot be deleted; disable the user instead". Role links and notifications are removed with the user; audited as
+`kernel.user.deleted` with the e-mail, name and roles. · KER-REQ-104
+
 ### `defineRole`
 `defineRole(client, { key, name, permissions[] }): Promise<void>` — creates or replaces a role and its permission
 list. Audited (`kernel.role.defined`). · KER-REQ-101

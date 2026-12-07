@@ -402,3 +402,12 @@ ul.tasks, ul.timeline, .help-results { max-height: 62vh; overflow-y: auto; }
   .scroll-region { max-height: none; overflow: visible; }
   .scroll-region .table thead th { position: static; }
 }
+
+/* ---------- Roles grouped by area (Users page) ---------- */
+.role-picker-tools { display: flex; gap: 8px; margin-bottom: 8px; }
+.role-group { border: 1px solid var(--border); border-radius: var(--radius-sm); margin: 0 0 10px; padding: 6px 12px 8px; }
+.role-group legend { font-weight: 650; font-size: 0.85rem; padding: 0 6px; }
+.role-group .check { display: inline-flex; margin: 3px 14px 3px 0; }
+button.link { background: none; border: none; padding: 0; color: var(--primary); cursor: pointer; font-weight: 500; }
+.danger-zone { border: 1px solid var(--danger); border-radius: var(--radius-sm); padding: 8px 12px; margin: 10px 0; }
+.danger-zone summary { color: var(--danger); font-weight: 600; cursor: pointer; }

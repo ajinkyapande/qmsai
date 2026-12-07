@@ -10,7 +10,46 @@ export interface FriendlyError {
   field?: string;
   /** Words from the field's label, when only the topic is known (for example "reason"). */
   hint?: string;
+  /** Every field the problem may be about, most likely first (the page uses the first one it finds). */
+  fields?: string[];
 }
+
+/** Messages the modules write for missing or inconsistent input: the plain sentence and the fields they are about. */
+const SPECIFIC: [RegExp, string, string[]][] = [
+  [/has history in the system and cannot be deleted/i, "This user has history in the system, so they cannot be deleted. Disable the user instead, which keeps the record of what they did.", []],
+  [/you cannot delete yourself/i, "You cannot delete your own account.", []],
+  [/class needs a written rationale/i, "Please explain why this class was chosen.", ["classRationale"]],
+  [/name the evaluation period/i, "Please give the evaluation period, for example FY 2026-27.", ["period"]],
+  [/give a planned quantity and unit/i, "Please give the planned quantity and the unit.", ["plannedQuantity", "unit"]],
+  [/give the customer and a quantity/i, "Please give the customer and the quantity.", ["customer", "quantity"]],
+  [/give the customer and a contact/i, "Please give the customer and a contact.", ["customer", "contact"]],
+  [/give the material lot, item, quantity and unit/i, "Please give the material lot, the item, the quantity and the unit.", ["materialLot", "item", "quantity", "unit"]],
+  [/give the time of the reading/i, "Please give the time of the reading.", ["takenAt"]],
+  [/action-limit excursion needs the NCR number/i, "An action-limit excursion needs the number of the NCR that records it.", ["ncrRef"]],
+  [/give the decision and the NCR number/i, "Please give the decision and the NCR number.", ["decision", "ncrRef"]],
+  [/give the impact, the batches affected/i, "Please describe the impact, the batches affected (or write none) and the actions taken.", ["impact", "affectedBatches", "actions"]],
+  [/choose at least one report type/i, "Please choose at least one report type for a reportable complaint.", ["reportTypes"]],
+  [/name the person entering/i, "Please give the name of the person entering.", ["person"]],
+  [/a correction needs the corrected (entry|reading) and a reason/i, "Please give the corrected value and the reason for the correction.", ["summary", "value", "correctionReason", "reason"]],
+  [/give the new version/i, "Please give the new version.", ["version"]],
+  [/a form belongs to a parent document/i, "A form belongs to a parent document. Please choose it.", ["parentDocumentId"]],
+  [/give the provider, the certificate reference/i, "Please give the provider, the certificate reference and the as-left result.", ["provider", "certificateRef", "asLeft"]],
+  [/name the new edition/i, "Please give the new edition.", ["newEdition"]],
+  [/give the authority and its reference/i, "Please give the authority and its reference.", ["authority", "authorityRef"]],
+  [/software needs its version, intended use and risk class/i, "Software needs its version, intended use and risk class.", ["softwareVersion", "intendedUse", "riskClass"]],
+  [/measuring instrument needs its range and required accuracy/i, "A measuring instrument needs its range and required accuracy.", ["range", "accuracy"]],
+  [/give the protocol and report references and a summary/i, "Please give the protocol and report references and a summary.", ["protocolRef", "reportRef", "summary"]],
+  [/give the rationale for the decision/i, "Please give the reason for the decision.", ["rationale"]],
+  [/record the evidence seen/i, "Please record the evidence you saw.", ["evidence"]],
+  [/a breakdown needs the root cause and the impact/i, "A breakdown needs its root cause and its impact on product.", ["rootCause", "impact"]],
+  [/a reason is required: how is legacy approval evidenced/i, "Please say how the legacy approval is evidenced.", ["reason"]],
+  [/a reason for the new revision is required/i, "Please give the reason for the new revision.", ["reason"]],
+  [/give either the acknowledgement date or a justification/i, "Please give the date of acknowledgement, or the reason there is none.", ["acknowledgedOn", "justification"]],
+  [/auditor must hold/i, "The auditor must be a qualified auditor.", ["auditorUserId"]],
+  [/chair must hold/i, "The chair must be someone from top management.", ["chairUserId"]],
+  [/stage names must be different/i, "Each stage needs a different name.", ["stages"]],
+  [/every (attendee|auditee|holder) must be an active user|(participants|named recipients|owner|project manager|new owner) must be an active user/i, "Please choose people who are active users.", []],
+];
 
 const GENERIC = "Something went wrong and your change was not saved. Please check the information and try again.";
 
@@ -60,6 +99,12 @@ export function friendlyError(raw: string): FriendlyError {
   const filled = /^Please fill in (.+)\.$/.exec(s);
   if (filled) return { text: s, hint: filled[1] as string };
 
+  // Internal references that mean nothing to a reader: "(Q-047)".
+  s = s.replace(/\s*\(Q-\d+\)/g, "");
+  for (const [pattern, text, fields] of SPECIFIC) if (pattern.test(s)) return fields.length > 0 ? { text, field: fields[0] as string, fields } : { text };
+  const only = /permission denied:\s*(only .+)$/i.exec(s);
+  if (only) return { text: sentence(only[1] as string) };
+
   // Validation-library errors arrive as a JSON list of issues with the field path.
   if (s.startsWith("[")) {
     try {
@@ -102,10 +147,21 @@ export function friendlyError(raw: string): FriendlyError {
   // Section keys in a list of missing sections become plain words (other codes, which people may have to type, stay).
   s = s.replace(/(Missing sections:\s*)(.+)$/i, (_m, head: string, list: string) => head + list.replace(/_/g, " "));
 
+  // An instruction written as an order ("give the customer", "name the product"): ask politely.
+  const order = /^(give|name|choose|record|say|enter|write|add|select|state|describe|pick|confirm)\b\s*(.*)$/i.exec(s);
+  if (order) return { text: sentence(`Please ${s.charAt(0).toLowerCase()}${s.slice(1)}`) };
+
   // A required value: "a name is required", "the title is required".
   const required = /^(?:an?|the)?\s*(.+?) (?:is|are) required\.?$/i.exec(s);
   if (required) return { text: `Please fill in ${required[1]}.`, hint: required[1] as string };
   return { text: sentence(s) };
+}
+
+/** The query string of an address that shows a refusal: the friendly text and, when known, the fields it is about. */
+export function errorQuery(message: string): string {
+  const f = friendlyError(message);
+  const fields = f.fields ?? (f.field ? [f.field] : []);
+  return `error=${encodeURIComponent(f.text)}${fields.length > 0 ? `&field=${encodeURIComponent(fields.join(","))}` : ""}`;
 }
 
 /** Friendly text for an error value (what actions put in the address after a refusal). */

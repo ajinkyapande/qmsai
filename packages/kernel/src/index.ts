@@ -20,7 +20,7 @@ export {
   type GateCheckResult,
   type GateResult,
 } from "./gates/registry";
-export { assignRole, createUser, defineRole, hasPermission, removeRole, setDisplayName, setUserStatus } from "./identity/users";
+export { assignRole, createUser, defineRole, deleteUnusedUser, hasPermission, removeRole, setDisplayName, setUserStatus } from "./identity/users";
 export { runMigrations } from "./migrate/runner";
 export { defineNumberingScheme, nextNumber } from "./numbering/numbering";
 export { setPluginEnabled } from "./plugins/enablement";

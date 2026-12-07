@@ -4,11 +4,11 @@ import { actOnReview, addReviewAction, addReviewOutput, compileReviewInputs, com
 import { redirect } from "next/navigation";
 import { REVIEW_INPUT_PROVIDERS } from "../lib/review-inputs";
 import { afterAction, asUser, currentUser, qms, verifierFor } from "../lib/server";
-import { userMessage, userText } from "../lib/errors";
+import { errorQuery } from "../lib/errors";
 
 const text = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
-const message = (e: unknown) => userMessage(e);
-const withParam = (path: string, key: string, value: string) => `${path}?${key}=${encodeURIComponent(key === "error" ? userText(value) : value)}`;
+const message = (e: unknown) => (e instanceof Error ? e.message : String(e)); // translated once, when the address is built
+const withParam = (path: string, key: string, value: string) => (key === "error" ? `${path}?${errorQuery(value)}` : `${path}?${key}=${encodeURIComponent(value)}`);
 
 async function on(path: string, okText: string, fn: () => Promise<string | null>): Promise<never> {
   let target: string;

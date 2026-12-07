@@ -56,6 +56,7 @@ Tests reference these IDs as `@req("KER-REQ-NNN")`. Priority for the whole slice
 | KER-REQ-101 | Roles and their permissions are defined per tenant. A user has a permission only through an assigned role, and only while the user is active | 5.5.1 |
 | KER-REQ-102 | Assigning or removing a role needs a reason, is written to the audit trail, and publishes `kernel.user.role_changed` | 5.5.1, 4.2.5; PLUGIN_CONTRACT §4 |
 | KER-REQ-103 | A user can change their own display name; an administrator (`kernel.user.admin`) can change anyone's. The name cannot be empty; the change is written to the audit trail with before and after, and earlier signatures keep the user id they were made with | 5.5.1, 4.2.5; user request 2026-12-01 | M |
+| KER-REQ-104 | An administrator (`kernel.user.admin`) can delete a user who never did anything: no audit event, signature, record or task in any module names them. Anyone with history is refused and should be disabled instead, so history stays attributable. The user cannot delete themselves, a reason is required, role links and notifications go with the user, and the deletion is audited with who they were | 5.5.1; 4.2.5 |
 
 ## 6. Numbering
 

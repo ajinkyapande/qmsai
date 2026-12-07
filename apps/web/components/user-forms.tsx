@@ -1,5 +1,6 @@
 "use client";
-import { useActionState } from "react";
+import { useActionState, useEffect, useRef } from "react";
+import { RolePicker } from "./role-picker";
 import { createUserWithPasswordAction, issueTemporaryPasswordAction, type PasswordResult } from "../app/user-admin-actions";
 
 const NONE: PasswordResult = {};
@@ -18,10 +19,31 @@ function PasswordNotice({ result }: { result: PasswordResult }) {
 }
 
 /** Create a user with a temporary password (AUTH-REQ-010). */
-export function CreateUserForm({ roles }: { roles: { key: string; name: string }[] }) {
-  const [result, action, pending] = useActionState(createUserWithPasswordAction, NONE);
+export function CreateUserForm({ groups }: { groups: { area: string; roles: { key: string; name: string; permissions?: string[] }[] }[] }) {
+  const formRef = useRef<HTMLFormElement>(null);
+  const typed = useRef<{ name: string; email: string; temporaryPassword: string; roles: string[] } | null>(null);
+  const [result, action, pending] = useActionState(async (previous: PasswordResult, form: FormData) => {
+    typed.current = { name: String(form.get("name") ?? ""), email: String(form.get("email") ?? ""), temporaryPassword: String(form.get("temporaryPassword") ?? ""), roles: form.getAll("roleKeys").map(String) };
+    return createUserWithPasswordAction(previous, form);
+  }, NONE);
+  // React empties a form after its action has run; when the action refused, what was typed is put back afterwards.
+  useEffect(() => {
+    if (!result.error || typed.current === null) return;
+    const values = typed.current;
+    const put = () => {
+      const f = formRef.current;
+      if (!f) return;
+      (f.elements.namedItem("name") as HTMLInputElement).value = values.name;
+      (f.elements.namedItem("email") as HTMLInputElement).value = values.email;
+      (f.elements.namedItem("temporaryPassword") as HTMLInputElement).value = values.temporaryPassword;
+      for (const box of f.querySelectorAll<HTMLInputElement>('input[name="roleKeys"]')) box.checked = values.roles.includes(box.value);
+    };
+    requestAnimationFrame(() => requestAnimationFrame(put));
+    const late = setTimeout(put, 250);
+    return () => clearTimeout(late);
+  }, [result]);
   return (
-    <form action={action} className="card form" id="create">
+    <form ref={formRef} action={action} className="card form" id="create">
       <div className="card-head"><h2>Create a user</h2><span className="muted small">with a temporary password you give them · no e-mail needed</span></div>
       <PasswordNotice result={result} />
       <div className="form-row">
@@ -31,12 +53,7 @@ export function CreateUserForm({ roles }: { roles: { key: string; name: string }
       <label className="field">Temporary password (optional: leave empty and the system makes one)
         <input name="temporaryPassword" type="text" autoComplete="off" minLength={12} placeholder="at least 12 characters, or leave empty" />
       </label>
-      <fieldset className="roles">
-        <legend>Roles</legend>
-        {roles.map((r) => (
-          <label key={r.key} className="check"><input type="checkbox" name="roleKeys" value={r.key} /> {r.name}</label>
-        ))}
-      </fieldset>
+      <RolePicker groups={groups} />
       <button type="submit" disabled={pending}>{pending ? "Creating…" : "Create user"}</button>
     </form>
   );

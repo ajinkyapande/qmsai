@@ -4,12 +4,12 @@ import { completeBatch, decideBatch, openBatch, recordDispatch, recordMaterial, 
 import { redirect } from "next/navigation";
 import { afterAction, asUser, currentUser, qms, verifierFor } from "../lib/server";
 import { STEP_CHECKS } from "../lib/step-checks";
-import { userMessage, userText } from "../lib/errors";
+import { errorQuery } from "../lib/errors";
 
 const text = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 const num = (f: FormData, k: string) => (text(f, k) === "" ? Number.NaN : Number(text(f, k)));
-const message = (e: unknown) => userMessage(e);
-const withParam = (path: string, key: string, value: string) => `${path}?${key}=${encodeURIComponent(key === "error" ? userText(value) : value)}`;
+const message = (e: unknown) => (e instanceof Error ? e.message : String(e)); // translated once, when the address is built
+const withParam = (path: string, key: string, value: string) => (key === "error" ? `${path}?${errorQuery(value)}` : `${path}?${key}=${encodeURIComponent(value)}`);
 const credentials = (f: FormData) => ({ password: String(f.get("password") ?? "") });
 
 async function on(path: string, okText: string, fn: () => Promise<string | null>): Promise<never> {

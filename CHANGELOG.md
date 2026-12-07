@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Errors beside the field with values kept; Users page: grouped roles, select all, delete user (branch app/form-memory)
+- Every form remembers what was typed when it is submitted and puts it back if the server refuses; the problem is shown under
+  the field it is about (the address carries the field names), or just above the form's button, in plain friendly sentences.
+  Common "please give…" messages now name their fields (for example the supplier class rationale). Create-user keeps its values too.
+- Users page: roles grouped by area with "select all / clear all" (whole list and per area), permissions on hover; "Delete this user"
+  for a user who never did anything (KER-REQ-104, AUTH-REQ-014: kernel service `deleteUnusedUser` with migration 0012; users with
+  history are refused and should be disabled; their sign-in goes too). Tests: kernel and auth packages at 100%; browser tests
+  form-memory (6) and users-admin (7).
+
 ### Admin creates users with a temporary password (branch feature/admin-temp-password; AUTH-REQ-010..013)
 - Users page: "Create a user" (name, e-mail, optional temporary password, roles). The temporary password (typed, or
   generated) is shown once to the administrator; no e-mail needed. A user with a temporary password is sent to "Set your

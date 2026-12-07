@@ -22,11 +22,9 @@ export function StatusBadge({ status }: { status: string }) {
  */
 export function Flash({ error, ok }: { error?: string | undefined; ok?: string | undefined }) {
   const problem = error ? friendlyError(error) : null;
-  const inline = problem !== null && (problem.field !== undefined || problem.hint !== undefined);
   return (
     <>
-      {problem && inline ? <FieldError text={problem.text} field={problem.field} hint={problem.hint} /> : null}
-      {problem && !inline ? <div className="alert error" role="alert">{problem.text}</div> : null}
+      {problem ? <FieldError text={problem.text} field={problem.field} hint={problem.hint} /> : null}
       {ok ? <div className="alert ok" role="status">{ok}</div> : null}
     </>
   );

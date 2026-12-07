@@ -426,7 +426,7 @@ async function environment(monitor: Browser, qa: Browser): Promise<void> {
   const ex = await monitor.submit("/environment", (f) => f.html.includes('name="takenAt"'), { parameterKey: "cr1_dp", value: "8", takenAt: "2026-12-01T10:00" });
   const page = ex.split("?")[0] as string;
   expect(/^\/environment\/excursions\/[0-9a-f-]{36}$/.test(page) && ex.includes("Action limit exceeded"), "action-limit reading opened an excursion");
-  expect((await qa.submit(page, (f) => f.html.includes('name="impact"'), { impact: "Line idle", affectedBatches: "None", actions: "Door seal fixed", password: passwordOf("approver@qms-demo.example") })).includes("NCR number"), "action-limit disposition refused without an NCR number");
+  expect((await qa.submit(page, (f) => f.html.includes('name="impact"'), { impact: "Line idle", affectedBatches: "None", actions: "Door seal fixed", password: passwordOf("approver@qms-demo.example") })).includes("number of the NCR"), "action-limit disposition refused without an NCR number");
   expect((await qa.submit(page, (f) => f.html.includes('name="impact"'), { impact: "Line idle", affectedBatches: "None", actions: "Door seal fixed", ncrRef: "RGI-NCR-099", password: passwordOf("approver@qms-demo.example") })).includes("Disposition signed"), "QA Head signed the excursion disposition");
   const refused = await monitor.submit("/environment", (f) => f.html.includes('name="person"'), { person: "Visitor (smoke)", "q:Gowned per gowning SOP": "yes", "q:No illness or open wounds": "no", "q:No jewellery or cosmetics": "yes" });
   expect(refused.includes("Entry refused"), "entry refused when a checklist answer is no");
