@@ -3,7 +3,7 @@
 **Generated** by `pnpm rtm` from `docs/requirements/*.md` and the `@req(…)` tags in package tests. Do not edit by hand.
 A requirement is *tested* when at least one test carries its tag; the tests pass when `pnpm verify` is green.
 
-Requirements: 271 · tested: 267 · not yet built: 4 (of which must-have: DOC-REQ-023)
+Requirements: 273 · tested: 269 · not yet built: 4 (of which must-have: DOC-REQ-023)
 
 | Requirement | ISO / source | Priority | Test file(s) | Status |
 |---|---|---|---|---|
@@ -20,6 +20,7 @@ Requirements: 271 · tested: 267 · not yet built: 4 (of which must-have: DOC-RE
 | AUTH-REQ-011 A user created with a temporary password (or given a new one) **must choose their own password at first sign-i | 4.2.5; ARCHITECTURE §11 |  | packages/adapters/auth/test/temporary-password.test.ts | Tested |
 | AUTH-REQ-012 An administrator can issue a new temporary password to an existing user (for example one who is locked out): t | 5.5.1; 4.2.5 |  | packages/adapters/auth/test/temporary-password.test.ts | Tested |
 | AUTH-REQ-013 The user list shows which users still have to choose their own password | 5.5.1 |  | — | Not yet built |
+| AUTH-REQ-014 An administrator can delete a user who never did anything (KER-REQ-104), together with their sign-in record, s | 5.5.1; 4.2.5 |  | packages/adapters/auth/test/delete-user.test.ts | Tested |
 | CUS-REQ-001 A CUS admin sets the numbering schemes for complaints and regulatory reports, the reportability screening ques | 8.2.3; brief M-21; Q-017 | M | packages/plugins/cus/test/cus.test.ts | Tested |
 | CUS-REQ-002 Customer service (cus.complaint.log) logs a numbered complaint: channel, customer, product, lot/batch, descrip | 8.2.2; brief M-20 | M | packages/plugins/cus/test/cus.test.ts | Tested |
 | CUS-REQ-003 QA (cus.complaint.investigate) records the investigation, signed: whether investigated (justification if not), | 8.2.2 a–f; D1 8.2.2; brief M-20 | M | packages/plugins/cus/test/cus.test.ts | Tested |
@@ -136,6 +137,7 @@ Requirements: 271 · tested: 267 · not yet built: 4 (of which must-have: DOC-RE
 | KER-REQ-101 Roles and their permissions are defined per tenant. | 5.5.1 |  | packages/kernel/test/identity.test.ts | Tested |
 | KER-REQ-102 Assigning or removing a role needs a reason, is written to the audit trail, and publishes kernel.user.role_cha | 5.5.1, 4.2.5; PLUGIN_CONTRACT §4 |  | packages/kernel/test/identity.test.ts | Tested |
 | KER-REQ-103 A user can change their own display name; | 5.5.1, 4.2.5; user request 2026-12-01 | M | packages/kernel/test/identity.test.ts | Tested |
+| KER-REQ-104 An administrator (kernel.user.admin) can delete a user who never did anything: no audit event, signature, reco | 5.5.1; 4.2.5 |  | packages/kernel/test/identity.test.ts | Tested |
 | KER-REQ-110 A numbering scheme is defined per tenant as a pattern with exactly one {SEQ} token, other {TOKEN} placeholders | 4.2.4(e); CLAUDE.md (patterns per tenant) |  | packages/kernel/test/numbering.test.ts | Tested |
 | KER-REQ-111 Numbers are gap-free per tenant, scheme and token values (e.g. | 4.2.4(e); DOC-REQ-002 |  | packages/kernel/test/numbering.test.ts | Tested |
 | KER-REQ-112 Numbers are rendered with zero padding (RGI-SOP-SCM-007); | 4.2.4(e) |  | packages/kernel/test/numbering.test.ts | Tested |

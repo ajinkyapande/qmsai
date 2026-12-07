@@ -305,6 +305,10 @@ At their first sign-in they see **Set your password** and nothing else opens unt
 their profile. If someone is locked out, **Manage → Issue new temporary password** replaces the old password at once and
 asks them to choose their own again. The list marks people who have not yet done so with **Must choose own password**.
 
+**Choosing roles.** Roles are grouped by area (Documents, Quality events, Suppliers, Production and so on). **Select all roles** and **Clear all** act on the whole list, and each area has its own **select all** and **clear**. Hover a role to see its permissions.
+
+**Deleting a user.** Under **Manage → Delete this user**, give a reason. Only a user who never did anything can be deleted (their sign-in goes too, and the e-mail address can be reused). Anyone with history must be disabled instead, so their record stays attributable. You cannot delete yourself.
+
 The users list shows everyone with their roles and status. Under **Manage** you can:
 - change roles: give a reason, which is kept in the audit trail;
 - **Disable user** for someone who left: they can no longer sign in, and their records stay.

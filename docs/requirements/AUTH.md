@@ -18,4 +18,4 @@ Tests reference these IDs as `@req("AUTH-REQ-NNN")`.
 | AUTH-REQ-011 | A user created with a temporary password (or given a new one) **must choose their own password at first sign-in**: until they do, every page and action sends them to the change-password page. The change needs the temporary password, a new password of at least 12 characters that differs from it, and the repeat. When done, the requirement is lifted, their other sessions end, and later password changes are ordinary (profile page) | 4.2.5; ARCHITECTURE §11 |
 | AUTH-REQ-012 | An administrator can issue a new temporary password to an existing user (for example one who is locked out): the old password stops working, their sessions end, and the first-sign-in change is required again. Audited | 5.5.1; 4.2.5 |
 | AUTH-REQ-013 | The user list shows which users still have to choose their own password | 5.5.1 |
-
+| AUTH-REQ-014 | An administrator can delete a user who never did anything (KER-REQ-104), together with their sign-in record, so the e-mail address can be used again. A user with history is refused and should be disabled; nobody can delete themselves; a reason is required | 5.5.1; 4.2.5 |

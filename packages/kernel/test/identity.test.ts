@@ -3,11 +3,14 @@ import {
   assignRole,
   createUser,
   defineRole,
+  deleteUnusedUser,
   hasPermission,
   removeRole,
   setDisplayName,
   setUserStatus,
 } from "../src/identity/users";
+import { appendAuditEvent } from "../src/audit/append";
+import { scheduleDueItem } from "../src/due/due-items";
 import { withTenant } from "../src/tenancy/with-tenant";
 import { adminPool, appPool, createTenant } from "./helpers";
 
@@ -160,5 +163,53 @@ describe('@req("KER-REQ-103") display names', () => {
       { before: { displayName: "Asha" }, after: { displayName: "Asha Author" } },
       { before: { displayName: "Ravi" }, after: { displayName: "Ravi Reviewer" } },
     ]);
+  });
+});
+
+describe('@req("KER-REQ-104") an administrator deletes a user who never did anything', () => {
+  async function company() {
+    const tenantId = await createTenant(admin);
+    const ids = await withTenant(app, { tenantId }, async (c) => {
+      await defineRole(c, { key: "admin", name: "Administrator", permissions: ["kernel.user.admin"] });
+      await defineRole(c, { key: "staff", name: "Staff", permissions: [] });
+      const adminId = await createUser(c, { email: "admin@x.example", displayName: "Adi Admin" });
+      await assignRole(c, { userId: adminId, roleKey: "admin", reason: "setup" });
+      const plain = await createUser(c, { email: "plain@x.example", displayName: "Plain Person" });
+      await assignRole(c, { userId: plain, roleKey: "staff", reason: "setup" });
+      return { adminId, plain };
+    });
+    const as = <T,>(userId: string | undefined, fn: (c: import("pg").PoolClient) => Promise<T>) => withTenant(app, userId ? { tenantId, userId } : { tenantId }, fn);
+    return { tenantId, ...ids, as };
+  }
+
+  it("deletes a user with no history, with their role links, audits it, and frees the e-mail address", async () => {
+    const s = await company();
+    const gone = await s.as(s.adminId, (c) => deleteUnusedUser(c, { userId: s.plain, reason: "Created by mistake" }));
+    expect(gone).toEqual({ email: "plain@x.example", displayName: "Plain Person" });
+    expect((await admin.query(`SELECT 1 FROM kernel.app_user WHERE id = $1`, [s.plain])).rowCount).toBe(0);
+    expect((await admin.query(`SELECT 1 FROM kernel.user_role WHERE user_id = $1`, [s.plain])).rowCount).toBe(0);
+    const audit = await admin.query(`SELECT before, reason FROM kernel.audit_event WHERE tenant_id = $1 AND action = 'kernel.user.deleted'`, [s.tenantId]);
+    expect(audit.rows).toEqual([{ before: { email: "plain@x.example", displayName: "Plain Person", roles: ["staff"] }, reason: "Created by mistake" }]);
+    await s.as(undefined, (c) => createUser(c, { email: "plain@x.example", displayName: "Plain Again" }));
+  });
+
+  it("refuses a user who acted (an audit event names them), and a user a task is assigned to", async () => {
+    const s = await company();
+    const acted = await s.as(s.adminId, (c) => createUser(c, { email: "acted@x.example", displayName: "Acted" }));
+    await s.as(acted, (c) => appendAuditEvent(c, { action: "test.did_something", recordType: "test.record", recordId: "r1" }));
+    await expect(s.as(s.adminId, (c) => deleteUnusedUser(c, { userId: acted, reason: "Cleanup" }))).rejects.toThrow(/has history in the system/);
+    const assigned = await s.as(s.adminId, (c) => createUser(c, { email: "assigned@x.example", displayName: "Assigned" }));
+    await s.as(s.adminId, (c) => scheduleDueItem(c, { kind: "test.task", recordType: "test.record", recordId: "r2", title: "Do it", link: "/x", dueAt: new Date("2030-01-01T00:00:00Z"), reminderDays: [1], assigneeUserId: assigned }));
+    await expect(s.as(s.adminId, (c) => deleteUnusedUser(c, { userId: assigned, reason: "Cleanup" }))).rejects.toThrow(/has history in the system/);
+    expect((await admin.query(`SELECT 1 FROM kernel.app_user WHERE id = $1`, [assigned])).rowCount).toBe(1);
+  });
+
+  it("needs a reason, kernel.user.admin, another user and a user that exists", async () => {
+    const s = await company();
+    await expect(s.as(s.adminId, (c) => deleteUnusedUser(c, { userId: s.plain, reason: " " }))).rejects.toThrow(/reason is required/i);
+    await expect(s.as(s.plain, (c) => deleteUnusedUser(c, { userId: s.adminId, reason: "x" }))).rejects.toThrow(/permission denied/);
+    await expect(s.as(undefined, (c) => deleteUnusedUser(c, { userId: s.plain, reason: "x" }))).rejects.toThrow(/permission denied/);
+    await expect(s.as(s.adminId, (c) => deleteUnusedUser(c, { userId: s.adminId, reason: "x" }))).rejects.toThrow(/cannot delete yourself/);
+    await expect(s.as(s.adminId, (c) => deleteUnusedUser(c, { userId: crypto.randomUUID(), reason: "x" }))).rejects.toThrow(/unknown user/);
   });
 });

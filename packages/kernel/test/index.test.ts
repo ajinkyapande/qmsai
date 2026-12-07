@@ -24,6 +24,7 @@ describe("kernel public API", () => {
       "defineNumberingScheme",
       "definePluginManifest",
       "defineRole",
+      "deleteUnusedUser",
       "deliverNotifications",
       "dispatchEvents",
       "findTenancyViolations",

@@ -3,11 +3,11 @@
 import { actOnChange, addAction, assessChange, cancelAction, completeAction, raiseChange, type ChangeAction } from "@qms/mgt";
 import { redirect } from "next/navigation";
 import { afterAction, asUser, currentUser, qms, verifierFor } from "../lib/server";
-import { userMessage, userText } from "../lib/errors";
+import { errorQuery } from "../lib/errors";
 
 const text = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
-const message = (e: unknown) => userMessage(e);
-const withParam = (path: string, key: string, value: string) => `${path}?${key}=${encodeURIComponent(key === "error" ? userText(value) : value)}`;
+const message = (e: unknown) => (e instanceof Error ? e.message : String(e)); // translated once, when the address is built
+const withParam = (path: string, key: string, value: string) => (key === "error" ? `${path}?${errorQuery(value)}` : `${path}?${key}=${encodeURIComponent(value)}`);
 const lines = (f: FormData, k: string) => text(f, k).split(/\n|,/).map((l) => l.trim()).filter(Boolean);
 const password = (f: FormData) => ({ password: String(f.get("password") ?? "") });
 

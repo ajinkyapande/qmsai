@@ -2,9 +2,11 @@ import { USER_ADMIN_PERMISSION } from "@qms/auth";
 import { hasPermission } from "@qms/kernel";
 import { redirect } from "next/navigation";
 import { Flash } from "../../../../components/ui";
+import { RolePicker } from "../../../../components/role-picker";
 import { CreateUserForm, IssuePasswordForm } from "../../../../components/user-forms";
+import { groupRoles } from "../../../../lib/role-areas";
 import { asUser, currentUser, qms } from "../../../../lib/server";
-import { inviteUserAction, resendInvitationAction, setUserActiveAction, setUserRolesAction } from "../../../actions";
+import { deleteUserAction, inviteUserAction, resendInvitationAction, setUserActiveAction, setUserRolesAction } from "../../../actions";
 
 export const dynamic = "force-dynamic";
 
@@ -15,9 +17,10 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: P
   if (!allowed) redirect("/?error=" + encodeURIComponent("Only administrators can manage users."));
   const [users, roles] = await Promise.all([
     qms().users.listUsers(user.userId),
-    asUser(user, async (c) => (await c.query<{ key: string; name: string }>(`SELECT key, name FROM kernel.role ORDER BY name`)).rows),
+    asUser(user, async (c) => (await c.query<{ key: string; name: string; permissions: string[] }>(`SELECT r.key, r.name, coalesce(array_agg(p.permission ORDER BY p.permission) FILTER (WHERE p.permission IS NOT NULL), '{}') AS permissions FROM kernel.role r LEFT JOIN kernel.role_permission p ON p.role_key = r.key GROUP BY r.key, r.name ORDER BY r.name`)).rows),
   ]);
   const roleName = Object.fromEntries(roles.map((r) => [r.key, r.name]));
+  const groups = groupRoles(roles);
   return (
     <>
       <div className="page-head">
@@ -31,7 +34,7 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: P
         <div className="alert warn">E-mail is not connected: invitation links are printed in the server log only.</div>
       ) : null}
 
-      <CreateUserForm roles={roles} />
+      <CreateUserForm groups={groups} />
 
       <details className="card">
       <summary>Invite by e-mail instead</summary>
@@ -41,12 +44,7 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: P
           <label className="field">Name<input name="name" required placeholder="Neha Sharma" /></label>
           <label className="field">E-mail<input name="email" type="email" required placeholder="neha@company.com" /></label>
         </div>
-        <fieldset className="roles">
-          <legend>Roles</legend>
-          {roles.map((r) => (
-            <label key={r.key} className="check"><input type="checkbox" name="roleKeys" value={r.key} /> {r.name}</label>
-          ))}
-        </fieldset>
+        <RolePicker groups={groups} />
         <button type="submit">Send invitation</button>
       </form>
       </details>
@@ -65,16 +63,22 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: P
                 <summary>Manage</summary>
                 <form action={setUserRolesAction} className="form">
                   <input type="hidden" name="userId" value={u.userId} />
-                  <fieldset className="roles">
-                    <legend>Roles</legend>
-                    {roles.map((r) => (
-                      <label key={r.key} className="check"><input type="checkbox" name="roleKeys" value={r.key} defaultChecked={u.roleKeys.includes(r.key)} /> {r.name}</label>
-                    ))}
-                  </fieldset>
+                  <RolePicker groups={groups} selected={u.roleKeys} />
                   <label className="field">Reason for the change<input name="reason" required /></label>
                   <button type="submit">Save roles</button>
                 </form>
                 <IssuePasswordForm userId={u.userId} email={u.email} />
+                {u.userId === user.userId ? null : (
+                  <details className="danger-zone">
+                    <summary>Delete this user</summary>
+                    <p className="small">Only possible for someone who has never done anything in the system. Anyone with history can only be disabled, so the record of what they did stays attributable.</p>
+                    <form action={deleteUserAction} className="form">
+                      <input type="hidden" name="userId" value={u.userId} />
+                      <label className="field">Reason for deleting<input name="reason" required /></label>
+                      <button type="submit" className="danger">Delete user permanently</button>
+                    </form>
+                  </details>
+                )}
                 <div className="form-row">
                   <form action={resendInvitationAction}>
                     <input type="hidden" name="userId" value={u.userId} />

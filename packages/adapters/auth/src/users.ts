@@ -1,5 +1,5 @@
 import { randomBytes, randomInt } from "node:crypto";
-import { appendAuditEvent, assignRole, createUser, hasPermission, removeRole, setUserStatus, withTenant } from "@qms/kernel";
+import { appendAuditEvent, assignRole, createUser, deleteUnusedUser, hasPermission, removeRole, setUserStatus, withTenant } from "@qms/kernel";
 import type pg from "pg";
 import { createAuth, MIN_PASSWORD_LENGTH } from "./auth";
 
@@ -242,6 +242,16 @@ export function createUserAdmin(deps: UserAdminDeps) {
           throw new Error("you cannot remove your own administrator rights; ask another administrator");
         }
       });
+    },
+
+    /**
+     * Deletes a user who never did anything, with their sign-in record (AUTH-REQ-014). A user with any history is
+     * refused (disable them instead); you cannot delete yourself. A reason is required and the deletion is audited.
+     */
+    async deleteUser(adminUserId: string, input: { userId: string; reason: string }): Promise<void> {
+      const gone = await asAdmin(adminUserId, (c) => deleteUnusedUser(c, input));
+      // The sign-in record goes too (its sessions and accounts follow), so the address can be used again.
+      await deps.authPool.query(`DELETE FROM qms_auth."user" WHERE lower(email) = lower($1)`, [gone.email]);
     },
 
     /** Disables or re-enables a user; disabled users cannot sign in to the tenant (AUTH-REQ-009). */

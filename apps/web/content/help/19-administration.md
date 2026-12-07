@@ -25,6 +25,18 @@ This is the normal way to add someone. The administrator gives the person a **te
 | Temporary password (optional: leave empty and the system makes one) | text, at least 12 characters | No | The password you give the person. Leave it empty and the system generates a readable one such as `Hq7nK-m3Wvd-Xs9bT`. |
 | Roles | tick boxes | No | What the person may do. Tick every role they need; you can change roles later with a reason. A person with no role can sign in but can do almost nothing. |
 
+### Choosing roles: grouped by area, with select all
+Wherever you choose roles (Create a user, Invite by e-mail, and **Manage** on a user) the roles are **grouped by area** in the order of the quality system: Administration, Documents, Training, Change control, Quality system, Quality events, Complaints and notices, Suppliers, Equipment, Validation, Production, Design. Hover a role to see the permissions it holds.
+- **Select all roles** ticks every role; **Clear all** unticks them all.
+- Each area has its own **select all** and **clear**, to give or take away everything in that area at once.
+- A person normally needs only a few roles. Ticking everything gives full rights, so use it with care.
+
+### Deleting a user
+Open **Manage** on a user, then **Delete this user**, give a **Reason for deleting** and press **Delete user permanently**.
+- It works only for a user who **never did anything** in the system: no signature, no record, no audit entry and no task or training assigned to them. Their sign-in is deleted too and the e-mail address can be used again. The deletion itself is recorded in the audit trail.
+- Anyone **with history** cannot be deleted, because what they did must stay attributable. The message says so; use **Disable user** instead, which stops them signing in but keeps their record.
+- You cannot delete your own account.
+
 ### The Set your password screen (for the new user)
 
 | Field | What to enter | Needed? | Meaning |

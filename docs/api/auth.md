@@ -50,6 +50,7 @@ app words and sends it (e.g. through `@qms/email`). Methods:
 | `resetPassword(token, newPassword)` | no | Sets the password with a link's token (works once; at least 12 characters). · AUTH-REQ-006, 007 |
 | `listUsers(adminUserId): ListedUser[]` | yes | Users with e-mail, name, status, roles, created, and whether they still must choose their own password. · AUTH-REQ-008, 013 |
 | `setUserRoles(adminUserId, { userId, roleKeys[], reason })` | yes | Adds/removes roles with the reason (audited). Refuses unknown roles and removing your own admin rights. · AUTH-REQ-008 |
+| `deleteUser(adminUserId, { userId, reason })` | yes | Deletes a user who never did anything, with their sign-in record (KER-REQ-104). Refuses users with history (disable them instead) and yourself. Audited. · AUTH-REQ-014 |
 | `setUserActive(adminUserId, { userId, active, reason })` | yes | Disables (no tenant access) or re-enables a user; never yourself. · AUTH-REQ-009 |
 
 The links point to Better Auth's `/api/auth/reset-password/<token>?callbackURL=<baseURL>/reset-password`, which

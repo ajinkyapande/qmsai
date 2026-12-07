@@ -13,11 +13,11 @@ import {
   type QuestionInput,
 } from "@qms/peo";
 import { afterAction, asUser, currentUser, qms, verifierFor } from "../lib/server";
-import { userMessage, userText } from "../lib/errors";
+import { errorQuery, userMessage } from "../lib/errors";
 
 const text = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
-const message = (e: unknown) => userMessage(e);
-const withParam = (path: string, key: string, value: string) => `${path}?${key}=${encodeURIComponent(key === "error" ? userText(value) : value)}`;
+const message = (e: unknown) => (e instanceof Error ? e.message : String(e)); // translated once, when the address is built
+const withParam = (path: string, key: string, value: string) => (key === "error" ? `${path}?${errorQuery(value)}` : `${path}?${key}=${encodeURIComponent(value)}`);
 
 export async function signIn(form: FormData): Promise<void> {
   let failed = "";
@@ -296,6 +296,10 @@ export async function resendInvitationAction(form: FormData): Promise<void> {
   await adminAction("Invitation sent again.", (adminId) => qms().users.resendInvitation(adminId, text(form, "userId")));
 }
 
+export async function deleteUserAction(form: FormData): Promise<void> {
+  await adminAction("User deleted.", (adminId) => qms().users.deleteUser(adminId, { userId: text(form, "userId"), reason: text(form, "reason") }));
+}
+
 export async function setUserRolesAction(form: FormData): Promise<void> {
   await adminAction("Roles saved.", (adminId) =>
     qms().users.setUserRoles(adminId, { userId: text(form, "userId"), roleKeys: roleKeys(form), reason: text(form, "reason") }),
@@ -332,7 +336,7 @@ export async function resetPasswordAction(form: FormData): Promise<void> {
       await qms().users.resetPassword(token, password);
       target = withParam("/login", "ok", "Password saved. Sign in with your e-mail and new password.");
     } catch (e) {
-      target = `/reset-password?token=${encodeURIComponent(token)}&error=${encodeURIComponent(message(e))}`;
+      target = `/reset-password?token=${encodeURIComponent(token)}&error=${encodeURIComponent(userMessage(e))}`;
     }
   }
   redirect(target);

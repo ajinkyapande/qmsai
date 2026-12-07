@@ -58,6 +58,40 @@ export async function setDisplayName(client: pg.ClientBase, input: { userId: str
   await appendAuditEvent(client, { action: "kernel.user.renamed", recordType: "kernel.user", recordId: input.userId, before: { displayName: before }, after: { displayName: name } });
 }
 
+/** Links a user always has without having acted; they are removed together with the user. */
+const WITH_USER = new Set(["kernel.user_role.user_id", "kernel.notification.user_id", "kernel.app_user.id"]);
+
+/**
+ * Deletes a user who never did anything (KER-REQ-104): the person making the call needs kernel.user.admin and cannot be
+ * the user. A user who acted in any way (an audit event, a signature, a record or a task that names them) has history
+ * that must stay attributable and is refused: disable them instead. Their role links and notifications go with them;
+ * the deletion itself is audited with who they were and why.
+ */
+export async function deleteUnusedUser(client: pg.ClientBase, input: { userId: string; reason: string }): Promise<{ email: string; displayName: string }> {
+  requireReason(input.reason);
+  const me = ((await client.query<{ id: string | null }>(`SELECT NULLIF(current_setting('app.user_id', true), '') AS id`)).rows as [{ id: string | null }])[0].id;
+  if (me === null || !(await hasPermission(client, me, "kernel.user.admin"))) throw new Error("permission denied: kernel.user.admin");
+  if (me === input.userId) throw new Error("you cannot delete yourself");
+  const user = (await client.query<{ email: string; display_name: string }>(`SELECT email, display_name FROM kernel.app_user WHERE id = $1`, [input.userId])).rows[0];
+  if (user === undefined) throw new Error(`unknown user ${input.userId}`);
+  const columns = await client.query<{ table_schema: string; table_name: string; column_name: string }>(
+    `SELECT c.table_schema, c.table_name, c.column_name FROM information_schema.columns c JOIN information_schema.tables t USING (table_schema, table_name)
+      WHERE t.table_type = 'BASE TABLE' AND c.data_type = 'uuid' AND c.table_schema NOT IN ('pg_catalog', 'information_schema', 'platform', 'qms_auth')
+        AND (c.column_name ~ '(^|_)user_id$' OR c.column_name ~ '_by$')`,
+  );
+  for (const col of columns.rows) {
+    if (WITH_USER.has(`${col.table_schema}.${col.table_name}.${col.column_name}`)) continue;
+    const used = await client.query(`SELECT 1 FROM "${col.table_schema}"."${col.table_name}" WHERE "${col.column_name}" = $1 LIMIT 1`, [input.userId]);
+    if (used.rows.length > 0) throw new Error("this user has history in the system and cannot be deleted; disable the user instead");
+  }
+  const roles = (await client.query<{ role_key: string }>(`SELECT role_key FROM kernel.user_role WHERE user_id = $1 ORDER BY role_key`, [input.userId])).rows.map((r) => r.role_key);
+  await client.query(`DELETE FROM kernel.notification WHERE user_id = $1`, [input.userId]);
+  await client.query(`DELETE FROM kernel.user_role WHERE user_id = $1`, [input.userId]);
+  await client.query(`DELETE FROM kernel.app_user WHERE id = $1`, [input.userId]);
+  await appendAuditEvent(client, { action: "kernel.user.deleted", recordType: "kernel.user", recordId: input.userId, before: { email: user.email, displayName: user.display_name, roles }, reason: input.reason });
+  return { email: user.email, displayName: user.display_name };
+}
+
 /** Creates or replaces a role and its permissions in the current tenant (KER-REQ-101). */
 export async function defineRole(
   client: pg.ClientBase,

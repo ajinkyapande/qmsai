@@ -167,7 +167,7 @@ test("the generated password works for the first sign-in", async ({ page }) => {
 
 test("the administrator issues a new temporary password: the old one stops working and the change is required again", async ({ page, browser }) => {
   await admin.goto("/admin/users");
-  await row(typedEmail).locator("summary").click();
+  await row(typedEmail).locator("summary", { hasText: "Manage" }).click();
   const form = row(typedEmail).locator("form").filter({ has: admin.locator('input[name="temporaryPassword"]') });
   await form.getByRole("button", { name: "Issue new temporary password" }).click();
   const shown = row(typedEmail).getByTestId("temporary-password");

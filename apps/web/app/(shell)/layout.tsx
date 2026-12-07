@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { FormMemory } from "../../components/form-memory";
 import { HelpLink } from "../../components/help-link";
 import { NavLink } from "../../components/nav-link";
 import { ThemeToggle } from "../../components/theme-toggle";
@@ -85,6 +86,7 @@ export default async function ShellLayout({ children }: { children: ReactNode })
           </div>
         </div>
         <div className="page">{children}</div>
+        <FormMemory />
       </div>
     </div>
   );
