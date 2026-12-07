@@ -577,14 +577,14 @@ async function main(): Promise<void> {
     `BETTER_AUTH_URL=${APP_URL}`,
     "",
   ].join("\n");
-  writeFileSync(new URL(REMOTE ? "../.env.deploy.local" : "../.env.local", import.meta.url), env, { mode: 0o600 });
+  writeFileSync(new URL(process.env.SEED_ENV_OUT ?? (REMOTE ? "../.env.deploy.local" : "../.env.local"), import.meta.url), env, { mode: 0o600 });
   const credentials = [
     `QMS demo (${REMOTE ? APP_URL : "local"}) — tenant "Reach Global India (demo)"`,
     "",
     ...USERS.map((u) => `${u.name.padEnd(16)} ${u.email.padEnd(28)} ${passwords[u.email]}   ${u.does}`),
     "",
   ].join("\n");
-  writeFileSync(new URL("../.demo-credentials.local", import.meta.url), credentials, { mode: 0o600 });
+  writeFileSync(new URL(process.env.SEED_CREDENTIALS_OUT ?? "../.demo-credentials.local", import.meta.url), credentials, { mode: 0o600 });
   console.log(`\nDemo tenant ${tenantId} ready (${REMOTE ? "remote" : "local"}). Credentials written to apps/web/.demo-credentials.local`);
 }
 

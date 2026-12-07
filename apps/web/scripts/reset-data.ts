@@ -44,8 +44,8 @@ const readEnv = (file: string): Record<string, string> =>
           .map((m) => [m[1] as string, m[2] as string]),
       )
     : {};
-const deployEnv = readEnv(REMOTE ? "../.env.deploy.local" : "../.env.local");
-const supabaseEnv = REMOTE ? readEnv("../.env.supabase.local") : {};
+const deployEnv = readEnv(REMOTE ? (process.env.DEPLOY_ENV_FILE ?? "../.env.deploy.local") : "../.env.local");
+const supabaseEnv = REMOTE ? readEnv(process.env.SUPABASE_ENV_FILE ?? "../.env.supabase.local") : {};
 const need = (k: string, from = deployEnv): string => {
   const v = from[k] ?? process.env[k];
   if (!v) throw new Error(`${k} is missing`);
@@ -156,7 +156,7 @@ await auth.api.signUpEmail({ body: { email: ADMIN.email, password, name: ADMIN.n
 await authPool.end();
 await app.end();
 writeFileSync(
-  new URL(REMOTE ? "../.demo-credentials.vercel.local" : "../.demo-credentials.local", import.meta.url),
+  new URL(process.env.CREDENTIALS_OUT ?? (REMOTE ? "../.demo-credentials.vercel.local" : "../.demo-credentials.local"), import.meta.url),
   [`QMS demo (${REMOTE ? need("BETTER_AUTH_URL") : "local"}): empty company with one administrator`, "", `${ADMIN.name.padEnd(16)} ${ADMIN.email.padEnd(28)} ${password}   administrator: creates users and gives them roles`, ""].join("\n"),
   { mode: 0o600 },
 );
