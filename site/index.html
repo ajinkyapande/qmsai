@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>QualiLoop — paperless quality management for medical device makers</title>
+<meta name="description" content="A paperless quality management system built around ISO 13485 and EU MDR: controlled documents, training, change control, suppliers, CAPA and complaints, with electronic signatures and a tamper-evident audit trail.">
+<style>
+:root{--bg:#fff;--fg:#14202b;--mut:#5a6875;--card:#f4f7fa;--line:#dde4ea;--pri:#0b6e6e;--pri-fg:#fff}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1820;--fg:#e8eef3;--mut:#9aa8b5;--card:#17222c;--line:#263441;--pri:#37b5b0;--pri-fg:#06201f}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,-apple-system,Segoe UI,sans-serif}
+.wrap{max-width:1080px;margin:0 auto;padding:0 16px}
+header.top{display:flex;justify-content:space-between;align-items:center;padding:16px 0}.brand{font-weight:700;font-size:1.2rem;color:var(--pri)}
+nav a{color:var(--mut);text-decoration:none;margin-left:20px;font-size:.95rem}
+.hero{padding:56px 0 32px;text-align:center}.hero h1{font-size:clamp(2rem,5vw,3.2rem);line-height:1.15;margin:0 0 16px}.hero p.lead{max-width:640px;margin:0 auto 24px;color:var(--mut);font-size:1.15rem}
+.btn{display:inline-block;background:var(--pri);color:var(--pri-fg);padding:12px 22px;border-radius:8px;text-decoration:none;font-weight:600}.btn.alt{background:none;color:var(--pri);border:1px solid var(--pri);margin-left:8px}
+.shot{margin:32px auto 0;max-width:960px}.shot img,.feat img{width:100%;height:auto;border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 30px rgba(0,0,0,.12)}
+section{padding:48px 0}h2{font-size:1.7rem;margin:0 0 8px}.sub{color:var(--mut);margin:0 0 28px}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}.box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px}.box h3{margin:0 0 6px;font-size:1.05rem}.box p{margin:0;color:var(--mut);font-size:.95rem}
+.feat{display:grid;grid-template-columns:1.3fr 1fr;gap:28px;align-items:center;margin:0 0 44px}.feat:nth-child(even){direction:rtl}.feat:nth-child(even)>*{direction:ltr}.feat figure{margin:0}.feat h3{margin:4px 0 8px;font-size:1.3rem}.tag{margin:0;color:var(--pri);font-size:.8rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+.duo{display:grid;grid-template-columns:2fr 1fr;gap:20px;align-items:start}.duo img{width:100%;border:1px solid var(--line);border-radius:10px}
+ul.ticks{list-style:none;padding:0;margin:0}ul.ticks li{padding:6px 0 6px 26px;position:relative}ul.ticks li:before{content:"✓";position:absolute;left:0;color:var(--pri);font-weight:700}
+.note{background:var(--card);border-left:4px solid var(--pri);padding:14px 18px;border-radius:6px;color:var(--mut)}
+footer{border-top:1px solid var(--line);padding:28px 0;color:var(--mut);font-size:.9rem}
+@media(max-width:760px){.feat,.duo{grid-template-columns:1fr;direction:ltr!important}nav{display:none}}
+</style></head><body>
+<div class="wrap"><header class="top"><span class="brand">QualiLoop</span><nav><a href="#features">Features</a><a href="#why">Why it is different</a><a href="#trust">Compliance</a><a href="#pilot">Pilot</a></nav></header>
+<div class="hero"><h1>Quality management that fits how medical device teams really work</h1>
+<p class="lead">A paperless QMS built around ISO 13485 and EU MDR. Documents, training, change control, suppliers, CAPA and complaints in one place, with electronic signatures and an audit trail nobody can edit.</p>
+<a class="btn" href="#pilot">Join the pilot</a><a class="btn alt" href="#features">See the product</a>
+<div class="shot"><img src="img/02-dashboard.png" alt="The dashboard shows what needs your attention today"></div></div>
+
+<section id="why"><h2>Built for small and mid-sized manufacturers</h2><p class="sub">No consultants needed to switch it on, and no module you pay for and never open.</p>
+<div class="grid3">
+<div class="box"><h3>Plain language</h3><p>Every message says what to do next. Typed values are kept when something is refused, and the problem shows next to the field.</p></div>
+<div class="box"><h3>Modules you switch on</h3><p>Start with documents and training; enable change control, suppliers, CAPA and complaints when you are ready.</p></div>
+<div class="box"><h3>Your rules, not ours</h3><p>Numbering, departments, workflows and retention periods are settings per company, not code.</p></div>
+<div class="box"><h3>Works with your ERP</h3><p>Orders, stock and costs stay in the ERP you already use. This system holds the quality view.</p></div></div></section>
+
+<section id="features"><h2>What you can do</h2><p class="sub">Real screens from the product, shown with demonstration data.</p><article class="feat"><figure><img loading="lazy" src="img/03-documents.png" alt="Documents and records screen"></figure><div><p class="tag">ISO 13485 4.2.4 · 4.2.5</p><h3>Documents and records</h3><p>Write SOPs as structured sections, route them author → checker → approver with electronic signatures, publish as controlled PDFs, and run the two-year periodic review without re-issuing the document.</p></div></article>
+<article class="feat"><figure><img loading="lazy" src="img/20-assessment.png" alt="Training that follows the documents screen"></figure><div><p class="tag">ISO 13485 6.2</p><h3>Training that follows the documents</h3><p>A new effective revision assigns training automatically. Staff take a short assessment, trainers verify, and the record is kept per person per SOP.</p></div></article>
+<article class="feat"><figure><img loading="lazy" src="img/33-change.png" alt="Change control screen"></figure><div><p class="tag">ISO 13485 4.1.4 · 7.3.9</p><h3>Change control</h3><p>Raise a change, collect impact assessments from each function, get a QA disposition, track every action to closure with evidence.</p></div></article>
+<article class="feat"><figure><img loading="lazy" src="img/39-suppliers.png" alt="Suppliers and quality agreements screen"></figure><div><p class="tag">ISO 13485 7.4</p><h3>Suppliers and quality agreements</h3><p>Qualification status, evaluations and incoming inspection results in one place, linked to supplier corrective actions. Your ERP stays the system of record for orders and stock.</p></div></article>
+<article class="feat"><figure><img loading="lazy" src="img/42-ncr.png" alt="Nonconformance and CAPA screen"></figure><div><p class="tag">ISO 13485 8.3 · 8.5.2</p><h3>Nonconformance and CAPA</h3><p>Record a nonconformance, find the cause, act, verify, and close with a signature. Closed records cannot be altered.</p></div></article>
+<article class="feat"><figure><img loading="lazy" src="img/47-complaint.png" alt="Complaints and advisory notices screen"></figure><div><p class="tag">ISO 13485 8.2.2 · 8.3.3</p><h3>Complaints and advisory notices</h3><p>Log complaints, assess whether they are reportable, and handle field safety and advisory notices with deadlines.</p></div></article></section>
+
+<section><h2>Comfortable on any screen</h2><p class="sub">Light and dark appearance, and a layout that works on a phone.</p>
+<div class="duo"><img loading="lazy" src="img/16-dark-mode.png" alt="Dark appearance"><img loading="lazy" src="img/17-mobile.png" alt="Phone layout"></div></section>
+
+<section id="trust"><h2>Designed for audits</h2><p class="sub">Controls an auditor looks for are part of the foundation, not an add-on.</p>
+<div class="grid3"><ul class="ticks"><li>Electronic signatures with meaning and reason</li><li>Append-only, hash-chained audit trail</li><li>Closed records cannot be changed; corrections are new versions</li></ul>
+<ul class="ticks"><li>Separation of duties: the author cannot approve</li><li>Hard stops that need a signed QA override with a reason</li><li>Each company's data is isolated at the database level</li></ul>
+<ul class="ticks"><li>Full export in open formats; data stays yours</li><li>Retention rules per company</li><li>Requirements traced to tests in every release</li></ul></div>
+<p class="note" style="margin-top:20px">QualiLoop supports your quality system; it does not by itself make a company compliant. Each customer remains responsible for its own procedures and regulatory decisions. The software is validated per release and the evidence is available to customers.</p></section>
+
+<section><h2>Administration made simple</h2><p class="sub">Create users with a temporary password that must be changed at first sign-in. Roles are grouped by area, with select all.</p>
+<div class="shot" style="margin:0"><img loading="lazy" src="img/27-users.png" alt="The Users page with roles grouped by area"></div></section>
+
+<section id="pilot"><h2>Pilot programme</h2><p class="sub">We are running a pilot with a first medical device manufacturer and looking for a few more design partners.</p>
+<div class="box"><p><strong>What you get:</strong> free use during the pilot, direct access to the team, and a say in what is built next.<br><strong>What we ask:</strong> real feedback from your quality team.</p><p style="margin-top:14px"><a class="btn" href="mailto:hello@example.com">Contact us</a> <span style="color:var(--mut)">(replace this address before publishing)</span></p></div></section>
+
+<footer><div>© 2026 QualiLoop. Pilot software, shown with demonstration data. Standards named are the property of their publishers.</div></footer></div></body></html>
