@@ -24,7 +24,8 @@
  * Usage (from apps/web, after `vercel env pull .env.supabase.local`):
  *   SEED_TARGET_URL=$POSTGRES_URL_NON_POOLING npx tsx scripts/upgrade-remote.ts
  * Reads DATABASE_URL, AUTH_DATABASE_URL, QMS_TENANT_ID and BETTER_AUTH_URL from apps/web/.env.deploy.local;
- * appends new logins to apps/web/.demo-credentials.vercel.local.
+ * appends new logins to apps/web/.demo-credentials.vercel.local. DEPLOY_ENV_FILE and CREDENTIALS_OUT (paths relative to
+ * scripts/) point it at another environment, such as staging.
  */
 import { randomBytes } from "node:crypto";
 import { appendFileSync, readFileSync } from "node:fs";
@@ -49,7 +50,7 @@ import { setupChangeControl, setupChangeControlRoles, setupDesign, setupDesignRo
 const TLS = "?uselibpqcompat=true&sslmode=require";
 const withTls = (u: string) => `${u.split("?")[0]}${TLS}`;
 const env = Object.fromEntries(
-  readFileSync(new URL("../.env.deploy.local", import.meta.url), "utf8")
+  readFileSync(new URL(process.env.DEPLOY_ENV_FILE ?? "../.env.deploy.local", import.meta.url), "utf8")
     .split("\n")
     .map((l) => /^([A-Z_]+)=(.*)$/.exec(l))
     .filter((m): m is RegExpExecArray => m !== null)
@@ -168,7 +169,7 @@ if (created.made.length > 0) {
   for (const u of created.made) {
     const password = strongPassword();
     await auth.api.signUpEmail({ body: { email: u.email, password, name: u.name } });
-    appendFileSync(new URL("../.demo-credentials.vercel.local", import.meta.url), `${u.name.padEnd(16)} ${u.email.padEnd(28)} ${password}   ${u.does}\n`, { mode: 0o600 });
+    appendFileSync(new URL(process.env.CREDENTIALS_OUT ?? "../.demo-credentials.vercel.local", import.meta.url), `${u.name.padEnd(16)} ${u.email.padEnd(28)} ${password}   ${u.does}\n`, { mode: 0o600 });
     console.log(`login for ${u.email} added to .demo-credentials.vercel.local`);
   }
   await authPool.end();

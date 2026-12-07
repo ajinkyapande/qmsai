@@ -16,7 +16,10 @@
     "uncovered": "node scripts/uncovered.mjs",
     "rtm": "node scripts/rtm.mjs",
     "local:reset": "node scripts/local-reset.mjs",
-    "ship:live": "node scripts/ship-live.mjs"
+    "ship": "node scripts/ship.mjs",
+    "ship:staging": "node scripts/ship.mjs staging",
+    "ship:production": "node scripts/ship.mjs production",
+    "ship:live": "node scripts/ship.mjs production"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
